@@ -1,0 +1,30 @@
+{
+  "embedded": {
+    "health": {
+      "ok": true,
+      "time": "2026-12-23T00:00:00.000Z"
+    },
+    "agentCount": 7,
+    "nativeToolCount": 13,
+    "messageCount": 4,
+    "globalFetchCallsDuringEmbedded": 0
+  },
+  "remote": {
+    "baseUrl": "http://127.0.0.1:<ephemeral-port>",
+    "health": {
+      "ok": true,
+      "time": "2026-12-23T00:00:00.000Z"
+    },
+    "agentCount": 7,
+    "nativeToolCount": 13,
+    "messageCount": 4
+  },
+  "responsesIdentical": true,
+  "sameParts": {
+    "health": true,
+    "agents": true,
+    "tools": true,
+    "messages": true
+  },
+  "lesson": "embedded 与网络客户端走同一份 createHandler(router,hub)；区别只是 fetch 从哪来。TUI 用进程内调用，Web/远程用 HTTP+SSE"
+}

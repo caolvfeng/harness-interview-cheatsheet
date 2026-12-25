@@ -1,0 +1,26 @@
+{
+  "clientACount": 9,
+  "clientBCount": 9,
+  "sameSequence": true,
+  "eventTypes": [
+    "session.created",
+    "inbox.added",
+    "session.busy",
+    "message.added",
+    "session.user",
+    "session.request",
+    "message.added",
+    "session.assistant",
+    "session.idle"
+  ],
+  "reconnectingAfter3": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "lesson": "所有前端共享同一串事件；会话级流可回放，实例级流（/api/event）负责全局通知",
+  "portIsEphemeral": true
+}

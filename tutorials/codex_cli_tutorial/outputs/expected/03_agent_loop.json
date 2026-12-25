@@ -1,0 +1,68 @@
+{
+  "normal": {
+    "status": "completed",
+    "iterations": 2,
+    "toolCalls": 1,
+    "finalText": "all done",
+    "itemTypes": [
+      "user_message",
+      "reasoning",
+      "tool_call",
+      "tool_result",
+      "agent_message"
+    ],
+    "eventTypes": [
+      "thread_started",
+      "turn_started",
+      "item_started",
+      "item_completed",
+      "agent_reasoning_delta",
+      "token_count",
+      "item_completed",
+      "item_completed",
+      "item_completed",
+      "agent_message_delta",
+      "token_count",
+      "item_completed",
+      "turn_completed",
+      "thread_idle"
+    ],
+    "modelRequests": 2,
+    "firstRequest": {
+      "instructionsLength": 0,
+      "inputTypes": [
+        "message"
+      ],
+      "toolNames": [
+        "echo"
+      ]
+    },
+    "secondRequestInputTypes": [
+      "message",
+      "reasoning",
+      "function_call",
+      "function_call_output"
+    ],
+    "usage": {
+      "inputTokens": 163,
+      "outputTokens": 10,
+      "totalTokens": 173
+    }
+  },
+  "maxIterations": {
+    "status": "failed",
+    "note": "max_iterations_exceeded: 3",
+    "iterations": 4,
+    "toolCalls": 3,
+    "errorItems": [
+      "max_iterations_exceeded: 3"
+    ]
+  },
+  "crash": {
+    "status": "failed",
+    "note": "scripted model crashed at call 0",
+    "turnStatus": "failed",
+    "errorEventCount": 1
+  },
+  "lesson": "一轮 turn = 记录输入 → 循环(采样 → 记录产出 → 执行工具回填) → 收尾发事件；模型异常与迭代上限都必须变成可观测的终态，而不是让循环挂死或抛出进程"
+}

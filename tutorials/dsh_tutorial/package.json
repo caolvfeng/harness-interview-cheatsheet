@@ -1,0 +1,17 @@
+{
+  "name": "mini-dsh-tutorial",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "零第三方依赖的 DeepSeek Harness 教学复刻",
+  "scripts": {
+    "demo": "node demos/run_all.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "snapshot": "node demos/run_all.mjs --write",
+    "check": "node demos/run_all.mjs --check"
+  },
+  "engines": {
+    "node": ">=22.6.0"
+  },
+  "license": "MIT"
+}

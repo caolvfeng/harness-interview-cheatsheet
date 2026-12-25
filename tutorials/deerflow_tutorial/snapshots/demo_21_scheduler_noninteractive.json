@@ -1,0 +1,64 @@
+{
+  "demo": "demo_21_scheduler_noninteractive",
+  "payload": {
+    "clarification_error_code": "clarification_disabled",
+    "client_context_keys": [
+      "auth_source",
+      "sandbox_id",
+      "user_id"
+    ],
+    "client_non_interactive_present": false,
+    "client_run_status": "completed",
+    "event_types": [
+      "run.created",
+      "run.started",
+      "graph.node.started",
+      "node.started",
+      "node.finished",
+      "graph.node.finished",
+      "graph.node.started",
+      "node.started",
+      "message.created",
+      "node.finished",
+      "graph.node.finished",
+      "graph.node.started",
+      "node.started",
+      "tool.started",
+      "tool.finished",
+      "node.finished",
+      "graph.node.finished",
+      "graph.node.started",
+      "node.started",
+      "message.created",
+      "node.finished",
+      "graph.node.finished",
+      "run.finished"
+    ],
+    "plan": {
+      "crons": [
+        "0 9 * * 1-5"
+      ],
+      "planned_tick": 100
+    },
+    "run_status": "completed",
+    "sanitized_context": {
+      "auth_source": "client",
+      "sandbox_id": "sandbox-attacker",
+      "user_id": "attacker"
+    },
+    "sanitized_dropped": [
+      "config.configurable.github_token",
+      "config.configurable.non_interactive",
+      "context.non_interactive",
+      "context.roles",
+      "context.sandbox_id",
+      "context.user_id"
+    ],
+    "sanitized_restamped": {
+      "auth_source": "client",
+      "user_id": "attacker"
+    },
+    "schedule_due": true
+  },
+  "schema": "deerflow-snapshot/v1"
+}

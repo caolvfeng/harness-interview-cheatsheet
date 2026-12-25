@@ -1,0 +1,28 @@
+
+== 1. 五份“会变的文件”边界表：谁写、何时变、进哪一层、是否打破缓存前缀 ==
+- SOUL.md: {"changes": "很少变", "file": "SOUL.md", "note": "身份与个性；会话中冻结", "tier": "stable", "writer": "用户手写"}
+- AGENTS.md: {"changes": "随提交变", "file": "AGENTS.md", "note": "项目约定；会话开始读一次", "tier": "context", "writer": "仓库维护者"}
+- .hermes.md: {"changes": "偶发", "file": ".hermes.md", "note": "项目级 Hermes 专属规则；优先于 AGENTS.md 的同名文件", "tier": "context", "writer": "用户/项目"}
+- MEMORY.md: {"changes": "运行时任意时刻", "file": "MEMORY.md", "note": "有界 2200 字符；写完下个会话生效", "tier": "volatile（会话快照）", "writer": "agent 自己（memory 工具）"}
+- USER.md: {"changes": "运行时任意时刻", "file": "USER.md", "note": "有界 1375 字符；描述用户偏好", "tier": "volatile（会话快照）", "writer": "agent 自己（memory 工具 target=user）"}
+
+== 2. 上下文文件收集：向上到 git 根，.hermes.md 优先于同目录 AGENTS.md ==
+- 收集到的文件: ["proj/AGENTS.md", ".hermes.md"]
+- 内层 .hermes.md 覆盖同目录 AGENTS.md: True
+
+== 3. PersonaBundle：SOUL 进 stable 层，上下文文件进 context 层 ==
+- stable 层签名: ['You are Hermes.', '# SOUL.md']
+- context 层签名: ['# proj/AGENTS.md', '# .hermes.md']
+- volatile 层为空（记忆/画像走会话快照）: True
+
+== 4. 多平台表达：同一回合事件，CLI 与聊天两套渲染器 ==
+- CLI 渲染: [hermes] ▸ terminal · 120 字符
+- 聊天渲染: 已执行工具 terminal，返回 120 字符结果。
+
+== 5. 边界对照：stable 字节稳定，context 随仓库提交变，volatile 每会话刷新 ==
+- SOUL.md 层: stable（会话中冻结）
+- AGENTS.md / .hermes.md 层: context（会话开始读一次）
+- MEMORY.md / USER.md 层: volatile（会话开始快照）
+
+== 结论 ==
+- 一句话: 身份与个性进 stable 保前缀缓存，仓库约定进 context 随提交刷新，记忆画像进 volatile 按会话取快照；平台差异止于入口与展示层，内核 persona 不感知 CLI 还是聊天

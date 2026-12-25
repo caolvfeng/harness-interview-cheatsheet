@@ -1,0 +1,17 @@
+{
+  "before": {
+    "transitions": [
+      "LOADING",
+      "LOADING",
+      "disposed"
+    ],
+    "state": "ACTIVE"
+  },
+  "after": {
+    "transitions": [
+      "LOADING",
+      "LOADING",
+      "disposed"
+    ]
+  }
+}

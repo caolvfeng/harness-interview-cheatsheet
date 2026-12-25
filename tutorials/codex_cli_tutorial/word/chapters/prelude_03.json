@@ -1,0 +1,36 @@
+{
+  "part": "第零篇 前置课",
+  "title": "0.3 JSONL、事件流与 id 命名直觉",
+  "demo": "prelude_jsonl_events.mjs",
+  "refs": [["protocol.ts", ["SubmissionQueue", "EventLog"]]],
+  "points": [
+    "本章目标：建立 JSONL 只追加、事件流单增 seq、id 前缀命名三条直觉；前置为 0.2 的类型与确定性工具，本章直接铺垫第 1 章提交队列与事件日志、第 5 章 rollout 落盘恢复。",
+    "JSONL 直觉：每行一条独立 JSON 记录，解析逐行容错，坏行跳过并计数而不是整体抛错；会话元数据、轮次记录、条目、事件都可以作为一类记录落进同一份 .jsonl。",
+    "事件流直觉：EventLog 只追加、seq 全局单增，消费者带游标（afterSeq）补拉历史，订阅者实时拿增量；同一日志的不同切片来自同一份真相，多前端可以各自持有游标。",
+    "id 命名直觉：线程、轮次、条目、审批请求各用独立前缀（thr/turn/item/apr），递增序号保证同一运行内可读、可对齐；真实 codex 用 UUID v7 newtype 区分 ThreadId、TurnId、CallId，教学版用前缀前缀加序号模拟命名空间。",
+    "动手目标：跑通 prelude_jsonl_events.mjs，对照快照里的 totalLines/parsedRecords/badLines、drainedOps、seqs 与 replayedAfterSeq3，理解追加、容错、游标回放三种行为。"
+  ],
+  "terms": [
+    ["JSONL（JSON Lines）", "每行一个 JSON 对象的文本格式，记录可追加、可逐行重读；真实对应 codex-rs/rollout/src/recorder.rs:1 说明的 .jsonl 会话持久化，用于回放与排查。"],
+    ["事件流（event log）", "只追加的事件序列，每条带单增 seq、threadId、type、data、ts；mini_codex/protocol.ts 的 EventLog 是其教学实现，支持 emit、since、subscribe、byType、lastSeq。"],
+    ["游标（cursor）", "消费者记录的最后见过的 seq，断线重连后用 since(afterSeq) 补拉之后的事件；快照 replayedAfterSeq3 就是从 seq=3 之后补拉的切片。"],
+    ["FIFO 提交队列", "同一线程内 Op 先进先出的缓冲队列；mini_codex/protocol.ts 的 SubmissionQueue 提供 submit、drain、peek、size，真实侧对应 core 会话内的输入队列与 mpsc/通道机制。"]
+  ],
+  "real": "真实源码对应：codex-rs/rollout/src/recorder.rs:1 模块注释说明 rollout（.jsonl）持久化用于会话回放与事后排查；:2275 的 append_rollout_item_to_path 把一条已过滤的 RolloutItem 追加到已有 JSONL 文件，:2288 的 open_rollout_for_append 以 append 模式打开文件并校验换行结尾。教学版 protocol.ts 的 SubmissionQueue 与 EventLog 对应同一类追加语义：队列缓冲待提交 Op，事件日志只追加可回放。",
+  "realRefs": [
+    ["codex-rs/rollout/src/recorder.rs", 1, 11, "模块职责与导入：持久化会话 rollout 到 .jsonl，后续回放或事后检查"],
+    ["codex-rs/rollout/src/recorder.rs", 2275, 2286, "append_rollout_item_to_path：打开追加句柄、取序号、写一条记录"]
+  ],
+  "explain": [
+    "案例分两半演示两类追加结构。前半是 JSONL 容错解析：构造四条记录——session_meta（threadId thr_0001、cwd /workspace、model codex-mini）、两条 item（user_message 与 agent_message）、一条 event（seq 1、type turn_completed、data.status completed），每行 JSON.stringify 后换行连接，末尾再拼一行 '{broken json'。parseJsonl 逐行 split('\n')，空行跳过，JSON.parse 成功入 lines，失败 badLines 加一而不中断；快照 totalLines 为 5、parsedRecords 为 4、badLines 为 1，recordTypes 依次为 session_meta、item、item、event。这对应真实 rollout 读取的容错思路：真实侧 decode_rollout_line 在解析边界捕获 serde 错误并跳过坏行，另有反向扫描器从尾部定位断点；教学版把容错简化为坏行计数，但「单行损坏不拖垮整份记录」的语义一致。记录类型在 JSONL 里以 type 字段区分，session_meta 存身份与环境，item 存条目，event 存事件，解析层按 type 分派到对应重建逻辑，这与协议层 tagged enum 的序列化形状一脉相承，坏行跳过只影响该行对应的历史，不波及其余记录。",
+    "后半是事件流与提交队列。EventLog 实例 emit 五条事件：turn_started（turnIndex 1）、item_completed（user_message）、两条 agent_message_delta（delta 分别为 he、llo）、turn_completed（status completed）；每条事件带单增 seq、threadId、可选 turnId、type、data 与 ts。快照 seqs 为 1 到 5，frontASeen 为 5 表示从 seq=0 起全量可见；模拟断线重连的消费者从 since(3) 补拉，只拿到 seq 大于 3 的两条，replayedAfterSeq3 为 4:agent_message_delta、5:turn_completed；两条 delta 按 seq 顺序拼接得到 deltasJoined 为 hello。这里的关键时序约束是：seq 只增不改，事件一旦写入就不被修改，新消费者只要带上次的游标就能追上进度；订阅路径则在 emit 时同步推给 listeners，退订后不再收到后续事件。EventMsg 的 data 载荷只放展示所需字段，完整条目留在线程存储里，日志条目保持轻量；byType 可按事件类型过滤，lastSeq 提供当前最大序号，作为新前端接入时确定游标起点的依据。",
+    "队列部分：SubmissionQueue 绑定 threadId thr_0001，先后 submit 一条 user_input（text hello）与一条 interrupt，drain 一次性取走当前全部挂起项并清空队列，快照 drainedOps 为 [user_input, interrupt]、remainingAfterDrain 为 0；peek 看队首、size 看长度，提交顺序就是处理顺序。真实 codex 里同一线程的输入走会话内输入队列（VecDeque 结构），配合通道把 Op 交给 turn 任务，运行中到达的新输入不丢弃而是排队，当前轮结束后按序开下一轮；教学版用数组 drain 模拟同一 FIFO 语义，省略了异步通道、背压与持久化排队。命名上，thr/turn/item/apr 前缀各自隔离命名空间，nextId 序号在同一运行内递增；真实侧 ThreadId、TurnId、CallId、RequestId 是不同 newtype 包裹的 UUID v7，类型层面就不允许互换，教学版只在字符串前缀上保留这条直觉。",
+    "把三条直觉连起来看：JSONL 是落盘层的追加——记录一行一行往后写，坏行可跳过；事件流是内存层的追加——事件一条一条入日志，游标可回放；队列是提交侧的追加——Op 一条一条排队，按序消费。三者共同支撑第 5 章的 rollout 恢复：从 JSONL 重建线程、轮次与事件历史，再用事件日志把进度投影给前端。设计取舍上，真实 recorder 有后台 writer task、writer lock、压缩落盘、图片信封与 ordinal 序号状态，写入先入 pending、持久化成功才弹出；教学版不做缓冲与并发控制，逐条 append，坏行容错只计数。读者需要记住：追加语义、游标回放、坏行容错是跨层共通契约；缓冲、并发、压缩与恢复细节是真实实现的工程加固，后续章节遇到时再逐层展开。"
+  ],
+  "verify": "在 codex_cli_tutorial 目录执行 node scripts/snapshot_one.mjs demos/prelude_jsonl_events.mjs，预期快照：jsonl.totalLines=5、parsedRecords=4、badLines=1；queue.drainedOps=[user_input, interrupt]、remainingAfterDrain=0；events.seqs=[1,2,3,4,5]、replayedAfterSeq3 为 4:agent_message_delta 与 5:turn_completed、deltasJoined=hello。改动演示：把案例末尾坏行 '{broken json' 删掉，重跑后 badLines 变 0、parsedRecords 仍为 4；在两次 emit 之间调用 log.since(2) 再看，补拉切片会相应多出一条 seq=3 的事件。",
+  "quiz": [
+    ["为什么事件日志用单增 seq 而不是每条事件自带时间戳当排序依据？", "seq 是日志自己保证的全序：emit 一次加一，单调不减，消费者比较 seq 就能判断先后、计算进度、做断线补拉；时间戳只用于展示与排查，不承担排序职责。原因是系统时钟可能回拨、同一毫秒内多条事件无法靠时间戳区分，而并发写入下顺序也需要日志侧统一裁决。教学版 now() 还是固定步长的确定性时钟，更不可能用时间戳排全序；真实 codex 的事件带 timestamp 与 ordinal，序号由 recorder 维护，恢复历史时按 ordinal 重建顺序。游标语义因此成立：since(afterSeq) 取 seq 严格大于 afterSeq 的事件，不重不漏；订阅路径实时推送，回放路径按游标追平，两条路径看到的是同一份日志切片。边界在于，seq 只在单一日志内有效，跨线程、跨文件的事件先后不能用 seq 比较。"],
+    ["JSONL 解析遇到坏行为什么跳过计数，而不是直接报错中止？", "会话记录是长期追加的持久化文件，写入中断、手工截断、部分损坏都可能留下坏行；如果一条坏行就让整份历史不可读，整个会话无法恢复，排查也失去依据。容错策略是逐行解析：单行 parse 失败只计入 badLines，其余合法记录照常进入重建，这是 rollout 可恢复性的底线。真实 recorder 在解码边界捕获 serde 错误，还能用反向扫描器从尾部定位断点、压缩文件解压后再校验；教学版 parseJsonl 保留了跳过计数这一最小语义。代价是跳过的坏行丢失了对应历史，上层需要在重建结果里标注缺口；设计取舍上，可恢复优先于严格失败，与内存协议层「非法 Op 返回可读 note 而不是崩溃」是同一套思路。"],
+    ["提交队列与事件日志都是追加结构，二者的消费方向和失败路径有什么不同？", "队列是入侧缓冲：生产者 submit Op，消费者 drain 取走整批，FIFO 保证同一线程内顺序；它关注的是请求不丢、有序交付，真实侧用通道加排队实现，运行中到达的输入挂起等待当前轮结束后按序处理。事件日志是出侧记录：内核 emit 事件，多消费者按游标订阅或回放，它关注的是事实可追溯、可重放，事件写入后不可变。失败路径上，队列侧要处理线程空闲收到 interrupt、审批请求不存在、压缩器未配置这类上下文错误，返回可读 note；日志侧要处理坏行、断线重连、游标过期。命名空间上队列项是 Op（请求），日志项是 EventMsg（事实），前缀 id 各自隔离。真实 codex 把排队放在会话输入队列，把事件扇出到 TUI、app-server、exec 等多个前端；教学版用数组与内存监听模拟同一套生产者—消费者关系，省略了异步通道与连接级投递。"]
+  ]
+}

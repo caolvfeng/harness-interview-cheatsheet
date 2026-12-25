@@ -1,0 +1,5 @@
+StateBackend 文件列表： ['/notes/plan.md', '/seed.txt']
+plan.md 内容： '# Plan\n- step 1\n'
+工具结果 write_file: 'Updated file /notes/plan.md'
+工具结果 read_file: '@@ lines 1-2 of 2 @@\n# Plan\n- step 1'
+最终回复： 文件已写入并读回。

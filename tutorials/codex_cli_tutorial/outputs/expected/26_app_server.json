@@ -1,0 +1,88 @@
+{
+  "lesson": "app-server 把内核能力暴露成 JSON-RPC：请求有 id 与 result/error，内核事件经事件总线映射成无 id 通知；turn/start 只受理不阻塞，终态由调用方在 settle 后从通知流读取。",
+  "initialize": {
+    "serverInfo": {
+      "name": "mini-codex-app-server",
+      "version": "0.1.0"
+    },
+    "capabilities": {
+      "threads": true,
+      "turns": true,
+      "approvals": true
+    }
+  },
+  "threadStart": {
+    "threadId": "thr_0001",
+    "thread": {
+      "id": "thr_0001",
+      "cwd": "/workspace",
+      "model": "codex-mini",
+      "approvalPolicy": "on-request",
+      "sandbox": "workspace-write"
+    }
+  },
+  "turnStart": {
+    "threadId": "thr_0001",
+    "accepted": true
+  },
+  "notifications": {
+    "total": 13,
+    "methods": [
+      "thread/started",
+      "turn/started",
+      "item/started",
+      "item/completed",
+      "token/count",
+      "item/completed",
+      "item/completed",
+      "item/agentMessage/delta",
+      "token/count",
+      "item/completed",
+      "turn/completed",
+      "thread/idle"
+    ],
+    "counts": {
+      "thread/started": 1,
+      "turn/started": 1,
+      "item/started": 1,
+      "item/completed": 4,
+      "token/count": 2,
+      "item/agentMessage/delta": 1,
+      "turn/completed": 1,
+      "thread/idle": 1
+    }
+  },
+  "threadList": {
+    "threads": [
+      {
+        "id": "thr_0001",
+        "cwd": "/workspace",
+        "model": "codex-mini",
+        "status": "idle",
+        "turns": 1
+      }
+    ]
+  },
+  "fork": {
+    "threadId": "thr_0007",
+    "parentThreadId": "thr_0001"
+  },
+  "resume": {
+    "threadId": "thr_0001",
+    "items": 4,
+    "turns": 1
+  },
+  "unknownMethod": {
+    "method": "thread/predict",
+    "code": -32601,
+    "message": "method not found: thread/predict"
+  },
+  "missingParams": {
+    "code": -32602,
+    "message": "missing required parameter: input"
+  },
+  "interrupt": {
+    "threadId": "thr_0001",
+    "accepted": true
+  }
+}

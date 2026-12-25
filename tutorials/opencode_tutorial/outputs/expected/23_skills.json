@@ -1,0 +1,31 @@
+{
+  "discovered": [
+    "release <- /project/skills/release/SKILL.md",
+    "changelog <- /project/.claude/skills/changelog/SKILL.md"
+  ],
+  "docsCopyIgnored": true,
+  "blockBefore": "<available_skills>\n- release: 发布流程：打 tag、生成变更日志、灰度、回滚检查单\n- changelog: 从 git log 生成用户可读的变更日志\n</available_skills>",
+  "blockHasBody": false,
+  "request0System": {
+    "hasSkillsBlock": true,
+    "hasReleaseDescription": true,
+    "hasReleaseBody": false,
+    "systemChars": 631
+  },
+  "blockAfter": "<available_skills>\n- changelog: 从 git log 生成用户可读的变更日志\n</available_skills>",
+  "policyRemovedFromRequest": {
+    "hasReleaseInSystem": false,
+    "hasChangelogInSystem": true
+  },
+  "toolOutputs": [
+    {
+      "isError": false,
+      "output": "Steps: 1) bump version 2) tag 3) run canary 4) watch rollback metric."
+    },
+    {
+      "isError": true,
+      "output": "技能被策略禁用：release"
+    }
+  ],
+  "lesson": "skills 常驻上下文只付“目录”的钱（名字+描述），正文用 skill 工具按需加载；发现规则要求路径含 skills?/.claude/.agents 且文件名为 SKILL.md"
+}

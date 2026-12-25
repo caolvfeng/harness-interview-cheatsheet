@@ -1,0 +1,31 @@
+{
+  "demo": "demo_07_model_factory",
+  "payload": {
+    "attempts": [
+      {
+        "code": "rate_limited",
+        "model": "primary",
+        "ok": false
+      },
+      {
+        "model": "fallback",
+        "ok": true
+      }
+    ],
+    "fallback_output": "fallback 应答",
+    "non_retryable_error": {
+      "code": "auth_failed",
+      "message": "凭据无效",
+      "retryable": false
+    },
+    "resolved": {
+      "default": "fallback",
+      "explicit": "primary"
+    },
+    "validation_errors": [
+      "bad-fallback: fallback 未注册 ghost-model",
+      "openai-x: 可疑的凭据环境变量名 MY_SECRET_TOKEN"
+    ]
+  },
+  "schema": "deerflow-snapshot/v1"
+}

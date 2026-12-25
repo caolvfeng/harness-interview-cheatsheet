@@ -1,0 +1,34 @@
+{
+  "shouldCompact": true,
+  "compacted": {
+    "summary": "用户此前讨论过：这是一段很长的历史上下文，用来触发压缩；最新问题。旧细节已压缩。",
+    "retained": [
+      {
+        "role": "assistant",
+        "content": "收到"
+      },
+      {
+        "role": "user",
+        "content": "最新问题"
+      }
+    ]
+  },
+  "approval": {
+    "first": true,
+    "second": false,
+    "requests": [
+      {
+        "tool": "write_file",
+        "arguments": {
+          "path": "/workspace/a"
+        }
+      },
+      {
+        "tool": "write_file",
+        "arguments": {
+          "path": "/workspace/b"
+        }
+      }
+    ]
+  }
+}

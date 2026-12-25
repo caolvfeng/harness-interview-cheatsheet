@@ -1,0 +1,24 @@
+
+== a. 中途打断：worker 线程内触发中断，部分响应被丢弃，不污染历史 ==
+- interrupted: True
+- 历史只剩 user 一条（部分响应未落库）: True
+- 历史角色序列: ['user']
+- events 含 interrupted: True
+- 最终答复是中断提示: True
+
+== b. 并行工具乱序完成：线程池并发，但 tool 消息按原调用顺序回填 ==
+- tool 消息条数: 3
+- 回填 tool_call_id 顺序: ['c1', 'c2', 'c3']
+- 回填顺序 == 调用顺序: True
+- 全历史交替合法: True
+- 最终答复: 三个工具已回填完成。
+
+== c. 预算耗尽：连续工具调用超过 max_turns，给出停止答复且不再调模型 ==
+- budget_exhausted: True
+- events 含 budget_exhausted: True
+- iteration_budget.used: 2
+- 停止答复前缀: （迭代预算已耗尽：本轮在
+- 耗尽事件记录: {"i": 12, "max": 2, "type": "budget_exhausted", "used": 2}
+
+== 结论 ==
+- 一句话: 中断在 worker 线程触发后丢弃本次响应、历史不被脏数据污染；多工具并发执行但回填严格按调用顺序成对落库；迭代预算耗尽即停止循环并给出明确状态位，不会无限调模型

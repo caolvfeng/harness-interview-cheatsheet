@@ -1,0 +1,51 @@
+
+== 1. 白名单用户 DM：授权放行 → 会话键 → 跑一轮 → 适配器回传 ==
+- status: reply
+- session_key: agent:main:telegram:dm:c_100
+- 回传正文: 已记录：本周 BOM 成本汇总。
+- outbox 条数: 1
+- history_len: 2
+
+== 2. 会话键构成：profile + 平台 + 会话类型 + chat_id，thread_id 作为子键 ==
+- 无 thread 键: agent:main:telegram:dm:c_100
+- 带 thread 键: agent:main:telegram:dm:c_100:thread:thread_7
+
+== 3. 陌生 DM：先走配对握手，终端侧 hermes pair 确认后才放行（配对码不落地快照） ==
+- 首次 status: pairing
+- pending 已登记: True
+- 握手文案不含身份信息: True
+- pair 返回 (platform, user): ('telegram', 'u_new')
+- 已配对集合: {"telegram": ["u_new"]}
+- 配对后 status: reply
+- 配对后回传: 已记录：本周 BOM 成本汇总。
+
+== 4. 陌生群聊：未授权直接拒绝，不进入模型循环 ==
+- status: denied
+- reply: 该群未授权，消息已忽略
+- 群消息未建 agent: True
+
+== 5. pre_gateway_message hooks：rewrite 改写正文 / drop 静默丢弃 ==
+- rewrite 后 status: reply
+- 改写后 agent 收到的正文: 改写后的正文：本周线束成本口径
+- drop 后 status: hooked
+- drop 由 hook: spam-filter
+
+== 6. 镜像：主平台答复同时转发到 mirror_to 所列平台 ==
+- telegram 回传条数: 1
+- whatsapp 镜像条数: 1
+- 镜像正文前缀: [mirrored from telegram]
+
+== 7. 斜杠命令：/help / /status / /new 不进入模型循环 ==
+- /help status: command
+- /help 正文: 可用命令：/new /reset /status /compress /help
+- /status 正文: session_key=agent:main:telegram:dm:c_500 session=s_<ID> messages=2
+- /new 后会话已重建: True
+
+== 8. 路由统计：received / replied / denied / pairing / hooked / commands ==
+- 主链路 stats: {"busy": 0, "commands": 0, "denied": 0, "hooked": 0, "pairing": 0, "received": 1, "replied": 1}
+- 配对场景 stats: {"busy": 0, "commands": 0, "denied": 0, "hooked": 0, "pairing": 1, "received": 2, "replied": 1}
+- 拒绝场景 stats: {"busy": 0, "commands": 0, "denied": 1, "hooked": 0, "pairing": 0, "received": 1, "replied": 0}
+- hooks 场景 stats: {"busy": 0, "commands": 0, "denied": 0, "hooked": 1, "pairing": 0, "received": 2, "replied": 1}
+
+== 结论 ==
+- 一句话: Gateway 只做平台适配与路由：授权与配对拦在模型之外，会话键隔离上下文，hooks 可改写/丢弃入站消息，斜杠命令与镜像都是常驻层能力，内核 AIAgent 不感知平台来源

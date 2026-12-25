@@ -1,0 +1,46 @@
+{
+  "demo": "demo_15_skills_progressive",
+  "payload": {
+    "activation": {
+      "allowed_tools": [
+        "web_search",
+        "read_file",
+        "write_file"
+      ],
+      "instructions": "# Research Brief\n\n1. 先写三条以内的核心结论，每条必须附来源路径或 URL。\n2. 区分「已核验」与「待核验」，不要把公司宣称写成事实。\n3. 输出到 `/mnt/user-data/outputs/brief.md`，并在结尾列出未决问题。",
+      "name": "research-brief",
+      "version": "1.2.0"
+    },
+    "agent_active_skills": [
+      "research-brief"
+    ],
+    "catalog_prompt": "<skills_catalog>\n- data-audit: 检查 CSV/JSON 数据的缺失值、重复行与口径一致性\n- research-brief: 把零散检索结果整理成含结论、证据与待核验项的研究简报\n</skills_catalog>",
+    "skill_trace_detail": {
+      "active": [
+        "research-brief"
+      ],
+      "catalog_size": 2
+    },
+    "stats": {
+      "active": [],
+      "catalog_tokens": 54,
+      "diagnostics": [],
+      "full_body_tokens": 132,
+      "names": [
+        "data-audit",
+        "research-brief"
+      ],
+      "saved_tokens": 78,
+      "total": 2
+    },
+    "viewed": {
+      "allowed_tools": [
+        "web_search",
+        "read_file",
+        "write_file"
+      ],
+      "name": "research-brief"
+    }
+  },
+  "schema": "deerflow-snapshot/v1"
+}

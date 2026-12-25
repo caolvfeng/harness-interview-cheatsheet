@@ -1,0 +1,28 @@
+{
+  "demo": "demo_09_uploads_artifacts",
+  "payload": {
+    "artifacts": [
+      "/mnt/user-data/outputs/report.md"
+    ],
+    "path_checks": {
+      "absolute": {
+        "accepted": false,
+        "error": "检测到路径穿越：/etc/passwd"
+      },
+      "safe": {
+        "accepted": true,
+        "normalized": "invoice.pdf"
+      },
+      "traversal": {
+        "accepted": false,
+        "error": "检测到路径穿越：../evil.txt"
+      }
+    },
+    "report_content": "## 成本报告\n主材与加工费已核算完毕。",
+    "trace_uploads_count": 1,
+    "upload_names": [
+      "invoice.pdf"
+    ]
+  },
+  "schema": "deerflow-snapshot/v1"
+}

@@ -1,0 +1,55 @@
+
+== 1. 集中默认值：一次运行的可调参数都收敛在 HermesConfig ==
+- profile: main
+- max_turns（迭代预算上限）: 500
+- preflight_compact_ratio（50% 预检）: 0.5
+- hygiene_compact_ratio（85% 卫生压缩）: 0.85
+- keep_last_messages: 20
+- context_window（token）: 8000
+- memory_char_limit / user_char_limit: 2200 / 1375
+- fallback_providers: []
+
+== 2. with_：以不可变替换派生一份改后的配置，原配置不变 ==
+- 派生后 max_turns: 20
+- 派生后 profile: cost
+- 派生后 context_window: 16000
+- 原配置 max_turns 未变: 500
+- 原配置 profile 未变: main
+
+== 3. HermesHome：所有落盘路径由 home 根目录派生，不越出 profile 边界 ==
+- memory_path: <WORK>\demo_04_profiles_plugins\main\memories\MEMORY.md
+- user_path: <WORK>\demo_04_profiles_plugins\main\memories\USER.md
+- sessions_db: <WORK>\demo_04_profiles_plugins\main\sessions.db
+- skills_dir: <WORK>\demo_04_profiles_plugins\main\skills
+- plugins_dir: <WORK>\demo_04_profiles_plugins\main\plugins
+- cron_jobs_path: <WORK>\demo_04_profiles_plugins\main\cron\jobs.json
+- soul_path: <WORK>\demo_04_profiles_plugins\main\SOUL.md
+
+== 4. ProfileManager：hermes -p <name> 的实现，两个 profile 文件系统层面互不可见 ==
+- main 记忆存在: True
+- cost 记忆路径: <WORK>\demo_04_profiles_plugins\profiles_root\profiles\cost\memories\MEMORY.md
+- cost 目录下看不到 main 记忆: True
+- list_profiles: ["main", "cost"]
+- main 与 cost 的 sessions_db 互不相同: True
+
+== 5. 插件：三种发现来源 user / project / entry_point，假插件在 fresh_dir 内动态写盘 ==
+- 发现来源: [{"name": "broken", "source": "user"}, {"name": "ep", "source": "entry_point"}, {"name": "hello", "source": "user"}, {"name": "welcome", "source": "project"}]
+
+== 6. 加载后：插件工具进注册表可 dispatch，命令与 hook 留痕 ==
+- 注册表可用工具: ["ep_tool", "hello_tool"]
+- 插件工具分发: {"content": "OK:成本", "ok": true}
+- 插件命令执行: hello-cmd
+- pre_tool_call hook 归属: ['hello']
+- 已选记忆提供者: {"name": "notes", "plugin": "hello"}
+
+== 7. 单选约束与坏插件隔离：第二个提供者冲突记为加载失败，坏插件不拖垮其它插件 ==
+- welcome 是否加载失败: True
+- welcome 失败原因类型: PluginConflictError
+- 冲突信息含单选说明: True
+- broken 是否加载失败: True
+- broken 失败原因类型: RuntimeError
+- hello / ep 仍正常加载: {"ep": true, "hello": true}
+- summary: [{"commands": [], "error": "RuntimeError: 插件初始化失败", "hooks": [], "loaded": false, "name": "broken", "source": "user", "tools": []}, {"commands": [], "error": "", "hooks": [], "loaded": true, "name": "ep", "source": "entry_point", "tools": ["ep_tool"]}, {"commands": ["hello"], "error": "", "hooks": ["pre_tool_call"], "loaded": true, "name": "hello", "source": "user", "tools": ["hello_tool"]}, {"commands": [], "error": "PluginConflictError: 记忆提供者是单选：已由 hello 选择 'notes'，插件 welcome 不能再选 'wiki'", "hooks": [], "loaded": false, "name": "welcome", "source": "project", "tools": []}]
+
+== 结论 ==
+- 一句话: 配置是不可变值对象，profile 决定 HERMES_HOME 根目录；插件从 user/project/entry_point 三个来源发现，注册面只暴露工具/hook/命令与单选提供者接口，单个插件失败被隔离，不影响主程序和其它插件

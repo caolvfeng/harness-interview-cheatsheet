@@ -1,0 +1,50 @@
+
+== 1. 压力判断：50% 预检阈值，未达阈值只跳过不压缩 ==
+- light 压力: 0.463
+- 预检是否触发: False
+- skipped.happened: False
+- skipped.reason: skipped
+- skipped.strategy: none
+
+== 2. 达到预检阈值：折叠早段，保留尾部，工具对整体划入保留侧 ==
+- heavy 压力: 1.7
+- 预检触发: True
+- happened: True
+- reason: preflight
+- strategy: llm
+- dropped / kept: 20 / 3
+- boundary: 21
+- memory_flushed: False
+- 摘要首行: [上下文摘要 · 早前 20 条消息已折叠]
+- 压缩后消息条数: 4
+- 压缩后首条角色: system
+- 压缩后无连续 user（R5）: True
+
+== 3. 父子会话血缘：压缩产生子会话，父会话完整可查 ==
+- chain: ['s_<ID>', 's_<ID>']
+- root: s_<ID>
+- depth: 1
+- 父会话消息数: 23
+- 子会话消息数: 1
+
+== 4. 摘要回退：主摘要器抛错时落到 fallback，策略标记 fallback ==
+- fallback.happened: True
+- fallback.strategy: fallback
+- fallback 摘要含回退文案: True
+
+== 5. 缓存断点：stable / context 尾各打缓存标记，volatile 尾不打 ==
+- system block[0] 带 cache_control: True
+- system block[1] 带 cache_control: True
+- system block[2] 带 cache_control: False
+- stable 块打标: True
+- context 块打标: True
+- volatile 块不打标: True
+- 最后一条消息带移动断点: True
+- 断点标记: {"ttl": "5m", "type": "ephemeral"}
+
+== 6. 压缩后重建：stable 层逐字节不变，保住上游前缀缓存 ==
+- stable 字节一致: True
+- volatile 已刷新: True
+
+== 结论 ==
+- 一句话: 压缩在 50% 预检点折叠早段且不拆工具对，父子会话靠血缘串联；缓存断点只打在稳定前缀上，volatile 层每次会话才变一次

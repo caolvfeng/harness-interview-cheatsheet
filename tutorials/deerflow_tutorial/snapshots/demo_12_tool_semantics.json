@@ -1,0 +1,119 @@
+{
+  "demo": "demo_12_tool_semantics",
+  "payload": {
+    "approval_denial_cached": true,
+    "call_log": [
+      {
+        "cached": false,
+        "call_id": null,
+        "ok": false,
+        "tool": "echo"
+      },
+      {
+        "cached": false,
+        "call_id": null,
+        "ok": false,
+        "tool": "calculator"
+      },
+      {
+        "cached": false,
+        "call_id": null,
+        "ok": false,
+        "tool": "echo"
+      },
+      {
+        "cached": false,
+        "call_id": null,
+        "error": "division_by_zero",
+        "ok": false,
+        "tool": "calculator"
+      },
+      {
+        "cached": false,
+        "call_id": "idem-1",
+        "error": null,
+        "ok": true,
+        "tool": "echo"
+      },
+      {
+        "cached": true,
+        "call_id": "idem-1",
+        "ok": true,
+        "tool": "echo"
+      },
+      {
+        "cached": false,
+        "call_id": "apr-1",
+        "ok": false,
+        "tool": "dangerous_write"
+      },
+      {
+        "cached": true,
+        "call_id": "apr-1",
+        "ok": false,
+        "tool": "dangerous_write"
+      }
+    ],
+    "cases": [
+      {
+        "content": "",
+        "error_code": "invalid_arguments",
+        "name": "missing_required",
+        "ok": false
+      },
+      {
+        "content": "",
+        "error_code": "invalid_arguments",
+        "name": "type_mismatch",
+        "ok": false
+      },
+      {
+        "content": "",
+        "error_code": "invalid_arguments",
+        "name": "extra_field",
+        "ok": false
+      },
+      {
+        "content": "",
+        "error_code": "division_by_zero",
+        "name": "division_by_zero",
+        "ok": false
+      },
+      {
+        "content": "",
+        "error_code": "tool_not_found",
+        "name": "unknown_tool",
+        "ok": false
+      },
+      {
+        "content": "first",
+        "error_code": null,
+        "name": "idempotent_first",
+        "ok": true
+      },
+      {
+        "content": "first",
+        "error_code": null,
+        "name": "idempotent_repeat",
+        "ok": true
+      },
+      {
+        "content": "",
+        "error_code": "approval_required",
+        "name": "approval_denied_first",
+        "ok": false
+      },
+      {
+        "content": "",
+        "error_code": "approval_required",
+        "name": "approval_retry_with_approval",
+        "ok": false
+      }
+    ],
+    "receipt_ids": [
+      "apr-1",
+      "idem-1"
+    ]
+  },
+  "schema": "deerflow-snapshot/v1"
+}

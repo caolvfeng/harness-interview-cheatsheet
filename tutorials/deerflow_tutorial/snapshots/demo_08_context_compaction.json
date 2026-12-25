@@ -1,0 +1,38 @@
+{
+  "demo": "demo_08_context_compaction",
+  "payload": {
+    "after_tokens": 285,
+    "kept_roles": [
+      "system",
+      "ai",
+      "tool",
+      "human"
+    ],
+    "report": {
+      "after_tokens": 285,
+      "before_tokens": 326,
+      "dropped_messages": 4,
+      "dropped_roles": [
+        "human",
+        "ai",
+        "tool",
+        "human"
+      ],
+      "kept_messages": 3,
+      "summarized": true,
+      "summary": "历史对话摘要（较早消息已压缩，原始内容不在上下文中；需要时请重新查询）：\n- human：请汇总第一季度线束成本构成，区分主材、加工费与物流费用，并给出同比变化与波动原因。\n- assistant 调用工具：calculator(call-1)\n- 工具结果 call-1：主材成本 1280 元，加工费 460 元，物流费 120 元；同比主材下降 6.2…"
+    },
+    "summary_contains": {
+      "assistant": true,
+      "历史对话摘要": true,
+      "工具": true
+    },
+    "truncated_info": {
+      "kept_chars": 189,
+      "omitted_chars": 140,
+      "original_chars": 300,
+      "truncated": true
+    }
+  },
+  "schema": "deerflow-snapshot/v1"
+}

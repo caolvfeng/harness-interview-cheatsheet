@@ -1,0 +1,6 @@
+目录包含 notes： True 包含 review： True
+后来源覆盖前来源： True
+目录阶段只给摘要，不含正文步骤： True
+模型按需读到全文： True
+最终回复： 已按照 notes 技能读取并总结。
+pinned_skills 全文进入对话： True

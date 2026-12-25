@@ -1,0 +1,121 @@
+{
+  "lesson": "审批先由策略判 auto/ask/deny；ask 场景有 responder 即时结算，approved_for_session 记入 saved 供同前缀复用；无 responder 时挂起等待 approval_decision；never 策略需要询问时直接拒绝。",
+  "modeTable": [
+    {
+      "policy": "untrusted",
+      "scenario": "普通命令",
+      "mode": "ask"
+    },
+    {
+      "policy": "untrusted",
+      "scenario": "只读工具",
+      "mode": "auto"
+    },
+    {
+      "policy": "untrusted",
+      "scenario": "突破沙箱写工作区外",
+      "mode": "ask"
+    },
+    {
+      "policy": "on-failure",
+      "scenario": "普通命令",
+      "mode": "auto"
+    },
+    {
+      "policy": "on-failure",
+      "scenario": "只读工具",
+      "mode": "auto"
+    },
+    {
+      "policy": "on-failure",
+      "scenario": "突破沙箱写工作区外",
+      "mode": "ask"
+    },
+    {
+      "policy": "on-request",
+      "scenario": "普通命令",
+      "mode": "ask"
+    },
+    {
+      "policy": "on-request",
+      "scenario": "只读工具",
+      "mode": "ask"
+    },
+    {
+      "policy": "on-request",
+      "scenario": "突破沙箱写工作区外",
+      "mode": "ask"
+    },
+    {
+      "policy": "never",
+      "scenario": "普通命令",
+      "mode": "deny"
+    },
+    {
+      "policy": "never",
+      "scenario": "只读工具",
+      "mode": "deny"
+    },
+    {
+      "policy": "never",
+      "scenario": "突破沙箱写工作区外",
+      "mode": "deny"
+    }
+  ],
+  "scenarioA": {
+    "requests": [
+      {
+        "requestId": "apr_005",
+        "kind": "command",
+        "subject": "npm test",
+        "decision": "approved_for_session",
+        "decidedBy": "responder"
+      },
+      {
+        "requestId": "apr_008",
+        "kind": "command",
+        "subject": "npm test -- --watch",
+        "decision": "approved",
+        "decidedBy": "saved"
+      }
+    ],
+    "saved": [
+      {
+        "kind": "command",
+        "pattern": "npm test"
+      }
+    ],
+    "pending": 0
+  },
+  "scenarioB": {
+    "requests": [
+      {
+        "requestId": "apr_018",
+        "kind": "command",
+        "subject": "rm -rf /tmp/x",
+        "decision": "denied",
+        "decidedBy": "user"
+      }
+    ],
+    "saved": [],
+    "pending": 0,
+    "toolOutputs": [
+      "approval denied"
+    ]
+  },
+  "scenarioC": {
+    "requests": [
+      {
+        "requestId": "apr_025",
+        "kind": "command",
+        "subject": "npm test",
+        "decision": "denied",
+        "decidedBy": "policy"
+      }
+    ],
+    "pending": 0,
+    "toolOutputs": [
+      "approval denied"
+    ]
+  }
+}

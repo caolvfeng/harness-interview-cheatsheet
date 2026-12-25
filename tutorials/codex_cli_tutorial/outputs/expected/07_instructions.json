@@ -1,0 +1,67 @@
+{
+  "lesson": "系统指令由 base 指令 + 具名指令源（environment/agents_md/user_instructions）分层组装；每个源用内容指纹做增量检测，源文本变了才附更新提示。",
+  "round1": {
+    "instructionsLength": 1642,
+    "sources": [
+      {
+        "name": "base",
+        "hash": "005e1cf9",
+        "chars": 1186
+      },
+      {
+        "name": "environment",
+        "hash": "56aeb4b4",
+        "chars": 286
+      },
+      {
+        "name": "agents_md",
+        "hash": "c6c96621",
+        "chars": 40
+      },
+      {
+        "name": "user_instructions",
+        "hash": "4908eb8c",
+        "chars": 6
+      }
+    ],
+    "instructionSnippet": "You are a coding agent working inside an isolated workspace.\nUse the registered tools to inspect files, run commands, and edit code. Do not claim actions you did not take.\nPrefer s",
+    "inputCount": 1,
+    "inputShapes": [
+      "message"
+    ],
+    "reconcileChanged": []
+  },
+  "round2": {
+    "reconcileChanged": [
+      "agents_md"
+    ],
+    "appended": "Project instructions (AGENTS.md) changed since the last turn; follow the updated <source name=\"agents_md\"> section.",
+    "sources": [
+      {
+        "name": "base",
+        "hash": "005e1cf9",
+        "chars": 1186
+      },
+      {
+        "name": "environment",
+        "hash": "56aeb4b4",
+        "chars": 286
+      },
+      {
+        "name": "agents_md",
+        "hash": "a5cb0ecf",
+        "chars": 30
+      },
+      {
+        "name": "user_instructions",
+        "hash": "4908eb8c",
+        "chars": 6
+      }
+    ],
+    "instructionContainsNewRule": true
+  },
+  "turnOutcomes": [
+    "completed",
+    "completed"
+  ]
+}

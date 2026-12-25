@@ -1,0 +1,36 @@
+{
+  "part": "第一篇 架构底座与运行脊柱",
+  "title": "2 Thread / Turn / Item 数据模型",
+  "demo": "demo_02_thread_turn_item.mjs",
+  "refs": [["thread.ts", ["ThreadStore", "userMessageItem", "agentMessageItem", "toolCallItem", "modelInputFromItems", "countItems"]]],
+  "points": [
+    "本章目标：讲清会话三层数据模型——Thread（长期线程）、Turn（一轮提交到模型停下）、Item（轮内最小记录单元），以及 Item 如何投影成发给模型的输入；前置为第 1 章 Op/Event 协议，第 3 章 Agent Loop 直接读写这套模型。",
+    "Thread 层：持有 id、createdAt、cwd、model、approvalPolicy、sandbox、status（idle/active）、turns 数组，可选 parentThreadId、rolloutPath、label；一个线程可跨多轮对话，是 rollout 恢复与 fork 的身份单位。",
+    "Turn 层：持有 id、index、status（in_progress/completed/aborted/failed）、items、tokenUsage、startedAt、completedAt、error；一轮对应一次用户输入到模型自然结束（或中断/失败）。",
+    "Item 层：用扁平 interface 承载全部变体，type 决定哪些字段生效；用户消息、推理、工具调用、命令执行、文件变更、MCP 调用、计划、错误、压缩摘要等都是 Item；并非所有 Item 都进模型输入。",
+    "动手目标：跑通 demo_02_thread_turn_item.mjs，对照快照的轮次状态、Item 计数、投影类型与被跳过的条目，理解存储模型与模型输入投影之间的差别。"
+  ],
+  "terms": [
+    ["Thread", "线程：长期会话容器，串起多轮 Turn，携带环境与身份字段；mini_codex/thread.ts 的 Thread 接口，真实对应 codex-rs 会话状态与 thread-store 持久化。"],
+    ["Turn", "轮次：一次提交到模型停止的执行单元，含状态、条目列表与 token 用量；thread.ts 的 Turn 接口，真实对应 core/src/session/turn.rs 的轮次状态。"],
+    ["Item", "条目：轮内最小事实记录，type 标签区分变体；thread.ts 的 Item 扁平接口，真实对应 codex-rs/protocol/src/items.rs:61 的 TurnItem tagged enum。"],
+    ["模型输入投影", "把历史 Item 转成模型可消费的 message/function_call/function_call_output/reasoning 序列；thread.ts 的 modelInputFromItems，真实对应 core 维护的 ResponseItem 历史。"]
+  ],
+  "real": "真实源码对应：codex-rs/protocol/src/items.rs:61 是 pub enum TurnItem，:59 的 #[serde(tag = \"type\")] 区分 UserMessage、FunctionCallOutput、AgentMessage、Plan、Reasoning、CommandExecution、DynamicToolCall、FileChange、McpToolCall、ContextCompaction 等变体；:95 起 UserMessageItem 结构含 id、可选 client_id 与 content 数组。教学版 thread.ts 的 Thread/Turn/Item 三层结构与构造器是这套协议的可序列化压缩实现。",
+  "realRefs": [
+    ["codex-rs/protocol/src/items.rs", 57, 93, "TurnItem 全部变体：消息、工具结果、助手消息、计划、推理、命令执行、文件变更、MCP 调用、压缩摘要"],
+    ["codex-rs/protocol/src/items.rs", 95, 102, "UserMessageItem：id、可选 client_id 与 content 内容数组"]
+  ],
+  "explain": [
+    "案例先建线程：ThreadStore.create 生成线程 thr_0001，cwd /workspace、model codex-mini，快照 thread 段显示 status=idle、turnCount=2。第一轮 addTurn 得到 turn_0002（index 1），依次落五条 Item：user_message（list files）、reasoning（need to see the directory first）、tool_call（callId call_001_1、toolName shell、arguments {\"command\":\"ls\"}）、command_execution（同 callId、command ls、cwd /workspace、exitCode 0、durationMs 10、timedOut false、output a.txt\\nb.txt、success true）、agent_message（there are a.txt and b.txt），finishTurn 置 completed。第二轮 addTurn 得到 turn_0007（index 2），落 user_message（now patch it）、plan（1. read 2. patch 3. verify）、error（permission denied: /etc/shadow），同样收尾 completed；快照 turns 段两轮状态均为 completed，itemTypes 与上述序列一致。ID 跳号是因为 nextId 计数器被条目构造共用，turn 序号与 item 序号在同一命名空间递增；Turn 初始状态为 in_progress，tokenUsage 归零，startedAt 取固定时钟，finishTurn 才回写 completedAt 与终态，这套字段生命周期与真实轮次状态一一对应。线程创建时 cwd、model、approvalPolicy、sandbox 都有教学默认值，未显式传入时取 /workspace、codex-mini、on-request、workspace-write，与 createMiniCodex 的缺省策略一致；Turn 的 tokenUsage 初始为零输入输出，由 addUsage 在每次采样后累加，totalTokens 为两者之和。",
+    "计数与投影部分：countItems 跨轮汇总，快照 counts 为 user_message 2、reasoning 1、tool_call 1、command_execution 1、agent_message 1、plan 1、error 1。modelInputFromItems 把全部 Item 投影成模型输入，projectionTypes 依次为 message、reasoning、function_call、function_call_output、message、message；projectionPreview 对应 user:list files、reasoning、call:shell、output:call_001_1、assistant:there are a.txt and b.txt、user:now patch it。投影规则：user_message/agent_message 转 message，reasoning 转 reasoning，tool_call 转 function_call（带 callId、name、arguments），带 callId 的命令执行/文件变更/MCP 调用/工具结果转 function_call_output；plan、error、context_compaction 这类治理与展示条目不进模型输入，快照 skippedByProjection 正是 plan 与 error。注意 command_execution 必须带 callId 才被识别为某次工具调用的回答，没有 callId 的孤立结果不会回填；投影还支持 afterItemId 起点，压缩后只保留摘要之后的尾部条目，这条路径在第 11 章压缩章节展开。投影不改变存储中的 Item，只生成一份只读的模型输入序列；同一历史可按不同模型族或上下文预算重复投影，plan 与 error 始终留在存储层供展示与复盘，不会因为不进模型输入而丢失，这也是事实记录与模型输入分离的直接体现。",
+    "对照真实 codex：TurnItem 的每个变体是独立 struct，UserMessageItem 有 id、可选 client_id 与 content: Vec<UserInput>，FunctionCallOutputItem 带 callId、输出分类与结果，CommandExecution/FileChange/McpToolCall 各有专属字段；编译器保证变体字段不串用。教学版 Item 把公共字段 id、type、turnId、createdAt 必选，业务字段全部可选，靠 type 约定生效范围；ThreadStore 是唯一允许改 Thread/Turn/Item 的地方，get/turn/items/finishTurn/addUsage/snapshot 都收口在存储层，snapshot 深拷贝返回，快照 snapshotIsClone=true，避免调用方改到内部状态。真实侧 Session 与 SessionState 承担同一职责，历史 ResponseItem 由会话维护，采样时整体发给模型；压缩摘要以独立片段注入，历史项可被替换或保留，条目还携带客户端 ID 与历史注解供恢复与审计使用。",
+    "三层模型的设计取舍要讲清。第一，事实记录与模型输入分离：Item 存的是完整事实（含计划、错误、压缩摘要、文件变更），投影才决定哪些可对话；这让展示、审计、恢复都能看到全量历史，而模型上下文只收到可消费序列。第二，状态收口在存储层：loop 与前端不直接改对象字段，一律经 ThreadStore 方法，状态流转（in_progress → completed/aborted/failed）集中可审计；真实 core 的 Session 状态机更复杂，含活动 turn 锁、暂停、恢复与评审态。第三，身份与归属：每条 Item 带 turnId，每条 Turn 带 index 与 startedAt，线程可挂 parentThreadId 支持 fork 与 rollout 恢复；教学版省略了 ResponseItem 序号、客户端 ID 与历史注解，字段形状对齐真实协议，后续第 5 章恢复与第 11 章压缩会再用到这套模型。需要强调的边界是：扁平 Item 用可选字段换可读性，代价是编译期不校验变体字段；真实结构体分离能防止命令执行的 exitCode 混进助手消息，这种隔离价值在生产 Harness 中仍然存在，读者复盘时应能指出教学简化与真实校验之间的差距。"
+  ],
+  "verify": "在 codex_cli_tutorial 目录执行 node scripts/snapshot_one.mjs demos/demo_02_thread_turn_item.mjs，预期快照：thread.turnCount=2、status=idle；counts 含 user_message 2、reasoning 1、tool_call 1、command_execution 1、agent_message 1、plan 1、error 1；projectionTypes=[message, reasoning, function_call, function_call_output, message, message]；skippedByProjection=[plan, error]；snapshotIsClone=true。改动演示：把第二条轮里的 plan Item 改成 agent_message，重跑后它会出现在投影 message 序列中；给 command_execution 去掉 callId，对应 function_call_output 会从投影消失；在 finishTurn 之前读取线程，status 仍为 active，此时再查 currentTurn 能取回这条 in_progress 轮次。可进一步对照 tests/util-protocol.test.mjs 与 thread-loop 相关测试，确认轮次收尾、token 累加与快照克隆的断言口径与本章快照一致。",
+  "quiz": [
+    ["为什么存储层保留 plan、error 这类 Item，但投影给模型时又跳过它们？", "因为历史记录的用途不止喂模型：展示层要显示计划与报错，审计与恢复要复盘完整轨迹，rollout 要重建会话。Item 作为事实记录全量留存，type 标签区分变体；模型输入是另一视角的投影，只放可对话内容：用户/助手消息、推理、工具调用与其结果。plan 是内部规划，error 是执行失败提示，context_compaction 是摘要片段，它们不构成模型下一步可消费的上下文，强行塞入反而污染对话历史。真实 codex 的 ResponseItem 历史同样区分展示项与可发模型项，压缩摘要以独立片段注入；教学版 modelInputFromItems 用 type 分支实现这条规则，带 callId 的执行结果才回填为 function_call_output。取舍边界：跳过不等于丢弃，快照与恢复仍能看到这些条目；投影规则后续可按模型族与上下文预算调整。"],
+    ["Thread、Turn、Item 三层各自承担什么身份职责，fork 或恢复时为什么以 Thread 为单位？", "Thread 是长期会话身份：串起多轮 Turn，携带 cwd、model、审批策略、沙箱、父线程 ID、rollout 路径等环境与身份字段；Turn 是一轮执行单元：记录状态、条目、token 用量与起止时间；Item 是轮内最小事实。以 Thread 为单位是因为跨轮上下文、环境配置与历史归属都挂在线程上，fork 要继承全部历史换线程 ID，恢复要按线程重建轮次与条目；Turn 与 Item 没有独立持久化身份，离开线程无意义。真实 codex 用 ThreadId/TurnId 等 UUID v7 newtype 标识，thread-store 持久化线程与历史，子代理线程带 parent 关系；教学版用前缀序号模拟命名空间，ThreadStore 提供 insert 直接登记已有对象供恢复使用。边界在于，线程内的 Turn 顺序与 Item 归属仍由线程维护，跨线程不共享历史。"],
+    ["ThreadStore 为什么作为唯一允许修改 Thread/Turn/Item 的入口？这对应真实实现的什么做法？", "状态收口在存储层可以把状态流转、ID 分配、时间戳与一致性规则集中管理：addTurn 置线程 active、分配 index 与初始 tokenUsage，finishTurn 回写状态与 completedAt、无活动轮时把线程置回 idle，addUsage 累加输入输出 token，addItem 挂到指定轮次；外部模块只调用方法，不直接改字段。这样做防止多个模块各自改对象导致状态不一致，也便于审计与测试：快照 snapshot 深拷贝返回，调用方拿不到内部引用。真实 core 的 Session/SessionState 承担同一职责，活动 turn 由锁保护，轮次状态机在任务与编排层推进；教学版用类方法收口是同一思路的简化。代价是存储层需要为每种变更提供方法，字段演进要经过存储层；收益是状态路径可追踪，循环、前端、恢复都不会绕过规则直接改历史。补充一点：insert 方法允许把已有 Thread 对象直接登记进存储，供 rollout 恢复与 fork 复用，恢复路径同样不绕过身份与归属规则；若外部模块可以自由构造对象挂进线程，就会出现 ID 重复、时间戳不一致或轮次状态悬空，这正是收口要避免的失败路径。"]
+  ]
+}

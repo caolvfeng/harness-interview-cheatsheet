@@ -1,0 +1,60 @@
+{
+  "epoch": "2026-12-24T00:00:00.000Z",
+  "utilRuntimeExports": [
+    "FIXED_EPOCH",
+    "approxTokens",
+    "clone",
+    "globToRegExp",
+    "matchesGlob",
+    "nextId",
+    "now",
+    "resetIdCounter",
+    "sha",
+    "stableStringify",
+    "truncateLine",
+    "truncateMiddle"
+  ],
+  "ids": [
+    "thr_0001",
+    "turn_0002",
+    "item_0003",
+    "item_0004"
+  ],
+  "timestamps": [
+    "2026-12-24T00:00:00.000Z",
+    "2026-12-24T00:00:01.000Z"
+  ],
+  "item": {
+    "id": "item_0003",
+    "type": "command_execution",
+    "turnId": "turn_0002",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "callId": "call_001_1",
+    "command": "ls",
+    "exitCode": 0
+  },
+  "itemKeysSorted": [
+    "callId",
+    "command",
+    "createdAt",
+    "exitCode",
+    "id",
+    "turnId",
+    "type"
+  ],
+  "hashes": {
+    "a": "73e449ca",
+    "b": "72e44837",
+    "differ": true
+  },
+  "tokenSample": 7,
+  "truncated": "HEAD-xxx\n…[truncated]…\nxx-TAIL",
+  "truncatedLength": 30,
+  "globResults": {
+    "*.env": false,
+    "src/**/*.ts": true,
+    "精确": false
+  },
+  "stableStringifyOrderIndependent": true,
+  "lesson": "interface/type 只在阅读期存在，运行时全是普通对象；mini_codex 用「type 字段 + 联合类型」模拟 Rust 的 tagged enum，用固定时钟与递增 ID 换取可写快照的确定性"
+}

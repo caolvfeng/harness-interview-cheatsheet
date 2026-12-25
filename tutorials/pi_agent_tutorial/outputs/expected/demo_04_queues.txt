@@ -1,0 +1,13 @@
+[turn_end] 用户插话（steer）：请用表格回答
+[turn_end] 用户追问（followUp）：再给一个例子
+
+prompt 结果: status=completed；模型调用次数: 3
+第 1 次请求角色序列: system → user
+第 2 次请求角色序列: system → user → assistant → user
+第 3 次请求角色序列: system → user → assistant → user → assistant → user
+消息流里的用户消息顺序: "帮我解释闭包" → "插话：请用表格回答" → "追问：再给一个例子"
+最终回答: 再给一个例子：计数器函数每次调用都会保留自己的 count。
+
+== clearQueue 示例 ==
+clearQueue 返回: {"steering":["还没发出去的插话"],"followUp":["还没发出去的追问"]}
+清空后再取: {"steering":[],"followUp":[]}

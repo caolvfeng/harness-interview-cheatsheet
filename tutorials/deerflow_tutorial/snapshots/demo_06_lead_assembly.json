@@ -1,0 +1,86 @@
+{
+  "demo": "demo_06_lead_assembly",
+  "payload": {
+    "assembly": {
+      "descriptor_hash": "8202fd228a09a42b",
+      "middlewares": [
+        "ThreadDataMiddleware",
+        "UploadsMiddleware",
+        "SandboxMiddleware",
+        "SummarizationMiddleware",
+        "TitleMiddleware",
+        "TodoListMiddleware",
+        "ViewImageMiddleware",
+        "ClarificationMiddleware",
+        "TokenUsageMiddleware",
+        "MemoryMiddleware",
+        "SkillActivationMiddleware",
+        "ToolOutputBudgetMiddleware"
+      ],
+      "model": "scripted-assembly",
+      "name": "lead-agent",
+      "policies": {
+        "approvals": {
+          "always_require": [],
+          "require_shell_rm": true
+        },
+        "context_budget": {
+          "keep_last": 4,
+          "max_tokens": 900,
+          "summary_max_chars": 220,
+          "tool_output_max_chars": 600
+        },
+        "max_turns": 8,
+        "recursion_limit": 12,
+        "subagents": {
+          "default_max_turns": 4,
+          "default_timeout_s": 10.0,
+          "max_concurrent": 2,
+          "max_total": 4
+        }
+      },
+      "prompt_chars": 57,
+      "skills": [
+        "data-audit",
+        "research-brief"
+      ],
+      "tools": [
+        {
+          "deferred": false,
+          "name": "calculator",
+          "requires_approval": false,
+          "signature_hash": "a2f40f062b45",
+          "source": "builtin"
+        },
+        {
+          "deferred": false,
+          "name": "echo",
+          "requires_approval": false,
+          "signature_hash": "dcedb5943ac5",
+          "source": "builtin"
+        },
+        {
+          "deferred": true,
+          "name": "notes_search",
+          "requires_approval": false,
+          "signature_hash": "7ec2d690cc86",
+          "source": "mcp"
+        }
+      ]
+    },
+    "default_tool_names": [
+      "calculator",
+      "echo"
+    ],
+    "deferred_in_default_schemas": false,
+    "deferred_search": [
+      {
+        "description": "在历史笔记中按关键词检索",
+        "name": "notes_search",
+        "score": 1
+      }
+    ],
+    "hash_stable": true
+  },
+  "schema": "deerflow-snapshot/v1"
+}

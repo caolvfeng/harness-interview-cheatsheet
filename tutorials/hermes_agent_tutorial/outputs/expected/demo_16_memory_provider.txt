@@ -1,0 +1,32 @@
+
+== 1. 内置记忆 + 一个外部知识笔记提供者并行注入 ==
+- system_prompt 构建: # MEMORY.md
+用户偏好：回答先给结论
+
+[external:notes] 共 2 条知识笔记；当问题涉及这些主题时会自动召回。
+- 提供者数量: 1
+
+== 2. 按需召回：prefetch 只在请求 volatile 层注入，不落库 ==
+- recall: [external:notes recall]
+- 线束选型: 含税单价口径：按米计价，含 13% 增值税
+- last_recall 已留存: True
+- 提供者收到的查询: ['线束选型 对比方案']
+
+== 3. 轮末同步：用户/助手回合回写外部提供者 ==
+- synced 回合: [["线束选型怎么对比", "方案 B 单价更低"]]
+
+== 4. 单选约束：第二个外部提供者被拒绝，内置记忆仍并行工作 ==
+- 第二个提供者被拒: ProviderConflictError: 同时只能激活一个外部记忆提供者（已有 notes，拒绝 wiki）；内置 MEMORY.md/USE
+- 激活提供者: ['notes']
+
+== 5. 插件上下文：记忆提供者是单选，上下文引擎也是单选 ==
+- plugin-a 选定: notes
+- plugin-b 再选冲突: 记忆提供者是单选：已由 plugin-a 选择 'notes'，插件 plugin-b 不能再选 '
+- 最终选定提供者: notes
+
+== 6. 提供者能力面：ABC 钩子默认实现 ==
+- is_available: True
+- tool_schemas 为空: True
+
+== 结论 ==
+- 一句话: 内置 MEMORY.md/USER.md 与最多一个外部提供者并行注入 volatile 层；提供者按关键词召回、轮末同步，多选在 MemoryManager 与插件上下文两处都被拒绝

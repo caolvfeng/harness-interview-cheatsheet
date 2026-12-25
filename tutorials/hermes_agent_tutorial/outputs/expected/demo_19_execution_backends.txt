@@ -1,0 +1,31 @@
+
+== 1. 后端清单：真实工程七种后端，mini 版替身覆盖 local 与容器 ==
+- BACKENDS: ["local", "docker", "ssh", "daytona", "modal", "singularity", "vercel_sandbox"]
+
+== 2. 容器替身：固定 /workspace，白名单透传环境变量 ==
+- pwd: {"env_keys": ["HERMES_ENV", "TZ"], "exit": 0, "stderr": "", "stdout": "/workspace"}
+- ls: {"env_keys": ["HERMES_ENV", "TZ"], "exit": 0, "stderr": "", "stdout": "data"}
+- cat /etc/os-release: {"env_keys": ["HERMES_ENV", "TZ"], "exit": 0, "stderr": "", "stdout": "NAME=\"Hermes Fake Container\""}
+- echo $HERMES_ENV: {"env_keys": ["HERMES_ENV", "TZ"], "exit": 0, "stderr": "", "stdout": "prod"}
+- python --version: {"env_keys": ["HERMES_ENV", "TZ"], "exit": 127, "stderr": "fake-container: command not found: python", "stdout": ""}
+- 被丢弃的环境变量: ['SECRET']
+
+== 3. 编排层 TerminalTool：选后端 → 执行 → 截断 → 记录 ==
+- 容器回声 exit: 0
+- 截断标记: True
+- stdout 首尾: 线束 BOM 成本明细 echo 线束 BOM 成本明细 e ... ho 线束 BOM 成本明细
+
+- 本地后端 exit: 0
+- 本地后端 stdout: local-ok
+- 本地后端隔离: False
+- 容器后端隔离: True
+
+== 4. 未配置后端：返回 127，不抛异常 ==
+- 未配置后端 exit: 127
+- stderr: 未配置后端 ssh
+
+== 5. 执行日志：每次调用留痕，便于排障与回放 ==
+- process_log: [{"backend": "docker", "command": "echo 线束 BOM 成本明细 echo 线束 BOM 成本明细 echo 线束 BOM 成本明细 echo 线束 BOM 成本明细 echo 线束 BOM 成本明细 echo 线束 BOM 成本明细 ", "exit_code": 0, "truncated": true}, {"backend": "local", "command": "echo local-ok", "exit_code": 0, "truncated": false}]
+
+== 结论 ==
+- 一句话: terminal 工具按 env_type 选择后端，local 无隔离靠审批与工具策略兜底，容器后端固定工作目录并只透传白名单环境变量；超长输出在编排层截断并留执行日志

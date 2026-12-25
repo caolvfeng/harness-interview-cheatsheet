@@ -1,0 +1,25 @@
+{
+  "serverInfo": "demo-mcp",
+  "instructionsInSystem": true,
+  "registeredTools": [
+    "mcp_demo_docs_search",
+    "mcp_demo_notes_read"
+  ],
+  "mcpToolsAreCodemode": [
+    "worktree_create",
+    "worktree_list",
+    "worktree_remove",
+    "session_rename",
+    "mcp_demo_docs_search",
+    "mcp_demo_notes_read"
+  ],
+  "nativeToolsExcludeMcp": true,
+  "resources": [
+    "notes://guide",
+    "notes://release"
+  ],
+  "resourceTextStartsWith": "# notes://guide",
+  "directCall": "3 docs matched \"mcp\":",
+  "toolOutput": "3 docs matched \"hooks\":\n- onboarding.md\n- release.md\n- faq.md",
+  "lesson": "MCP 工具默认进 Code Mode；server instructions 注入 system；工具注册变化后注册表需要刷新（真实实现 100ms 防抖）"
+}

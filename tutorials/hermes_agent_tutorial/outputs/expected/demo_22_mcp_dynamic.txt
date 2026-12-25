@@ -1,0 +1,28 @@
+
+== 1. discover：工具模块导入即注册，漏登记一个就被拦住 ==
+- discover 成功模块: ['notes', 'calc']
+- 漏登记检测: MissingRegistrationError: mod_late 声明了 ('missing',)，但缺登记 ['missing']
+- 当前可用工具: ['notes', 'calc']
+
+== 2. check_fn 门控：可选子系统不可用时不成为硬依赖，TTL 缓存隔离 ==
+- 数据库关闭时可用工具: ['notes', 'calc']
+- 不可用原因: {"report-db": "check_fn_false"}
+- 数据库恢复后可用工具: ['notes', 'calc', 'report-db']
+- check_fn 抛异常按不可用处理: {"legacy-db": "check_fn_error:ValueError"}
+
+== 3. MCP 服务端握手：动态列工具 → 调用 → 断线摘除 ==
+- 握手后工具清单: ['mcp.search', 'mcp.vendor']
+- 调用 mcp.search: hit: 线束报价
+- 断线后工具清单: []
+- 断线后分发远端工具: Error: 未知工具: mcp.search
+
+== 4. 工具名冲突：重复注册直接报错，不静默覆盖 ==
+- 冲突检测: ValueError: 工具名重复注册: notes
+
+== 5. 错误统一包装：任何 handler 异常都不炸掉循环，错误文本截断到上限 ==
+- 包装后 ok: False
+- 错误文本前缀: Error: RuntimeError: 上游成本服务超时
+- 分发日志: [{"error": "RuntimeError: 上游成本服务超时", "name": "fragile", "ok": false}]
+
+== 结论 ==
+- 一句话: 注册表是工具的唯一分发入口：导入即注册并做完整性校验，check_fn 带缓存做软门控；MCP/插件工具与内置工具走同一注册表，断线可动态摘除，handler 异常统一包装成工具结果

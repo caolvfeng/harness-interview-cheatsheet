@@ -1,0 +1,59 @@
+{
+  "shell": {
+    "ls": {
+      "output": "workspace/a.txt\nworkspace/sub/deep.txt",
+      "exitCode": 0
+    },
+    "cat": {
+      "output": "alpha\nbeta",
+      "exitCode": 0
+    },
+    "writeOk": {
+      "exitCode": 0,
+      "persisted": true,
+      "out": "hi"
+    },
+    "writeDenied": {
+      "exitCode": 1,
+      "output": "sandbox denied write: outside workspace",
+      "persisted": false
+    },
+    "timeout": {
+      "exitCode": 124,
+      "timedOut": true,
+      "durationMs": 1000,
+      "output": ""
+    },
+    "longOutput": {
+      "truncated": true,
+      "length": 80,
+      "tail": "xxxxxxxxxxxx"
+    },
+    "session": {
+      "cdExit": 0,
+      "pwd": "/workspace/sub",
+      "cat": "deep",
+      "history": [
+        "cd sub",
+        "pwd",
+        "cat deep.txt"
+      ],
+      "cwd": "/workspace/sub"
+    }
+  },
+  "loop": {
+    "status": "completed",
+    "toolCalls": 1,
+    "execItems": [
+      {
+        "command": "cat a.txt",
+        "cwd": "/workspace",
+        "exitCode": 0,
+        "timedOut": false,
+        "output": "alpha\nbeta"
+      }
+    ],
+    "execEvents": 2
+  },
+  "lesson": "Unified Exec 把一次性命令和持久会话统一到同一套执行路径：超时按 Unix 惯例返回 124 并标记 timedOut，输出超长只保留头尾，重定向/删除等写操作一律先过沙箱准入，会话内 cwd 与历史在 sessionId 下共享"
+}

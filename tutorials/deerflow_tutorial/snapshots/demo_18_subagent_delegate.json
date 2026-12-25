@@ -1,0 +1,149 @@
+{
+  "demo": "demo_18_subagent_delegate",
+  "payload": {
+    "correlations": {
+      "call-sa-1": "sa-0001"
+    },
+    "forbidden_case": {
+      "rejected_tool_results": [
+        {
+          "call_id": "call-echo-x",
+          "code": "tool_not_allowed",
+          "ok": false,
+          "retryable": false,
+          "tool": "echo",
+          "type": "subagent.tool_result"
+        }
+      ],
+      "status": "completed",
+      "tool_calls": [
+        {
+          "args": {
+            "text": "x"
+          },
+          "id": "call-echo-x",
+          "name": "echo"
+        }
+      ]
+    },
+    "parent_lookup": {
+      "elapsed_s": 2.0,
+      "error": null,
+      "events": [
+        {
+          "execution_id": "sa-0001",
+          "parent_run_id": "run-1",
+          "type": "subagent.created"
+        },
+        {
+          "spec": "researcher",
+          "type": "subagent.started"
+        },
+        {
+          "call_id": "call-calc-1",
+          "ok": true,
+          "tool": "calculator",
+          "type": "subagent.tool_result"
+        },
+        {
+          "turns": 2,
+          "type": "subagent.completed"
+        },
+        {
+          "status": "completed",
+          "type": "subagent.finished"
+        }
+      ],
+      "execution_id": "sa-0001",
+      "output": "结论：2×3=6。",
+      "spec_name": "researcher",
+      "status": "completed",
+      "task": "计算 2 乘以 3",
+      "tool_call_id": "call-sa-1",
+      "tool_calls": [
+        {
+          "args": {
+            "a": 2,
+            "b": 3,
+            "op": "mul"
+          },
+          "id": "call-calc-1",
+          "name": "calculator"
+        }
+      ],
+      "turns": 2,
+      "usage": {
+        "input_tokens": 46,
+        "output_tokens": 6
+      }
+    },
+    "result": {
+      "elapsed_s": 2.0,
+      "error": null,
+      "events": [
+        {
+          "execution_id": "sa-0001",
+          "parent_run_id": "run-1",
+          "type": "subagent.created"
+        },
+        {
+          "spec": "researcher",
+          "type": "subagent.started"
+        },
+        {
+          "call_id": "call-calc-1",
+          "ok": true,
+          "tool": "calculator",
+          "type": "subagent.tool_result"
+        },
+        {
+          "turns": 2,
+          "type": "subagent.completed"
+        },
+        {
+          "status": "completed",
+          "type": "subagent.finished"
+        }
+      ],
+      "execution_id": "sa-0001",
+      "output": "结论：2×3=6。",
+      "spec_name": "researcher",
+      "status": "completed",
+      "task": "计算 2 乘以 3",
+      "tool_call_id": "call-sa-1",
+      "tool_calls": [
+        {
+          "args": {
+            "a": 2,
+            "b": 3,
+            "op": "mul"
+          },
+          "id": "call-calc-1",
+          "name": "calculator"
+        }
+      ],
+      "turns": 2,
+      "usage": {
+        "input_tokens": 46,
+        "output_tokens": 6
+      }
+    },
+    "stats": {
+      "active": [],
+      "budget": {
+        "default_max_turns": 4,
+        "default_timeout_s": 10.0,
+        "max_concurrent": 2,
+        "max_total": 4
+      },
+      "correlations": {
+        "call-sa-1": "sa-0001"
+      },
+      "counts": {
+        "completed": 2
+      },
+      "total_started": 2
+    }
+  },
+  "schema": "deerflow-snapshot/v1"
+}

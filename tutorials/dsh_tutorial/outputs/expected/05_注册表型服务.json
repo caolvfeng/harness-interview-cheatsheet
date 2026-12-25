@@ -1,0 +1,20 @@
+{
+  "providers": [
+    {
+      "provider": "provider-a",
+      "models": [
+        "model-a"
+      ]
+    },
+    {
+      "provider": "provider-b",
+      "models": [
+        "model-b"
+      ]
+    }
+  ],
+  "default": {
+    "provider": "provider-b",
+    "model": "model-b"
+  }
+}

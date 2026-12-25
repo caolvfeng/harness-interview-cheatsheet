@@ -1,0 +1,31 @@
+
+== 1. 八类回调：各自在生命周期的哪一点触发 ==
+- tool_progress: 已注册可订阅
+- thinking: 已注册可订阅
+- reasoning: 已注册可订阅
+- clarify: 已注册可订阅
+- step: 已注册可订阅
+- stream_delta: 已注册可订阅
+- tool_generated: 已注册可订阅
+- status: 已注册可订阅
+
+== 2. 跑一轮带工具调用的回合，录制完整回调时间线 ==
+- 事件时间线: ["    1ms step: {'n': 1}", "    2ms thinking: {'step': 1}", "    3ms tool_generated: {'name': 'notes', 'id': 'c1'}", "    3ms tool_progress: {'tool': 'notes', 'ok': True, 'chars': 22}", "    4ms step: {'n': 2}", "    5ms thinking: {'step': 2}", "    6ms reasoning: {'chars': 10}", "    7ms stream_delta: {'chars': 4}"]
+- 按类计数: {"clarify": 0, "reasoning": 1, "status": 0, "step": 2, "stream_delta": 1, "thinking": 2, "tool_generated": 1, "tool_progress": 1}
+
+== 3. 推理内容走 reasoning 回调，不占 content ==
+- reasoning 条数: 1
+- 推理片段: 10
+
+== 4. 排障定位：四类卡点分别看哪类回调 ==
+- API 等待: thinking（开始思考）后长时间无 stream_delta
+- 工具执行: tool_generated 之后 tool_progress 迟迟不回
+- 上下文压缩: status 回调记录 compact / 压缩摘要
+- 审批阻塞: tool_progress 缺失，审批 hook 未放行终端命令
+
+== 5. 状态回调：中断 / 预算 / 回退等会话级状态也走同一总线 ==
+- status 回放: [{"kind": "status", "payload": {"event": "interrupted"}, "t_ms": 8}]
+- 总线事件总数: 9
+
+== 结论 ==
+- 一句话: 回调按 8 类归并并保留一份可回放事件流；排障时按 thinking→tool_generated→tool_progress→stream_delta 的顺序定位卡点，会话级状态走 status 通道

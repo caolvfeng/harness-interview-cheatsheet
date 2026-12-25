@@ -1,0 +1,24 @@
+
+== 1. 合法序列：system → user → assistant(tool_calls) → tool → assistant ==
+- errors: []
+
+== 2. 连续两条 user（R5） ==
+- errors: ['[2] R5 连续两条 user']
+
+== 3. tool 消息顺序与 tool_call id 不匹配（R3） ==
+- errors: ["[3] R3 tool 消息顺序或 id 不匹配：期望 'c1'，得到 'c2'"]
+
+== 4. 孤立 tool 消息（R4） ==
+- errors: ["[2] R4 孤立的 tool 消息（tool_call_id='c9'）"]
+
+== 5. 结尾是 tool_calls 没有最终答复（R6） ==
+- errors: ["R3 结尾仍有未应答的 tool_calls：['c1']", 'R6 最后一条必须是 assistant 的纯文本答复']
+
+== 6. 推理内容放 reasoning 字段，不占 content ==
+- keys: ['content', 'reasoning', 'role']
+- content: 最终答复
+- reasoning: 先想一下再答
+
+== 7. tool_pairs：压缩边界不能切开的区间 ==
+- tool_pairs: [(3, 5)]
+- estimate_tokens > 0: True

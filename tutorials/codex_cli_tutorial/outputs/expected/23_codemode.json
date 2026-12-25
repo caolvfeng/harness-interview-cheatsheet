@@ -1,0 +1,53 @@
+{
+  "catalog": {
+    "totalTools": 45,
+    "listedCount": 31,
+    "hiddenCount": 14,
+    "truncated": true,
+    "listedFirstThree": [
+      "docs_001",
+      "docs_002",
+      "docs_003"
+    ],
+    "hiddenFirstThree": [
+      "docs_032",
+      "docs_033",
+      "docs_034"
+    ],
+    "catalogHead": "<code_mode_tools>\n- docs_001: Documentation entry number 1: covers topic 1 with usage examples, notes and cross references to related sections\n- docs_002: Documentation entry number 2: covers topic 2 with usage examples, notes and cross references to related sections\n- docs_003: Documentation entry "
+  },
+  "executions": {
+    "normal": {
+      "ok": true,
+      "result": "docs_001: answer for \"x\"",
+      "calls": [
+        "docs_001"
+      ]
+    },
+    "search": {
+      "ok": true,
+      "result": "docs_040,docs_041,docs_042,docs_043,docs_044,docs_045",
+      "calls": []
+    },
+    "longResult": {
+      "ok": true,
+      "resultLength": 500,
+      "truncated": true,
+      "head": "xxxxxxxxxxxxxxxxxxxx"
+    },
+    "broken": {
+      "ok": false,
+      "result": "",
+      "calls": [],
+      "error": "boom"
+    }
+  },
+  "install": {
+    "executeRegistered": true,
+    "installIdempotent": true,
+    "toolNames": [
+      "execute"
+    ]
+  },
+  "lesson": "Code Mode 把一批工具打包成一个 execute 沙箱：目录按 token 预算取舍，模型用 tools.<name>(args) 编排、用 search 发现遗漏工具；结果截断与异常都回传成可理解的文本，而不是崩掉整个 turn"
+}

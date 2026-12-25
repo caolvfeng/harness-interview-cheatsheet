@@ -1,0 +1,41 @@
+{
+  "lesson": "Compaction 把超阈值历史折叠成一条带 replacedItemIds 的摘要 item，尾部近期消息保留；二次压缩合并旧摘要字段；loop 在每次请求前用 token 预算判断是否触发自动压缩并广播 context_compacted 事件。",
+  "manual": {
+    "replacedCount": 8,
+    "summaryFields": {
+      "objective": "任务 0：检查报表模块汇总逻辑",
+      "progress": "assistant: 已完成第 0 步，定位到报表汇总函数。",
+      "decisions": "",
+      "nextSteps": "已完成第 3 步，定位到报表汇总函数。",
+      "files": "",
+      "constraints": "任务 1：检查报表模块汇总逻辑"
+    },
+    "postInputFirstRole": "developer",
+    "postInputCount": 5
+  },
+  "secondCompaction": {
+    "replacedCount": 12,
+    "objectiveRetained": true,
+    "fields": {
+      "objective": "任务 0：检查报表模块汇总逻辑",
+      "progress": "assistant: 已完成第 0 步，定位到报表汇总函数。",
+      "decisions": "",
+      "nextSteps": "已完成第 5 步，定位到报表汇总函数。",
+      "files": "",
+      "constraints": "任务 1：检查报表模块汇总逻辑, 任务 2：检查报表模块汇总逻辑, 任务 3：检查报表模块汇总逻辑, 任务 4：检查报表"
+    }
+  },
+  "auto": {
+    "turns": 2,
+    "compactedEventCount": 1,
+    "records": [
+      {
+        "turnId": "turn_0025",
+        "source": "auto",
+        "replacedCount": 1,
+        "summaryChars": 306
+      }
+    ],
+    "runner": "function"
+  }
+}

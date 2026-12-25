@@ -1,0 +1,96 @@
+{
+  "parse": {
+    "ok": true,
+    "opKinds": [
+      "add:docs/new.txt",
+      "update:a.txt",
+      "delete:keep.txt"
+    ]
+  },
+  "apply": {
+    "ok": true,
+    "changes": [
+      {
+        "path": "/workspace/docs/new.txt",
+        "kind": "add",
+        "added": 1,
+        "removed": 0
+      },
+      {
+        "path": "/workspace/a.txt",
+        "kind": "update",
+        "added": 3,
+        "removed": 3
+      },
+      {
+        "path": "/workspace/keep.txt",
+        "kind": "delete",
+        "added": 0,
+        "removed": 1
+      }
+    ],
+    "output": "A /workspace/docs/new.txt (+1/-0)\nM /workspace/a.txt (+3/-3)\nD /workspace/keep.txt (+0/-1)",
+    "files": {
+      "/workspace/a.txt": "line1\nline-two\nline3",
+      "/workspace/docs/new.txt": "created by patch"
+    }
+  },
+  "failures": {
+    "badContext": {
+      "ok": false,
+      "error": "update-file: context not found in /workspace/a.txt"
+    },
+    "badDelete": {
+      "ok": false,
+      "error": "delete-file: not found: /workspace/missing.txt"
+    },
+    "denied": {
+      "ok": false,
+      "error": "sandbox denied write: /etc/evil.txt (outside workspace)",
+      "rolledBack": true,
+      "persistedBefore": [
+        "/workspace/a.txt",
+        "/workspace/docs/new.txt"
+      ],
+      "persistedAfter": [
+        "/workspace/a.txt",
+        "/workspace/docs/new.txt"
+      ]
+    }
+  },
+  "loop": {
+    "status": "completed",
+    "toolCalls": 1,
+    "fileChanges": [
+      {
+        "success": true,
+        "changes": [
+          {
+            "path": "/workspace/loop.txt",
+            "kind": "add",
+            "added": 1,
+            "removed": 0
+          }
+        ]
+      }
+    ],
+    "persistedFiles": {
+      "/workspace/loop.txt": "hello from loop"
+    },
+    "patchEvents": [
+      {
+        "callId": "call_001_1",
+        "ok": true,
+        "changes": [
+          {
+            "path": "/workspace/loop.txt",
+            "kind": "add",
+            "added": 1,
+            "removed": 0
+          }
+        ]
+      }
+    ]
+  },
+  "lesson": "apply_patch 先在副本上算完所有 hunk，任一 op 上下文不匹配、目标缺失或被沙箱拒绝，整个补丁都不落盘；成功后才一次性提交 changes 与摘要回传给模型"
+}

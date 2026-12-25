@@ -1,0 +1,13 @@
+{
+  "definition": "ShellExecutor { execute(command) }",
+  "first": {
+    "stdout": "A:echo hi",
+    "stderr": "",
+    "exitCode": 0
+  },
+  "second": {
+    "stdout": "B:echo hi",
+    "stderr": "",
+    "exitCode": 0
+  }
+}

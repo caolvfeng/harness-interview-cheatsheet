@@ -1,0 +1,28 @@
+{
+  "builtinAndCustom": [
+    "build:primary",
+    "plan:primary",
+    "general:subagent",
+    "explore:subagent",
+    "compaction:subagent:hidden",
+    "title:subagent:hidden",
+    "summary:subagent:hidden",
+    "reviewer:subagent"
+  ],
+  "reviewer": {
+    "mode": "subagent",
+    "model": "scripted/reviewer",
+    "systemFirstLine": "You are a careful code reviewer. Read the diff and report issues by severity."
+  },
+  "reviewerRules": {
+    "editFile": "deny",
+    "writeFile": "deny",
+    "shellCommand": "deny",
+    "readFile": "allow"
+  },
+  "sessionEffective": {
+    "edit": "deny",
+    "shell": "deny"
+  },
+  "lesson": "agent = prompt + model + mode + permissions；隐藏的 compaction/title/summary 三个系统 agent 干摘要类杂活；自定义 agent 放 .opencode/agents/*.md"
+}

@@ -1,0 +1,45 @@
+{
+  "goal": "离线生成一份可验收交付说明",
+  "plan": [
+    {
+      "id": "plan-1",
+      "markdown": "# 交付计划\n1. 写文件\n2. 校验\n3. 汇报",
+      "approved": true
+    }
+  ],
+  "todos": [
+    {
+      "id": "todo-1",
+      "title": "写入交付说明",
+      "status": "completed"
+    },
+    {
+      "id": "todo-2",
+      "title": "执行校验并汇报",
+      "status": "completed"
+    }
+  ],
+  "subagent": {
+    "provider": "spawn",
+    "sessionId": "session_0001",
+    "output": "子代理已处理：检查插件树"
+  },
+  "result": {
+    "sessionId": "session_0004",
+    "finalText": "长任务完成，交付文件已生成，子代理检查通过。",
+    "response": {
+      "content": "长任务完成，交付文件已生成，子代理检查通过。",
+      "toolCalls": [],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "provider": "capstone-model",
+      "model": "long-task-model"
+    },
+    "iterations": 3,
+    "finish": "stop"
+  },
+  "delivery": "# Delivery\nall checks passed",
+  "eventCount": 11
+}

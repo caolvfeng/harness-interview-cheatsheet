@@ -1,0 +1,5 @@
+fork 子智能体消息数： 5
+fork 子智能体是否看到父对话背景： True
+fork 子智能体消息角色： ['system', 'human', 'ai', 'human', 'human']
+task 工具返回： fork 子智能体：背景已继承，结论是中间件栈可替换。
+主智能体最终回复： 主智能体：已收到 fork 子智能体补充。

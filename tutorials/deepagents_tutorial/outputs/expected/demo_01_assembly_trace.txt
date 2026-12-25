@@ -1,0 +1,16 @@
+默认绑定工具： delete, edit_file, glob, grep, ls, read_file, task, write_file
+是否包含 write_todos： False
+钩子顺序：
+ - before_agent
+ - before_model
+ - wrap_model_call:before
+ - wrap_model_call:after
+ - after_model
+ - wrap_tool_call:write_file:before
+ - wrap_tool_call:write_file:after
+ - before_model
+ - wrap_model_call:before
+ - wrap_model_call:after
+ - after_model
+ - after_agent
+最终回复： 已写入 /trace.txt

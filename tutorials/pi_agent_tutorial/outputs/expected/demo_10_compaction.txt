@@ -1,0 +1,8 @@
+压缩前估算 token: 182
+shouldCompact(window=160, reserve=20): true
+compacted=true reason=compacted
+压缩前 182 → 压缩后 90
+摘要首行: ## 目标
+压缩后消息角色: system → user → user → assistant
+摘要请求携带旧消息条数（含提示词 1 条）: 1
+保留最近消息内容含"第三轮": true

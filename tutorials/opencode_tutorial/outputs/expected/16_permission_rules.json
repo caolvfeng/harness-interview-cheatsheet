@@ -1,0 +1,81 @@
+{
+  "cases": [
+    {
+      "agent": "build",
+      "action": "read",
+      "resource": "/project/.env",
+      "effect": "ask"
+    },
+    {
+      "agent": "build",
+      "action": "read",
+      "resource": "/project/.env.local",
+      "effect": "ask"
+    },
+    {
+      "agent": "build",
+      "action": "read",
+      "resource": "/project/.env.example",
+      "effect": "allow"
+    },
+    {
+      "agent": "build",
+      "action": "shell",
+      "resource": "rm -rf /",
+      "effect": "allow"
+    },
+    {
+      "agent": "build",
+      "action": "write",
+      "resource": "/etc/cron.d/backdoor",
+      "effect": "allow"
+    },
+    {
+      "agent": "plan",
+      "action": "write",
+      "resource": "/project/src/app.ts",
+      "effect": "deny"
+    },
+    {
+      "agent": "plan",
+      "action": "edit",
+      "resource": "~/.opencode/plan/todo.md",
+      "effect": "allow"
+    },
+    {
+      "agent": "explore",
+      "action": "read",
+      "resource": "/project/a.txt",
+      "effect": "allow"
+    },
+    {
+      "agent": "explore",
+      "action": "edit",
+      "resource": "/project/a.txt",
+      "effect": "deny"
+    },
+    {
+      "agent": "explore",
+      "action": "subagent",
+      "resource": "general",
+      "effect": "deny"
+    },
+    {
+      "agent": "general",
+      "action": "question",
+      "resource": "which file?",
+      "effect": "deny"
+    }
+  ],
+  "noMatchDefaultsTo": "ask",
+  "observations": {
+    "envExampleAllowedByLastMatch": "allow",
+    "planCannotWriteProject": "deny",
+    "exploreIsReadOnlyPlusShell": [
+      "read:allow",
+      "edit:deny",
+      "subagent:deny"
+    ]
+  },
+  "lesson": "顺序：内置默认 → agent 规则 → session 规则 → config 规则；last match wins 让“后面的更具体规则”可以覆盖前面的默认"
+}

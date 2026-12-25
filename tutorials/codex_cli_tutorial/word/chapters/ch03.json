@@ -1,0 +1,37 @@
+{
+  "part": "第一篇 架构底座与运行脊柱",
+  "title": "3 Agent Loop：一轮 turn 的完整生命周期",
+  "demo": "demo_03_agent_loop.mjs",
+  "refs": [["loop.ts", ["runTurn", "TurnDeps", "TurnResult", "DEFAULT_MAX_ITERATIONS", "briefItem"]]],
+  "points": [
+    "本章目标：讲清一轮 turn 从记录输入到模型停下的完整生命周期——采样循环、产出落条目、工具调用回填、收尾事件与两条失败路径（迭代上限、模型异常）；前置为第 1 章协议与第 2 章 Thread/Turn/Item 模型，第 4 章线程管理在此之上排队多轮。",
+    "一轮节奏：用户输入先过 UserPromptSubmit 钩子并落成 user_message；随后进入循环——压缩检查 → 装配请求（指令+历史投影+工具快照）→ 调模型 → 流式增量转事件 → token 记账 → 记录推理/文本/工具调用 → 执行工具并回填结果 → 再采样，直到模型不再调工具、被中断、出错或达到迭代上限。",
+    "依赖注入：runTurn 通过 TurnDeps 接收 store、events、models、tools、router、context、hooks、compactor、toolContext、toolFilter、isAborted、maxIterations；默认路由直接查注册表执行，默认上下文把线程历史直接投影，便于单测与最小场景替换。",
+    "终态语义：completed 自然结束；aborted 来自中断标记，或 UserPromptSubmit 钩子 blocked（在调用模型之前就中止，不再采样）；failed 为模型异常、迭代超限或请求失败。Stop 钩子 blocked 只追加一条 error 事件，不阻断也不改写终态，turn 仍按 completed 结束；终态写回 Turn、发对应事件与 thread_idle，返回 TurnResult。",
+    "动手目标：跑通 demo_03_agent_loop.mjs，对照快照的两轮采样、工具回填、token 用量、迭代上限失败与模型崩溃失败，理解循环时序、取消检查点与错误收敛。"
+  ],
+  "terms": [
+    ["Agent Loop（代理循环）", "一轮 turn 的采样—执行—回填循环：反复请求模型、记录产出、执行工具调用并回填结果，直到终止条件；mini_codex/loop.ts 的 runTurn，真实对应 codex-rs/core/src/tasks/regular.rs:44 run 与 :133 sample。"],
+    ["采样（sample）", "一次模型请求及其结果处理：装配请求、调用客户端、记录增量与用量、落条目；regular.rs:133 的 sample 包装 run_turn，教学版对应 runTurn 内单次循环迭代。"],
+    ["迭代上限（maxIterations）", "防止模型持续调工具导致死循环的轮次硬上限；loop.ts 默认 DEFAULT_MAX_ITERATIONS=12，超限把 turn 置 failed 并记录错误条目。"],
+    ["TurnDeps", "runTurn 的依赖集合：存储、事件、模型注册表、工具注册表、路由、上下文、钩子、压缩器、工具上下文工厂、中断标记与上限；真实对应 core 会话任务持有的服务引用。"]
+  ],
+  "real": "真实源码对应：codex-rs/core/src/tasks/regular.rs:44 是 pub(super) async fn run，准入后做会话预热与扩展校验，:116 起的 while 循环按 finish_attempt 结果决定是否继续重试，:133 是 async fn sample，内部包装 session/turn.rs:297 的 run_turn；codex-rs/core/src/tasks/mod.rs:666 是 try_finish_turn，按采样结果落定完成、中断或错误终态。教学版 loop.ts 的 runTurn 把同一生命周期压缩成单函数内的采样循环。",
+  "realRefs": [
+    ["codex-rs/core/src/tasks/regular.rs", 44, 69, "run：准入后取取消令牌、预热模型客户端会话并发射轮次开始生命周期"],
+    ["codex-rs/core/src/tasks/regular.rs", 116, 131, "finish_attempt 判定 continue 时再次 sample，携带空输入与子令牌重试"],
+    ["codex-rs/core/src/tasks/mod.rs", 666, 692, "try_finish_turn：把 Ok/中断错误/意外错误映射为终态，活动 turn 锁内落定状态"]
+  ],
+  "explain": [
+    "案例正常路径：脚本模型第一步返回推理 need echo 加一个 echo 工具调用（arguments text hello），第二步返回纯文本 all done。runTurn 先 emit turn_started，过 UserPromptSubmit 钩子后落 user_message；进入循环，第一次迭代装配请求：instructionsLength 为 0（默认上下文无系统指令），inputTypes 只有 message，toolNames 为 echo；模型返回后流式增量转 agent_reasoning_delta/agent_message_delta 事件，addUsage 记账，落 reasoning 与 tool_call 条目，再经路由执行 echo 并回填 tool_result。第二次迭代的请求投影在快照 secondRequestInputTypes 为 message、reasoning、function_call、function_call_output——上一轮的推理、工具调用与其结果都已进入历史；模型本次不再调工具，自然结束。快照 modelRequests=2、iterations=2、toolCalls=1、finalText=all done，usage 输入 163、输出 10、total 173，itemTypes 依次为 user_message、reasoning、tool_call、tool_result、agent_message，与上述时序逐条对应。",
+    "失败路径一：迭代上限。脚本模型每一步都返回 echo 工具调用，maxIterations 设为 3；循环每轮开头检查中断、计数加一，超过上限即置 failed，错误为 max_iterations_exceeded: 3。快照 iterations=4、toolCalls=3：前三次迭代正常采样并执行工具，第四次迭代计数超过 3 后退出循环，因此工具调用停在 3，错误条目记录同一超限信息，turn 终态 failed。真实 codex 同样有迭代防护与尝试重试编排，regular.rs:116 的 while 循环按 finish_attempt 的 Continue/Break 决定是否再次 sample；教学版把上限检查放在循环开头，超限不抛异常而是落错误条目与终态事件，避免循环挂死。失败路径二：模型崩溃。crashAt=[0] 让脚本模型在第一次请求抛错，runTurn 在 await 客户端处捕获，置 failed，错误文案 scripted model crashed at call 0，快照 turnStatus=failed、errorEventCount=1；模型请求异常被收敛为 turn 失败，而不是让进程崩溃或挂起。",
+    "对照真实生命周期：regular.rs 的 run 在准入后先创建子取消令牌，预热模型客户端会话、发射轮次开始生命周期、做扩展数据校验，再交给 sample；sample 包装 run_turn 并挂 trace span 记录会话与轮次身份。run_turn（session/turn.rs:297）内部做模态校验、守卫检查、排空前一轮遗留钩子结果，然后进入采样循环：装配上下文、请求模型、处理流式事件、记账、记录条目、执行工具并回填，直到自然结束。try_finish_turn（tasks/mod.rs:666）在活动 turn 锁内把结果分成三类：Ok 产出作为最后助手消息，中断类错误映射 TurnAbort，其余意外错误记为 task_error，再落定轮次状态、发布终态事件。教学版 runTurn 把这套分层压进一个函数：钩子在输入前、工具调用前后与收尾各一道，中断标记在循环开头与模型 await 之后各查一次，压缩器在每次请求前检查，工具错误经路由兜底成 toolError。两类钩子的终态口径不同：UserPromptSubmit blocked 在采样前把 turn 置为 aborted 并直接返回；Stop blocked 只补一条 error 事件提示本轮本不该算完成，finishTurn 仍用原 status，终态保持 completed。",
+    "设计取舍与边界需要明确。第一，取消是协作式的：isAborted 标记由 ThreadManager 维护，循环只在检查点读取，模型请求 await 期间不强行打断，返回后补一次检查；真实 codex 用 CancellationToken 在 select! 中竞速，教学版用布尔标记模拟，放弃了中断的即时性。第二，错误收敛：模型抛错、工具抛错、非法参数、未知工具全部变成结构化失败文本或 toolError，turn 以 failed/aborted 收尾并留错误条目，循环不向调用方抛未声明异常；这与第 1 章 Op 分派返回可读 note 是同一原则。第三，事件与条目分离：完整 Item 留在 store，事件只带 briefItem 摘要（id、type、文本、工具名、callId、命令、退出码、成功标记、变更、输出），避免事件日志过胖；token 记账在每次采样后更新，供后续压缩判断。教学版省略了真实的尝试重试编排、后台预热、钩子超时与评审态，后续第 4 章排队、第 11 章压缩、第四篇审批与钩子章节再逐步展开这些加固。"
+  ],
+  "verify": "在 codex_cli_tutorial 目录执行 node scripts/snapshot_one.mjs demos/demo_03_agent_loop.mjs，预期快照：normal.status=completed、iterations=2、toolCalls=1、modelRequests=2、secondRequestInputTypes=[message, reasoning, function_call, function_call_output]、usage 163/10/173；maxIterations.status=failed、note=max_iterations_exceeded: 3、iterations=4、toolCalls=3；crash.status=failed、note=scripted model crashed at call 0、errorEventCount=1。改动演示：把脚本模型第二步也带上 toolCalls，重跑后 iterations 与 toolCalls 会相应增加；把 maxIterations 调到 1，正常路径也会在第一次工具调用后因超限失败；把 crashAt 清空，崩溃路径转为 completed。",
+  "quiz": [
+    ["一轮 turn 在什么条件下结束？循环如何区分自然结束、中断与失败？", "结束条件有四类：模型不再返回工具调用，自然收尾为 completed；isAborted 标记置位，在检查点判定为 aborted；模型请求抛错、finishReason 为 error 或迭代计数超过上限，置 failed；钩子必须分开看，不能笼统说拦截都改写终态。UserPromptSubmit 钩子 blocked 发生在调用模型之前：落 error 条目、emit error 事件、finishTurn 置 aborted、发 turn_aborted 与 thread_idle，直接返回 aborted 结果，本轮不再采样（loop.ts:152–160）。Stop 钩子 blocked 只在收尾阶段 emit 一条 error 事件，记录「本轮本不该算完成」的原因，但不阻断流程、不改写 status，finishTurn 仍用原 status，turn 保持 completed，是否续跑由调用方决定（loop.ts:285–293）。循环每轮开头查中断，模型 await 返回后再查一次，压缩检查、请求装配、采样、记账、落条目、工具回填按序执行；没有工具调用即 break 出循环，收尾统一写回 Turn 状态、发终态事件并返回 TurnResult。真实 codex 由 regular.rs 的 run/sample 与 try_finish_turn 分层处理：run 按 finish_attempt 决定重试，try_finish_turn 在锁内把 Ok、中断错误、意外错误映射成完成/中断/错误。教学版把这套逻辑收进 runTurn；边界在于，协作式取消不强制打断进行中的模型请求，失败路径必须留错误条目与事件，不能静默丢弃。"],
+    ["为什么迭代上限是必需的？超限后为什么不继续重试，而是把 turn 判失败？", "模型可能因工具反馈、错误提示或指令偏差持续发起工具调用，没有上限就会形成死循环，烧 token、占线程、卡住前端。上限是兜底保险：每轮计数，超过 maxIterations 即退出循环，置 failed 并记录超限信息，工具调用次数停在已完成的部分。案例里 maxIterations=3 时 iterations=4、toolCalls=3，说明第四次迭代在计数检查点被拦下，不再执行新工具。不继续重试的原因是：持续调工具本身已说明当前上下文或指令存在问题，自动重试大概率重复同一失败模式，应交还调用方或人类介入；真实编排层的重试只针对可恢复的尝试（如客户端预热、临时错误），并受同样的上限与取消令牌约束。教学版默认上限 12，案例可覆盖；取舍边界是，上限不区分工具失败类型，一律按超限处理，生产策略可按工具类别与错误类型放宽或收紧。"],
+    ["模型请求抛错时，循环为什么把错误转成 turn 失败而不是向上抛出？", "Harness 的承诺是内核不崩：模型服务不可用、网络中断、响应非法等异常都发生在 await 模型客户端这一点，若直接向上抛，线程状态会悬空、前端拿不到终态、事件流缺收尾。runTurn 在这里捕获异常，置 status=failed、记录错误条目、发 error 事件与 thread_idle，返回带 error 的 TurnResult；工具侧抛错同样由路由兜底成 toolError，不影响整轮。真实 codex 在会话任务与编排层有更细的错误分类：可中断错误、可重试尝试、意外错误分别映射，try_finish_turn 据此区分 Abort 与 task_error；教学版简化为 failed/aborted 两类终态，保留「错误必须可观测、状态必须收尾」的原则。这样设计的代价是错误粒度较粗，调用方只能看到失败文本；收益是任何外部依赖故障都不会击穿内核，前端与无头出口都能拿到结构化终态与退出码。"]
+  ]
+}

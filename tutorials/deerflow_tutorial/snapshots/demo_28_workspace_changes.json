@@ -1,0 +1,43 @@
+{
+  "demo": "demo_28_workspace_changes",
+  "payload": {
+    "artifacts": [
+      "/mnt/user-data/outputs/final.md"
+    ],
+    "changes": [
+      {
+        "bytes_after": 95,
+        "bytes_before": 0,
+        "diff_preview": "--- /dev/null\n+++ /mnt/user-data/outputs/final.md\n@@ -0,0 +1,3 @@\n+# 研究结论\n+结论：成本 Agent 分三阶段落地。\n+证据：内部 BOM 测算流程。",
+        "kind": "added",
+        "path": "/mnt/user-data/outputs/final.md"
+      },
+      {
+        "bytes_after": 64,
+        "bytes_before": 28,
+        "diff_preview": "--- /mnt/user-data/workspace/notes.md\n+++ /mnt/user-data/workspace/notes.md\n@@ -1,2 +1,2 @@\n # 初始笔记\n-原始内容\n+补充：第二阶段接供应商报价分析。",
+        "kind": "modified",
+        "path": "/mnt/user-data/workspace/notes.md"
+      },
+      {
+        "bytes_after": 0,
+        "bytes_before": 13,
+        "diff_preview": "",
+        "kind": "deleted",
+        "path": "/mnt/user-data/workspace/temp.tmp"
+      }
+    ],
+    "fingerprint": "223d0347c6a5709e",
+    "noop_fingerprint": "4f53cda18c2baa0c",
+    "noop_fingerprint_stable": true,
+    "summary": {
+      "by_kind": {
+        "added": 1,
+        "deleted": 1,
+        "modified": 1
+      },
+      "total": 3
+    }
+  },
+  "schema": "deerflow-snapshot/v1"
+}

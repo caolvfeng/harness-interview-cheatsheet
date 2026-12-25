@@ -1,0 +1,70 @@
+{
+  "demo": "demo_29_capstone_research",
+  "payload": {
+    "active_skills": [
+      "data-audit",
+      "research-brief"
+    ],
+    "artifact_content": "# 成本 Agent 落地研究\n\n## 结论\n分三阶段落地。\n## 证据\n内部 BOM 测算与报价分析流程。\n## 待核验\n供应商报价数据口径。\n",
+    "artifact_path": "/mnt/user-data/outputs/research.md",
+    "assembly_tools": [
+      "web_search",
+      "write_file"
+    ],
+    "checkpoint_id": "cp-000007",
+    "event_types": [
+      "run.created",
+      "run.started",
+      "graph.node.started",
+      "node.started",
+      "node.finished",
+      "graph.node.finished",
+      "graph.node.started",
+      "node.started",
+      "message.created",
+      "node.finished",
+      "graph.node.finished",
+      "graph.node.started",
+      "node.started",
+      "tool.started",
+      "tool.finished",
+      "node.finished",
+      "graph.node.finished",
+      "graph.node.started",
+      "node.started",
+      "message.created",
+      "node.finished",
+      "graph.node.finished",
+      "graph.node.started",
+      "node.started",
+      "tool.started",
+      "tool.finished",
+      "node.finished",
+      "graph.node.finished",
+      "graph.node.started",
+      "node.started",
+      "message.created",
+      "node.finished",
+      "graph.node.finished",
+      "run.finished"
+    ],
+    "ledger_fingerprint": "b4e59f2298761bb0",
+    "ledger_summary": {
+      "by_kind": {
+        "added": 1
+      },
+      "total": 1
+    },
+    "run": {
+      "input": "/research-brief 研究成本 Agent 落地",
+      "output": "研究完成：结论已写入 outputs/research.md。",
+      "status": "completed"
+    },
+    "usage": {
+      "input_tokens": 707,
+      "model_calls": 3,
+      "output_tokens": 16
+    }
+  },
+  "schema": "deerflow-snapshot/v1"
+}

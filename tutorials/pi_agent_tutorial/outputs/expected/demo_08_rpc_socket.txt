@@ -1,0 +1,8 @@
+默认地址类型: pipe（Windows 命名管道）
+客户端 A：收到 12 条事件，首=agent_start，末=agent_settled
+客户端 B（同一会话）读到的最后回答: "sock: 来自 Socket 客户端的问候"
+共享会话 messageCount: 3
+
+== TCP 回环兜底（port=0 自动分配端口） ==
+TCP 地址类型=tcp，端口已由系统分配: true
+TCP 客户端最后回答: "tcp: 走 TCP 回环"

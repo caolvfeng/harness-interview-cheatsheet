@@ -1,0 +1,34 @@
+
+== 1. 同一危险命令在三种配置下的结局：交互 / 无人值守 / yolo ==
+- 交互 + 审批人放行: approved(approver):sudo 审批人放行
+- 交互 + 审批人拒绝: denied(approver):sudo 审批人拒绝
+- 无人值守（没有人可问）: unattended_blocked(nobody):sudo 无人值守路径没有人可以回答审批 → 默认拒绝
+- --yolo 跳过询问: yolo_bypass(yolo):sudo --yolo 跳过审批（审计仍记录）
+- 无审批回调: denied(nobody):sudo 没有配置审批回调 → 默认拒绝
+
+== 2. Gateway 授权边界：白名单放行 / 陌生 DM 配对 / 陌生群聊拒收 / hook 丢弃 ==
+- 白名单放行: reply
+- 陌生 DM: pairing
+- 陌生群聊拒收: denied
+- hook 丢弃: hooked
+
+== 3. 技能锁：locked 技能对任何写入都拒绝，无人值守也绕不过 ==
+- locked 写入被拒: SkillLockError: 技能 core-report 已 lock：任何写入都拒绝（含 --yolo、c
+
+== 4. Curator 巡检跳过 locked / pinned / 不可变技能，从不自动删除 ==
+- skipped_locked: ['core-report']
+- skipped_pinned: ['pinned-one']
+- skipped_immutable: ['bundled-one']
+- deleted（恒为空）: []
+
+== 5. write_approval：技能写入挂起待审，无人值守路径不能自行落盘 ==
+- 挂起状态: pending
+- 未批准前索引不可见: True
+
+== 6. 三者分工：审批 / 锁定 / 沙箱各管什么 ==
+- 审批 ApprovalPolicy: {"管什么": "终端类危险命令执行前的人工确认", "边界": "无人可问时 fail-closed 拒绝"}
+- 技能锁 lock: {"管什么": "技能内容不被 agent / cron / 子代理 / curator 改写或归档", "边界": "locked 写入一律拒绝"}
+- 执行后端隔离: {"管什么": "命令跑在 local / 容器 / 远端后端里，限制爆炸半径", "边界": "Hermes 把隔离交给可插拔后端，审批只挡命令不提供沙箱"}
+
+== 结论 ==
+- 一句话: cron、gateway、子代理三条无人路径上，审批缺口由 fail-closed 默认拒绝兜底；pin/lock 保护技能不被自演化改写，隔离责任在执行后端而不在审批层

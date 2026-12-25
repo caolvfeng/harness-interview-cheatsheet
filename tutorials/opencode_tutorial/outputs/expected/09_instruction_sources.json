@@ -1,0 +1,12 @@
+{
+  "firstRequestHasBothAgents": true,
+  "firstRequestHasSkillsBlock": true,
+  "firstRequestBodyNotLoaded": true,
+  "secondRequestSystemUpdates": [
+    "[context update] AGENTS.md:/project/AGENTS.md changed."
+  ],
+  "gptBasePrompt": "You are OpenCode driving a GPT model. Prefer the patch tool for file changes and keep tool calls minimal.",
+  "claudeHasAnthropicExtra": true,
+  "claudeBasePromptUnchanged": true,
+  "lesson": "指令源按哈希存储，变了才补一条会话中期系统消息；per-model 提示词是 hook，不是 if/else"
+}

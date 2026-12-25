@@ -1,0 +1,39 @@
+{
+  "part": "第三篇 工具系统与执行环境",
+  "title": "17 沙箱后端：Seatbelt / Landlock+bwrap / Windows",
+  "demo": "demo_17_sandbox.mjs",
+  "refs": [
+    ["sandbox.ts", ["sandboxPolicyFor", "checkWrite", "checkRead", "renderPlatformProfile", "platformSummaries"]]
+  ],
+  "points": [
+    "本章承接第 16 章命令策略：execpolicy 回答“这条命令要不要问”，沙箱回答“命令跑起来之后能读写哪里、能不能联网”。目标是讲清三档沙箱策略如何展开成可写根与网络档位、路径准入如何在归一化之后做前缀判定、同一策略在 macOS / Linux / Windows 三个后端上分别翻译成什么规则，以及越权写入在工具准入层被拒绝的完整链路。",
+    "三档策略：read-only 无可写根、网络 none；workspace-write 可写根为工作区与 /tmp、网络 restricted；danger-full-access 不设路径限制、网络 full。真实 codex 由 PermissionProfile 展开成文件系统与网络两套运行时权限，教学版把它收敛为一份 SandboxPolicy 与三个档位。",
+    "路径判定先归一化再匹配：归一化折叠 .. 与重复斜杠、统一正反斜杠，再用可写根做前缀包含判定；只读模式拒绝一切写，工作区写模式拒绝可写根之外的路径，全盘放开直接放行。逃逸样本 /workspace/../etc/evil 在归一化后变成 /etc/evil，不可能靠 .. 越出工作区前缀。教学版简化边界必须点明：checkRead 较宽松，放行 /etc、/usr、/bin、/lib、/tmp、/proc 下路径，只拦截明显越界的读；写边界也只是路径字符串前缀校验，不是内核强制隔离，真实 codex 由 OS 沙箱在系统调用层统一约束读写边界。",
+    "平台后端差异：macOS 走 Seatbelt SBPL S-表达式（deny default + file-read* + 逐可写根 file-write* subpath）；Linux 走 bubblewrap bind mount argv + Landlock 写限制；Windows 走受限令牌 + AppContainer + ACL 描述。上层只暴露机制名，规则明细按需渲染。",
+    "本章对照真实 codex 的后端选型代价：每个后端都要独立处理路径白名单、凭证文件保护、网络隔离与进程生命周期；教学版不启动真实进程，只渲染规则文本，便于离线观察三平台差异，同时保留失败路径：越权写在准入层拒绝、模型拿到失败结果而不是半截落盘。"
+  ],
+  "terms": [
+    ["沙箱档位（sandbox mode）", "read-only / workspace-write / danger-full-access 三档，分别对应只读隔离、工作区可写、全放开；对应 sandbox.ts 的 sandboxPolicyFor 与真实 PermissionProfile.to_runtime_permissions。"],
+    ["可写根（writable roots）", "允许写入的绝对路径前缀列表；写入判定先归一化路径再逐根做前缀包含，对应真实 Seatbelt 的 WRITABLE_ROOT 参数与 bwrap --bind 挂载点。"],
+    ["Seatbelt", "macOS 内核级强制访问控制机制（SBPL 策略文件），以 S-表达式声明 allow/deny 规则，按 subpath/literal 过滤路径；对应 seatbelt.rs 与 seatbelt_base_policy.sbpl。"],
+    ["bwrap + Landlock", "Linux 后端：bubblewrap 通过用户命名空间与 bind mount 构建只读根目录、可写挂载点，Landlock 在内核层限制可写范围；对应 bwrap.rs 探针 argv 与 linux.rs LegacyLandlock 模式。"]
+  ],
+  "real": "真实源码对应：codex-rs/sandboxing/src/manager.rs:53（get_platform_sandbox 按 target_os 选 Seatbelt / Linux seccomp / WindowsRestrictedToken）、manager.rs:91（SandboxCommand：program/args/cwd/env）、codex-rs/sandboxing/src/seatbelt.rs:64（基础 SBPL 策略 include_str）、seatbelt.rs:417（file-read* / file-write* 权限类别）、seatbelt.rs:433（subpath 路径匹配）、codex-rs/sandboxing/src/bwrap.rs:31（bwrap 程序名常量）、bwrap.rs:98（探针 argv：--unshare-user/--unshare-net/--ro-bind / /）、codex-rs/sandboxing/src/linux.rs:154（LegacyLandlock 枚举）、linux.rs:347（--use-legacy-landlock argv）、codex-rs/sandboxing/src/windows.rs:39（WindowsToken 结构）、windows.rs:51（SandboxBackend::prepare 落盘受限 token/AppContainer 策略）。",
+  "realRefs": [
+    ["codex-rs/sandboxing/src/manager.rs", 53, 67, "get_platform_sandbox：编译期 target_os 决定后端，macOS 返回 MacosSeatbelt，Linux 返回 LinuxSeccomp，Windows 在开关开启时返回 WindowsRestrictedToken，其余平台返回 None"],
+    ["codex-rs/sandboxing/src/seatbelt.rs", 416, 434, "按访问类别（Read/Write）生成 file-read* / file-write* 动作，可写根用 subpath 或 literal 做路径过滤；写根还额外拒绝删除目录类操作，防止覆盖策略边界"],
+    ["codex-rs/sandboxing/src/bwrap.rs", 97, 105, "探针命令：以 --unshare-user、--unshare-net、--ro-bind / / 挂载只读根并执行 /bin/true，用来探测系统 bwrap 是否具备用户命名空间访问权限"]
+  ],
+  "explain": [
+    "demo_17_sandbox.mjs 先用 sandboxPolicyFor 展开三档策略，快照 policies 里：readOnly 的 writableRoots 为空、networkAccess 为 none、allowedAll false；workspaceWrite 的 writableRoots 为 [/workspace, /tmp]、networkAccess restricted；dangerFull 的 writableRoots 为 [/]、networkAccess full、allowedAll true。writeMatrix 对三个目标路径逐一跑 checkWrite：readOnly 三路径全部拒绝，理由分别是 read-only sandbox denies writes；workspaceWrite 下 /workspace/a.txt 放行，/workspace/../etc/evil 归一化为 /etc/evil 后落在可写根之外被拒，/tmp/x 放行；dangerFull 三条全部放行。这张矩阵展示了归一化折叠 .. 的关键作用：如果判定前不折叠路径，前缀比较会被 ../etc 这类相对片段绕过。矩阵的读法是按列对比三档策略对同一目标的差异：只读档在任何路径上都不产生写放行，工作区写档只在工作区与临时目录内放行，全放开档则不再做路径过滤；网络档位与写档位同步展开，只读档断网、工作区档走受限代理、全放开档直连，避免出现“写被限制但网络全通”的策略错位。",
+    "平台规则部分以 workspace-write 策略为例，快照 platformRules 三条：macOS 机制为 seatbelt (SBPL)，规则依次是 (deny default)、(allow file-read*)、(allow file-write* (subpath \"/workspace\"))、(allow file-write* (subpath \"/tmp\"))；Linux 机制为 bubblewrap + landlock，argv 为 bwrap --ro-bind / / --dev /dev --bind /workspace /workspace --bind /tmp /tmp，另带 landlock 限制与代理路由说明；Windows 机制为 restricted token + AppContainer，规则是降权去组去特权、启用低完整性容器、ACL 拒绝可写根之外写入。summaries 只回传平台与机制名，明细留在 renderPlatformProfile 按需生成，这与真实 manager 层只选后端、规则文本由各后端各自生成的分工一致。",
+    "端到端链路在 loop 字段：模型脚本发起一次 apply_patch 写 /etc/evil.txt，工具上下文里的 checkWriteFor 以 cwd 为界做准入，拒绝后 item success=false，output 为 sandbox denied write: /etc/evil.txt (outside workspace)，changes 为空数组，persistedFiles 为空对象。要点是拒绝发生在补丁落盘之前：准入判定不过就不产生任何文件变更，模型拿到的是可理解的失败文本，而不是半截写入后再回滚。真实 codex 的对应防线是 PermissionProfile 展开出的可读/可写根在后端规则层强制执行，配合审批层与凭证文件保护，任何越权写都被后端拦截。",
+    "对照真实实现的设计取舍：manager.rs:53 的 get_platform_sandbox 在编译期按目标 OS 选后端，Windows 还受开关控制；SandboxCommand（:91）携带 program/args/cwd/env 与网络路由、附加权限，是执行边界才构造的宿主原生启动请求。macOS 侧 seatbelt.rs:64 用 include_str 嵌入基础 SBPL，:417 按读写类别选 file-read*/file-write*，:433 用 subpath 做路径包含，写根还额外拒绝删除目录以防策略边界被替换；Linux 侧 bwrap.rs:31 固定 bwrap 程序名，:98 用探针 argv 探测用户命名空间权限，linux.rs:154 保留 Bubblewrap 与 LegacyLandlock 两种模式，:347 按需追加 --use-legacy-landlock；Windows 侧 windows.rs:39 的 WindowsToken 持有工作区根、代理设置与会话策略，:51 的 prepare 在执行请求上落地受限令牌与 AppContainer。教学版不 spawn 进程、不做凭证保护与网络命名空间隔离，只做路径前缀判定与规则文本渲染；代价是无法在本机复现真实内核级隔离效果，收益是离线确定、快照可比对，三平台规则差异可以直接在 JSON 里对照阅读。"
+  ],
+  "verify": "在 codex_cli_tutorial 目录运行 `node demos/demo_17_sandbox.mjs`，预期 writeMatrix.workspaceWrite 第二条（/workspace/../etc/evil）allowed=false、reason 为 path outside writable roots: /etc/evil，loop.fileChanges[0].success=false、persistedFiles 为空。把 sandboxPolicyFor 中 workspace-write 的 writableRoots 改为 ['/workspace', '/etc']，重新渲染 Linux profile，预期 argv 追加 --bind /etc /etc；再把目标路径改成 /workspace/../etc/evil，预期归一化后 /etc/evil 命中新可写根而放行，说明可写根列表直接决定后端 bind mount 与 ACL 白名单。",
+  "quiz": [
+    ["路径准入判定为什么必须先归一化再做前缀匹配？如果先前缀匹配再归一化会出什么问题？", "文件路径存在 ..、重复斜杠、正反斜杠混用、符号链接等形态，同一个文件可以表达成多个字符串。若先用原始字符串做前缀包含，/workspace/../etc/evil 这类相对片段会先被当成 /workspace 前缀内的路径，绕过可写根检查，直到归一化后才暴露真实目标 /etc/evil，防线就被绕过去了。教学版 normalizeAbs 先折叠 ..、统一斜杠、去掉 . 段，再交给 matchesAnyRoot 做前缀包含；快照里 /workspace/../etc/evil 归一化为 /etc/evil 后被 workspace-write 拒绝。真实后端在构造 Seatbelt subpath、bwrap bind mount、Windows ACL 白名单时同样先把路径规范化为绝对路径，再交给内核强制访问控制；边界是归一化无法解析符号链接目标，真实系统对符号链接与挂载点还要额外做防逃逸校验，教学版不覆盖这一层。还要注意教学版读边界偏宽松：checkRead 直接放行 /etc、/usr、/bin、/lib、/tmp、/proc 等系统目录，只拦截明显越界的路径；写判定也只是字符串前缀匹配，没有内核强制。因此不能把 mini 里的放行结论等同于真实沙箱的安全保证，真实 codex 的读写边界都由 Seatbelt/Landlock/Windows 后端在系统调用层强制执行。"],
+    ["为什么同一个沙箱策略要为三个平台分别渲染规则，而不是共用一套规则文本？", "三个操作系统的强制访问控制机制不同：macOS 用 Seatbelt SBPL S-表达式描述 allow/deny 与路径过滤器，Linux 用 bwrap 的用户命名空间、bind mount argv 加 Landlock 写限制，Windows 用受限令牌、AppContainer 与 ACL 描述。策略意图（可读哪里、可写哪里、能否联网）可以抽象成一份 PermissionProfile，但强制执行语法必须落到各平台原生机制上，因此真实 codex 由 manager.rs 选后端，各后端各自把权限展开成 SBPL、argv 或令牌/ACL。教学版 renderPlatformProfile 按 platform 分派到 renderMacos/renderLinux/renderWindows，快照三平台规则分别对应这三类输出。代价是跨平台要维护三套规则生成与测试，新增平台或权限类别成本高；收益是各平台都用原生内核级隔离，不依赖额外守护进程，失败路径也按后端独立报错。"],
+    ["danger-full-access 档位在教学版里用 allowedAll=true 与 writableRoots=['/'] 双表达，真实 codex 里这个档位对应什么风险与防线？", "danger-full-access 等于不设文件系统与网络沙箱，命令以普通用户权限直接访问宿主全盘，模型误操作、提示注入或供应链恶意命令都可能直接删文件、读凭证或外发数据，是风险最高的档位。教学版用 allowedAll 让 checkWrite/checkRead 直接放行，writableRoots=['/'] 作为等价路径形态留作双保险；快照里 dangerFull 三路径全部 allowed=true。真实 codex 侧该档位由 PermissionProfile 展开出全放行的运行时权限，manager.rs 不再附加 Seatbelt/bwrap/Windows 后端限制，但仍保留审批策略、execpolicy 规则、网络代理与凭证保护等外层防线；用户选择该档位时通常需要显式确认，审计记录也要标明沙箱已关闭。工程上任何全放开档位都必须配套人工确认、命令留痕与告警，不能在无人值守 CI 里静默使用。"]
+  ]
+}

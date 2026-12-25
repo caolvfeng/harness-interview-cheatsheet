@@ -1,0 +1,39 @@
+{
+  "part": "第四篇 治理、扩展与多代理",
+  "title": "19 配置分层：config.toml、requirements.toml 与 managed config",
+  "demo": "demo_19_config_layers.mjs",
+  "refs": [
+    ["config.ts", ["DEFAULT_CONFIG", "parseToml", "deepMerge", "loadConfig", "resolveHooks"]]
+  ],
+  "points": [
+    "本章进入治理篇，先讲配置体系：Agent 运行时的模型、审批策略、沙箱档位、MCP 服务器、hooks 与特性开关都来自多层配置合并。目标是讲清 defaults → user → project → managed 各层的覆盖顺序、深合并与数组/标量后者覆盖的语义、provenance 如何记录每个顶层键的来源，以及托管层如何通过 requirements.toml 收紧策略并只保留托管 hook。",
+    "配置来源分层：真实 codex 用 ConfigLayerSource 枚举区分打包默认、MDM、系统、企业托管、用户、项目 .codex 目录与会话覆盖等来源；教学版用 ConfigLayer { name, source, data } 表达 defaults/user/project/managed 四层，后层覆盖前层。",
+    "解析与归一：教学版实现 TOML 子集解析（注释、[section]、[section.sub]、[[hooks]] 数组表、字符串/整数/布尔/数组），snake_case 键名递归转 camelCase，未知顶层键进 warnings 而不阻断加载；真实 codex 用 toml crate 解析并以 Constrained<T> 做类型与策略校验、deny_unknown_fields。",
+    "托管约束：allowManagedHooksOnly=true 时，resolveHooks 只保留 source 为 managed/requirements 的 hook，用户与项目 hook 进 ignored 并标注原因；该开关只在 requirements.toml 生效，写进普通 config.toml 不启用。",
+    "工程取舍：教学版不引入真实 toml crate 与类型校验，不做嵌套事件→matcher→handler 的 hook 结构；收益是离线确定、provenance 可读，代价是表达力与校验能力弱。失败路径包括坏 TOML 行号报错、未知键告警、被忽略 hook 的原因留痕。生效边界必须点明：mini 的配置在 createMiniCodex 加载后即固定，会话内不热更新，改配置需要重建 runtime；教学版只保留分层合并与默认值补齐，真实 codex 在会话/请求层维护配置层栈并支持重新加载与分层合并（requirements.toml、config.toml 等），热重载能力在教学版标为省略。"
+  ],
+  "terms": [
+    ["配置分层（config layers）", "按默认值、用户、项目、托管、会话覆盖顺序叠加的配置层级；后层覆盖前层，对应 config_layer_source.rs 的 ConfigLayerSource 与教学版 ConfigLayer；mini 在 runtime 构造时一次性合并，会话内不热重载。"],
+    ["provenance（配置来源）", "记录每个顶层键最终由哪一层提供的映射；教学版 loadConfig 输出 provenance 表，便于审计与 TUI 展示“这个 model 是哪份配置定的”。"],
+    ["requirements.toml", "托管/企业下发的约束配置，可收紧审批策略并开启 allowManagedHooksOnly；对应真实 ManagedHooksRequirementsToml 与 enterprise/managed 层。"],
+    ["深合并（deepMerge）", "对象字段递归合并，数组与标量由后者整体覆盖；教学版 deepMerge 是纯函数，真实合并阶段还保留每项配置的来源句柄与 Constrained 校验。"]
+  ],
+  "real": "真实源码对应：codex-rs/core/src/config/mod.rs:734（model 字段 Option<String>）、mod.rs:1026（cwd AbsolutePathBuf）、mod.rs:1044（mcp_servers: Constrained<HashMap<..., McpServerConfig>>）、mod.rs:1310（features: ManagedFeatures）、codex-rs/config/src/config_layer_source.rs:9（ConfigLayerSource：PackagedDefaults/Mdm/System/EnterpriseManaged/User/Project/SessionFlags）、codex-rs/config/src/mcp_types.rs:232（McpServerConfig 结构）、mcp_types.rs:244（enabled 默认值）、mcp_types.rs:405（command）、mcp_types.rs:407（args）、codex-rs/config/src/hook_config.rs:13（HooksFile：description + hooks）、hook_config.rs:22（HooksToml：事件扁平展开 + state）；托管约束规则见 docs/config.md:11（allow_managed_hooks_only 只在 requirements.toml 生效）。",
+  "realRefs": [
+    ["codex-rs/config/src/config_layer_source.rs", 9, 27, "ConfigLayerSource 枚举：打包默认、MDM、系统级、企业托管包、用户配置（可选 profile）、项目 .codex 目录、会话标志等来源，每个层携带文件路径或域名字句柄用于 provenance 与审计"],
+    ["codex-rs/config/src/hook_config.rs", 13, 20, "HooksFile：description 可选，hooks 为 HookEventsToml 嵌套事件结构；serde 开启 deny_unknown_fields，未知字段反序列化即报错"],
+    ["codex-rs/config/src/mcp_types.rs", 232, 245, "McpServerConfig：扁平化传输配置、认证流、environment_id、enabled 开关（默认 default_enabled）与 required 启动失败行为，命令与参数在传输配置字段中声明"]
+  ],
+  "explain": [
+    "demo_19_config_layers.mjs 先用 parseToml 分别解析 defaults、user、project、managed 四段配置文本，再由 loadConfig 按默认值、用户、项目、托管的顺序逐层合并。快照 effective 字段里可以看到逐层覆盖的结果：模型名被用户层改成 gpt-5-codex，覆盖了默认的 codex-mini；审批策略被托管层收紧为 untrusted，覆盖了项目层写的 on-request；沙箱档位没有被任何上层改写，保持默认的 workspace-write；工作目录与可写根目录来自默认层；模型供应方由用户层指定为 openai；MCP 服务器表由项目层注入一条 docs 记录；托管 hook 开关由托管层置为 true。provenance 表逐键标注来源：模型名来自用户层，审批策略来自托管层，沙箱与目录来自默认层，模型供应方来自用户层，MCP 服务器表来自项目层，hook 列表与托管开关来自托管层。这张表的意义是：运行时每一个生效的关键设置都能回溯到具体层级，而不是混在一起难以追溯。",
+    "provenance 的读法是合并覆盖顺序：同一键在越靠后的层出现，provenance 就被改写为该层名；对象字段递归深合并，数组与标量后者整体覆盖。warnings 只出现一条：unknown config key \"telemetry\" in layer \"managed\"——telemetry 不在 KNOWN_KEYS 集合内，教学版不阻断加载只告警；真实 codex 对未知字段走 deny_unknown_fields，反序列化直接报错，教学版把这条收紧为宽松告警，便于在教学快照里看到未知键被记录而不是崩溃。",
+    "hook 解析结果分成 resolvedHooks 与 ignoredHooks 两张表：项目层声明的提示提交审计 hook，因为托管开关已开启且自身不属于托管来源，被忽略，忽略原因标注为托管专用模式下非托管 hook 被忽略；托管层声明的工具调用前拦截 hook 保留，来源标注为托管、托管标记为真。resolveHooks 逐层遍历各层的 hook 数组，先检查某条 hook 是否被显式关闭，关闭则记入禁用原因，再检查托管开关与来源身份，通过的条目进入运行时 hook 列表。这个判定顺序保证托管约束优先：只要开关开启，用户侧与项目侧的 hook 不可能在运行时被静默执行，被忽略的条目也留痕在 ignored 表中，写明来源与原因，便于审计核对为什么一条本地配置没有生效。",
+    "失败路径在 badToml：内联表 { inline = true } 不在教学 TOML 子集内，parseValue 抛错 config line 2: 不支持的值类型 \"{ inline = true }\"，错误带行号。对照真实实现：mod.rs:734 的 model 为 Option<String>、:1026 的 cwd 为 AbsolutePathBuf、:1044 的 mcp_servers 用 Constrained<HashMap<...>> 包做类型与策略校验、:1310 的 features 为 ManagedFeatures；config_layer_source.rs:9 把来源拆成枚举句柄，mcp_types.rs:232 的 McpServerConfig 携带传输、认证、enabled（:244）、command（:405）与 args（:407），hook_config.rs:13 的 HooksFile 与 :22 的 HooksToml 是事件→matcher 组→handler 的嵌套结构。教学版扁平成 [[hooks]] 数组表，省略了 matcher 组、state 信任哈希与失败策略；选型上生产环境需要真实 TOML 解析与字段校验，避免配置笔误在运行时才暴露。"
+  ],
+  "verify": "在 codex_cli_tutorial 目录运行 `node demos/demo_19_config_layers.mjs`，预期 effective.model=gpt-5-codex、approvalPolicy=untrusted，provenance.approvalPolicy=managed，warnings 含 telemetry 一条，resolvedHooks 只剩 block-rm，ignoredHooks 含 audit 且 reason 为 managed-hooks-only: non-managed hook ignored，badToml.error 带 line 2。把 MANAGED_TOML 中 allow_managed_hooks_only 改为 false 后重跑，预期 audit hook 进入 resolvedHooks 而不再被忽略；再在 defaults 段追加未知键，预期 warnings 多一条 defaults 层未知键告警。",
+  "quiz": [
+    ["配置合并为什么要区分深合并与“后者整体覆盖”？数组和对象为什么不能按同一套规则合并？", "对象是键值空间，递归合并可以只覆盖显式出现的字段，保留未提及的默认值；数组与标量是整体语义，按位置逐项合并会把两层意图混在一起，语义不可预测。教学版 deepMerge 对纯对象递归合并，其余情形后者整体覆盖：比如 writable_roots 被某层整体替换，而不是把两层数组拼接。真实 codex 在合并阶段同样按值类型区分合并策略，并用 Constrained<T> 包校验结果类型。工程边界是：数组类配置（如 hook 列表、MCP 服务器表）需要明确“覆盖还是追加”的契约，跨层叠加数组（例如合并两份 hook）必须在配置规范里写清顺序与去重规则，否则同名校验会被后层静默抹掉。"],
+    ["provenance 为什么对治理场景重要？它在审计与排障中回答什么问题？", "provenance 记录每个最终生效的配置键来自哪一层，回答“这个 model、审批策略或 MCP 服务器是谁定的”。排障时若运行行为与预期不符，先查 provenance 就能判断是用户配置、项目 .codex 还是托管层覆盖了默认值，避免逐层翻文件；审计与合规场景下，企业需要证明审批策略、沙箱档位与 hook 来自托管层而非用户可改的本地配置。教学版 loadConfig 在每次合并时用层名覆盖 provenance[key]，快照里 approvalPolicy=managed、modelProvider=user 就是两条可追溯来源。真实 codex 用 ConfigLayerSource 枚举句柄携带文件路径、MDM 域名或会话标志，provenance 可以定位到具体文件与来源渠道；没有这层记录，配置争议只能靠人工比对各层文件，治理责任无法落地。"],
+    ["allowManagedHooksOnly 为什么只能在 requirements.toml 生效，而不能写进普通 config.toml？", "这是托管约束的防自我提升设计：如果用户级 config.toml 能开启“只允许托管 hook”，反过来也能在普通配置里关掉托管约束、绕过企业下发的 hook 审计；约束开关本身必须放在只有管理员/企业通道能下发的 requirements.toml 里，用户与项目层无权开启或关闭。docs/config.md:11 明确该设置只在 requirements.toml 生效，写进 config.toml 不启用。教学版 resolveHooks 用 layerIsManaged 判定来源，开关开启后非托管 hook 进 ignored 并标注原因。同类原则还适用于审批策略与沙箱档位：收紧方向可由托管层下发，放宽方向必须经过审批或明确确认，避免本地配置单方面削弱安全基线。在工程评审里，凡是允许普通用户触达的配置项，都要逐项核对其默认值与覆盖路径，确认不会出现“本地文件一条配置就能关闭审计、放宽沙箱或注入本地 hook”的缺口；治理型 Harness 的配置分层本质上是在文件系统层面划定权限边界。"]
+  ]
+}

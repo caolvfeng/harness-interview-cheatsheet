@@ -1,0 +1,47 @@
+{
+  "ceiling": {
+    "window": 300,
+    "buffer": 120,
+    "effectiveCeiling": 180
+  },
+  "firstCompaction": {
+    "compacted": true,
+    "rounds": 1,
+    "droppedMessages": 2,
+    "keptMessages": 2
+  },
+  "summaryFields": [
+    "Objective",
+    "Requirements",
+    "Decisions",
+    "Work State",
+    "Next Move",
+    "Relevant Files",
+    "Important Context"
+  ],
+  "projectedAfterFirst": [
+    "system",
+    "user",
+    "assistant"
+  ],
+  "secondCompaction": {
+    "rounds": 2,
+    "runsInOneCall": true,
+    "mergedHeader": "[merged checkpoint: newer history wins]"
+  },
+  "projectedAfterSecond": [
+    "system",
+    "user",
+    "assistant"
+  ],
+  "spill": {
+    "truncated": true,
+    "originalLines": 2500,
+    "spilledPath": "outputs/spill/toolout_0008.log",
+    "contentHasHead": true,
+    "contentHasTail": true,
+    "omittedMarker": "... [500 lines omitted; full output spilled to outputs/spill/toolout_0008.log] ...",
+    "smallUntouched": true
+  },
+  "lesson": "压缩不删历史事件：原始消息仍在 session 里，只是投影时换成“一条摘要 + 尾部 exchange”；工具输出超限则头尾截断并落盘"
+}

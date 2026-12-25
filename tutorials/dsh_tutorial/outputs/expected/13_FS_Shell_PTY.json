@@ -1,0 +1,16 @@
+{
+  "file": "hello files",
+  "cat": {
+    "stdout": "hello files",
+    "stderr": "",
+    "exitCode": 0
+  },
+  "ls": {
+    "stdout": "/workspace/README.md\n/workspace/notes.txt",
+    "stderr": "",
+    "exitCode": 0
+  },
+  "pty": [
+    "ls"
+  ]
+}

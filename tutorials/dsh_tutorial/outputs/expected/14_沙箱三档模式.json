@@ -1,0 +1,25 @@
+{
+  "results": [
+    {
+      "mode": "read-only",
+      "attempts": {
+        "workspace": "read-only 模式禁止写入：/workspace/a.txt",
+        "outside": "read-only 模式禁止写入：/etc/system"
+      }
+    },
+    {
+      "mode": "workspace-write",
+      "attempts": {
+        "workspace": "allow",
+        "outside": "workspace-write 模式只能写入 /workspace：/etc/system"
+      }
+    },
+    {
+      "mode": "danger-full-access",
+      "attempts": {
+        "workspace": "allow",
+        "outside": "allow"
+      }
+    }
+  ]
+}

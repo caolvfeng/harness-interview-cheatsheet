@@ -1,0 +1,23 @@
+系统提示 SYSTEM.md: "你是一个严谨的代码工程助手，工作目录为当前项目。"（项目覆盖全局）
+追加提示 APPEND_SYSTEM.md: "输出结论时优先给出可验证的证据：文件路径、命令输出或测试结果。"
+
+扩展（1）:
+  - .pi/extensions/permission-gate.ts
+技能（1）:
+  - code-review: 按检查清单审查 TypeScript 改动，输出按严重级别排序的问题列表  ← .pi/skills/code-review/SKILL.md（正文 30 行）
+提示词模板（3）:
+  - onboarding: 新人上手指引  ← global-agent/prompts/onboarding.md
+  - release-note: 发布说明  ← .pi/prompts/release-note.md
+  - summarize: 总结变更  ← .pi/prompts/summarize.md
+诊断信息: 0 条
+
+== 渲染提示词模板 release-note（命名变量 + {{$ARGUMENTS}}） ==
+  | 请根据以下提交记录整理发布说明，面向内部研发，使用简洁风格：
+  | 
+  | - 修复登录超时
+  | - 支持批量导出
+
+== 把技能索引拼进系统提示，交给 Agent ==
+模型请求里的 system 消息含技能索引: true
+prompt 结果: status=completed
+最终回答: 已按 code-review 清单完成审查：stats.ts 的 average 与 max 未处理空数组。

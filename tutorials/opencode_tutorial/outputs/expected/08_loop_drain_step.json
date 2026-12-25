@@ -1,0 +1,31 @@
+{
+  "normal": {
+    "finish": "stop",
+    "steps": 2,
+    "toolCalls": 1
+  },
+  "stepLimit": {
+    "finish": "step_limit",
+    "steps": 2,
+    "stepLimitEvents": 1
+  },
+  "crash": {
+    "error": "simulated process crash",
+    "journalAfterCrash": [
+      {
+        "state": "delivered",
+        "text": "finish this after restart"
+      }
+    ],
+    "recoveredSessions": [
+      "ses_0017"
+    ],
+    "recoveredRoles": [
+      "user",
+      "assistant"
+    ],
+    "recoveredText": "recovered and finished",
+    "pendingAfterRecover": 0
+  },
+  "lesson": "admission 先把输入落盘并唤醒执行；进程挂了，新进程能从 journal 里的 delivered/admitted 记录继续，而不是从头再来"
+}

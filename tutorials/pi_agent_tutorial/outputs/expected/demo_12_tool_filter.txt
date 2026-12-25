@@ -1,0 +1,6 @@
+全部工具: read, write, edit, bash
+include=[read, write, edit] exclude=[edit] → read, write
+被隐藏: edit, bash
+exclude=[bash] → read, write, edit
+模型请求里的工具声明: read, write
+最终回答: 只使用只读与写入能力。

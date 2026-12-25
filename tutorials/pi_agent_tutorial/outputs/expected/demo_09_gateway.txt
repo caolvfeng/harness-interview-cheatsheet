@@ -1,0 +1,8 @@
+共享会话：A 收到 12 条事件；B（非发起方）收到 12 条事件
+B 收到的事件含 agent_end=true，含 agent_settled=true
+B 读到的回答: "[default]: 共享会话消息"
+
+B attach 到新会话: sessionId=other，初始 messageCount=1
+B 在新会话的回答: "[other]: 隔离会话消息"，该会话 messageCount=3
+A 仍在 default 会话: 回答="[default]: 共享会话消息"，messageCount=3
+list_sessions → 会话列表=[default, other]，在线客户端=2

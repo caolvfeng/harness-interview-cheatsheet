@@ -1,0 +1,56 @@
+{
+  "parentDrainResult": {
+    "finish": "stop",
+    "steps": 1,
+    "assistantText": "got subagent result"
+  },
+  "parentMessages": [
+    {
+      "role": "user",
+      "text": "please review README"
+    },
+    {
+      "role": "assistant",
+      "text": ""
+    },
+    {
+      "role": "tool",
+      "text": ""
+    },
+    {
+      "role": "assistant",
+      "text": "waiting for the reviewer"
+    },
+    {
+      "role": "user",
+      "text": "<subagent agent=\"reviewer\" session=\"ses_0006\">\nreview OK: no issues found\n</subagent>"
+    },
+    {
+      "role": "assistant",
+      "text": "got subagent result"
+    }
+  ],
+  "injectedUserMessage": "<subagent agent=\"reviewer\" session=\"ses_0006\">\nreview OK: no issues found\n</subagent>",
+  "child": {
+    "agent": "reviewer",
+    "model": "scripted/reviewer",
+    "parentID": "ses_0001",
+    "title": "reviewer: README review",
+    "systemStartsWith": "You are a careful code reviewer.",
+    "firstUserTextStartsWith": "You are a subagent spawned by another session. W"
+  },
+  "childPermissionNarrowed": {
+    "shell": "deny",
+    "edit": "deny",
+    "read": "allow"
+  },
+  "guards": {
+    "nestedSubagentError": "subagent_depth",
+    "primaryAsSubagentError": "agent_not_subagent"
+  },
+  "events": [
+    "session.subagent.started",
+    "session.subagent.result"
+  ],
+  "lesson": "subagent 默认后台跑：子会话独立消息流与权限（父决策为天花板、子规则受限收窄），结果以 <subagent> 用户消息 steer 回父会话；深度默认 1"
+}

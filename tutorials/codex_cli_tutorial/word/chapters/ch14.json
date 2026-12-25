@@ -1,0 +1,39 @@
+{
+  "part": "第三篇 工具系统与执行环境",
+  "title": "14 apply_patch：补丁语法、解析与写入",
+  "demo": "demo_14_apply_patch.mjs",
+  "refs": [
+    ["patch.ts", ["parsePatch", "applyPatch"]]
+  ],
+  "points": [
+    "本章目标：讲清补丁文本的标记语法、hunk 解析、上下文定位与原子化写入；前置承接第 12、13 章工具注册与路由，本章剖析内置写文件工具 apply_patch 的完整机制与失败路径。",
+    "语法子集与解析落地分离：Begin/End 包裹，Add File、Update File、Delete File 三类操作；Add 正文为加号行，Update 正文为空格上下文、减号删除、加号新增，@@ 为可选定位说明行。parsePatch 只做语法校验、错误带行号；能否落到磁盘由 applyPatch 判定，目标缺失、上下文不匹配、越权写拒绝都在这一层暴露。",
+    "原子落盘：先在文件表副本上完成全部 hunk 定位与替换，任一操作失败直接返回且原文件系统不变；全部成功后才一次性提交副本，避免留下半截改动。",
+    "审批与策略边界：教学版补丁处理器只过沙箱 checkWrite 写准入，未接 requestApproval 审批门禁；apply_patch 也不走 execpolicy（策略规则只针对 shell 命令）。真实 codex 对补丁有 PatchApproval 审批门禁，教学版属简化。",
+    "回传契约：成功返回变更列表（路径、类别、新增、删除行数）与 A/M/D 摘要文本；工具层把 hunks 转成协议变更项并随事件发布，失败路径与真实错误分类一一对应。"
+  ],
+  "terms": [
+    ["补丁（patch）", "描述一组文件新增、修改、删除操作的文本；以 Begin Patch 开头、End Patch 收尾，教学版类型由 parsePatch 解析为 ops 列表。"],
+    ["变更块（hunk）", "单个文件内的一段上下文与增删行；Update hunk 由上下文行、待删行、待增行组成，定位依据是上下文逐行匹配。"],
+    ["审批与策略边界", "补丁写入前的把关层：教学版只过沙箱 checkWrite，未接 requestApproval；execpolicy 规则只针对 shell 命令，补丁不走策略判定。真实 codex 有 PatchApproval 审批门禁。"],
+    ["原子落盘（copy-on-write）", "先在副本文件表上算完所有改动，成功后整体提交；任一失败放弃副本，原文件系统保持不变。"]
+  ],
+  "real": "真实源码对应：codex-rs/apply-patch/src/parser.rs:4（Lark 文法：begin/end、add/delete/update hunk）、:37（九个标记常量：Begin/End/Add/Delete/Update/MoveTo/EOF/ChangeContext/EmptyChangeContext）、:141（parse_patch 入口，含宽松模式）；codex-rs/apply-patch/src/lib.rs:76（ApplyPatchError 错误分类）、:136（ApplyPatchFileChange：Add/Delete/Update）；codex-rs/core/src/tools/handlers/apply_patch.rs:124（hunks 转协议 changes）、:137（事件携带 changes）。",
+  "realRefs": [
+    ["codex-rs/apply-patch/src/parser.rs", 4, 22, "Lark 文法：begin/end、add/delete/update hunk、+/-/空格 与 @@ 定位行"],
+    ["codex-rs/apply-patch/src/lib.rs", 135, 149, "ApplyPatchFileChange：Add/Delete/Update，Update 携带 unified_diff 与 new_content"],
+    ["codex-rs/core/src/tools/handlers/apply_patch.rs", 120, 138, "hunks 转协议 changes 并装进 PatchApplyUpdatedEvent 事件发布"]
+  ],
+  "explain": [
+    "先看语法解析。快照 14_apply_patch.json 的 parse 段：补丁以 Begin Patch 开头，包含三个操作——新增 docs/new.txt、更新 a.txt、删除 keep.txt，opKinds 依次为 add:docs/new.txt、update:a.txt、delete:keep.txt。parsePatch 先找到第一个非空行确认开始标记，再逐行读标记：新增文件收集加号行正文，删除文件直接记录路径，更新文件跳过 @@ 定位行，把空格行同时放进旧版与新版，减号行进旧版，加号行进新版。语法不合法时返回带行号的错误，例如正文不是加号行、更新块没有任何 hunk 行。解析层只判断文本是否合法，不碰文件系统；能否落地是 applyPatch 的职责，这与真实 parser.rs:1 的注释一致——解析器不检查补丁能否应用到磁盘。",
+    "再看原子落盘与三条失败路径。applyPatch 先解析补丁，再复制一份文件表作为副本，逐个操作走准入检查：路径越界被拒直接返回沙箱拒绝写；新增已存在文件报已存在；删除不存在文件报未找到；更新目标不存在报未找到。更新 hunk 在副本里按上下文逐行查找位置，匹配不到就报上下文未找到。快照 apply 段一次成功：新增 docs/new.txt 一行，更新 a.txt 三行换三行，删除 keep.txt 一行，摘要按 A、M、D 加新增删除行数输出。失败段三条：上下文不匹配报 context not found in a.txt；删除缺失文件报 not found；越权写到 /etc/evil.txt 报 sandbox denied write，且提交前后文件表完全一致，rolledBack 为真，证明前一个新增也没有落盘。注意准入闸门对每个操作独立判定：即使某个新增在副本上已经算好，只要后续操作越权，整个补丁都放弃，不会先写允许的部分再拒绝其余部分。还要明确审批面边界：教学版补丁处理器只调用沙箱 checkWrite 做写准入，没有调用 requestApproval 向用户询问；补丁命令本身也不经过 execpolicy，那套规则只判定 shell 命令。这两点都是教学简化，真实 codex 对补丁另有审批门禁。端到端 loop 段里，模型发起一次 apply_patch 调用，新增 loop.txt 成功落盘，变更条目记录 +1/-0，补丁结束事件携带同一组 changes。",
+    "对照真实 codex 的实现。真实解析入口 parser.rs:141 的 parse_patch 默认宽松模式，兼容模型把 heredoc 标记一并塞进参数的情况；:37-45 共定义九个标记常量，对应 Begin、End、Add、Delete、Update、MoveTo、EOF、ChangeContext、EmptyChangeContext，教学版只保留其中五个常用标记。变更分类在 lib.rs:136 的 ApplyPatchFileChange：Add 带内容，Delete 带原内容，Update 带统一 diff 与推导后的新内容；错误分类在 :76 的 ApplyPatchError，区分解析错误、IO 错误、替换计算错误、路径解析错误与隐式调用。审批面上，真实 codex 对补丁走 PatchApproval 门禁：达到审批条件的补丁会先交由用户确认再写入，教学版省略了这一步。工具层 handlers/apply_patch.rs:124 把 hunks 转成协议 changes，:137 把同一组 changes 装进 PatchApplyUpdatedEvent 事件；教学版补丁处理器在调用前后发射开始结束事件，回传文件变更条目，契约与真实链路对应。",
+    "失败路径与工程取舍再展开四点。其一，上下文漂移：目标文件已经被改过，补丁里的上下文行对不上，真实实现通常也不会猜插入点，而是把不匹配暴露给模型，让它先读文件再重出补丁。其二，部分写入风险：若逐条直接写盘，中途失败会留下改了一半的文件，副本提交方式保证要么全成功要么全不变。其三，越权写入：每个操作在副本上先过准入闸门，拒绝路径即使前面操作已算好也整体放弃。其四，解析宽容度：真实实现为兼容模型输出做了宽松解析，教学版只保留严格子集，省略了 Move to 与 End of File 标记；扩展语法时要同步更新解析器与错误分类，不能只加落地分支。此外，补丁回传的变更列表会进入线程记录，作为后续 diff、复盘与安全审计的依据；若落地成功却没回传变更条目，模型与上层都无法核对文件到底改了什么，因此变更路径、类别与增删行数必须和实际写入一致。端到端链路里，模型先通过 Shell 读现状，再出补丁，补丁处理器校验、落地、回传变更，事件流同步记录开始结束，这一闭环是第 29 章安全复盘的基础素材。"
+  ],
+  "verify": "在仓库根目录执行 `node scripts/snapshot_one.mjs demos/demo_14_apply_patch.mjs`，观察 changes 为新增 docs/new.txt（+1/-0）、更新 a.txt（+3/-3）、删除 keep.txt（+0/-1），摘要以 A/M/D 开头；三条失败分别报上下文未找到、删除未找到、沙箱拒绝写且 rolledBack=true。把 BAD_CONTEXT 里的上下文行改成 a.txt 真实存在的 line1，上下文匹配成功，该补丁变为可落地；把 DENIED_PATCH 里的 /etc/evil.txt 改成 /workspace/evil.txt，准入通过，新增文件正常落盘。",
+  "quiz": [
+    ["为什么补丁要先在副本上算完再提交，而不是逐条写入磁盘？", "补丁可能包含多个文件、多个 hunk，中途任何一步失败都不该留下半截改动。副本方式先在内存文件表上完成定位与替换，全部成功才整体提交到原文件系统；失败时直接放弃副本，原文件保持不变。若逐条写盘，上下文不匹配或越权拒绝时已经写入的操作无法回滚，模型面对的是状态不一致的工作区。真实实现同样先推导新内容再统一提交，教学版用文件表副本模拟这一原子性。"],
+    ["Update hunk 的上下文行起什么作用？匹配不到会怎样？", "空格开头的上下文行是定位锚点：解析时同时进入旧版与新版，落地时在目标文件里逐行查找这段上下文，确定替换位置。匹配不到就报上下文未找到，工具不会猜测行号或就近插入。这样设计是为了避免模型基于过期文件内容改错位置；代价是文件经过修改后补丁容易失效，需要模型先读当前内容再生成补丁，第 15 章的 Shell 读取命令就是配合这一流程使用的。"],
+    ["补丁写入前要过哪些把关？教学版和真实 codex 在审批面上差在哪？", "写入前分两层：一是沙箱写准入，检查路径是否越界、是否允许写；二是审批门禁，达到条件的补丁先交用户确认。教学版补丁处理器只过沙箱 checkWrite，没有接 requestApproval，补丁也不经过 execpolicy——那套策略规则只针对 shell 命令，不判定文件改动。真实 codex 对补丁有 PatchApproval 审批门禁，需要用户批准后才落盘。错误分类上，真实分解析错误、IO 错误、替换计算错误、路径解析错误与隐式调用（lib.rs:76），教学版对应为语法行号错误、上下文未找到、目标未找到、文件已存在与沙箱拒绝写；变更项分 Add、Delete、Update，教学版在虚拟文件系统上保留主干语义，错误文案做了简化但分类可对照。"]
+  ]
+}

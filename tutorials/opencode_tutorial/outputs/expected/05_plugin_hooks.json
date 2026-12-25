@@ -1,0 +1,26 @@
+{
+  "toolResults": [
+    {
+      "name": "echo",
+      "output": "my *** token [audited:echo]",
+      "isError": false
+    },
+    {
+      "name": "echo",
+      "output": "forbidden by policy plugin",
+      "isError": true
+    }
+  ],
+  "hookCalls": [
+    "session.context",
+    "tool.execute.before",
+    "tool.execute.after",
+    "session.context",
+    "tool.execute.before",
+    "session.context"
+  ],
+  "droppedNewTools": [
+    "injected_tool"
+  ],
+  "lesson": "hook 能改输入、拒绝调用、改输出；但“新增工具”必须走注册表（同名后注册者覆盖），context 域只允许删改"
+}

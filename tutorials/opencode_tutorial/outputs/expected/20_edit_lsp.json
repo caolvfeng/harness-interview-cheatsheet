@@ -1,0 +1,39 @@
+{
+  "diagnosticsBefore": [
+    "error:TS2322: add() 看起来在做减法，请确认"
+  ],
+  "editFixed": {
+    "ok": true,
+    "replacements": 1,
+    "diagnosticsAfter": []
+  },
+  "ambiguousEdit": {
+    "ok": false,
+    "error": "oldString 匹配到 2 处，需要更多上下文或 replaceAll"
+  },
+  "patch": {
+    "ok": true,
+    "changed": [
+      "/project/src/util.ts",
+      "/project/src/app.ts"
+    ],
+    "hasUtil": true,
+    "versionLine": "export const VERSION = 2;"
+  },
+  "worktree": {
+    "created": {
+      "name": "fix-1",
+      "path": "/worktrees/fix-1",
+      "files": 2
+    },
+    "listed": [
+      {
+        "name": "fix-1",
+        "path": "/worktrees/fix-1"
+      }
+    ],
+    "mainUntouched": true,
+    "removed": true
+  },
+  "lesson": "edit 多处匹配默认拒绝；patch 用补丁语法批量改；LSP 诊断与 formatter 是“编辑→诊断→再编辑”反馈回路的一环"
+}

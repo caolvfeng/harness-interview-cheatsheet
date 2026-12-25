@@ -1,0 +1,74 @@
+{
+  "snapshotLoad": {
+    "source": "snapshot",
+    "attempts": [
+      "cache:miss",
+      "snapshot:hit",
+      "network:failed(offline)"
+    ]
+  },
+  "cacheLoad": {
+    "source": "cache",
+    "attempts": [
+      "cache:hit"
+    ]
+  },
+  "resolved": {
+    "claude": {
+      "protocol": "anthropic-messages",
+      "npm": "@ai-sdk/anthropic",
+      "api": "https://api.anthropic.com"
+    },
+    "gpt": {
+      "protocol": "openai-responses",
+      "npm": "@ai-sdk/openai"
+    },
+    "deepseek": {
+      "protocol": "openai-chat",
+      "npm": "@ai-sdk/openai-compatible"
+    }
+  },
+  "wireDifference": {
+    "openaiChat": {
+      "topLevelKeys": [
+        "model",
+        "messages",
+        "tools"
+      ],
+      "systemPlacement": "messages[0].role=system",
+      "toolSchemaKey": [
+        "name",
+        "description",
+        "parameters"
+      ],
+      "messageCount": 4
+    },
+    "anthropicMessages": {
+      "topLevelKeys": [
+        "model",
+        "max_tokens",
+        "system",
+        "tools",
+        "messages"
+      ],
+      "systemPlacement": "top-level system",
+      "toolSchemaKey": [
+        "name",
+        "description",
+        "input_schema"
+      ],
+      "messageCount": 3
+    }
+  },
+  "claudeAgentBridge": {
+    "systemFirstLine": "You are running inside OpenCode (the host process owns permissions and context).",
+    "claudeCodeBuiltins": 0,
+    "allowedTools": [
+      "mcp__opencode__read",
+      "mcp__opencode__shell"
+    ],
+    "toolCalled": "mcp__opencode__read",
+    "output": "(in-process MCP) read({\"path\":\"README.md\"}) -> '# OpenCode demo'"
+  },
+  "lesson": "新增供应商是改 models.dev 数据；wire 协议、认证、成帧是四轴里的“协议/路由”两轴；claude-agent 把 Claude Code 当外部 runtime，工具经进程内 MCP 提供"
+}

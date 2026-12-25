@@ -1,0 +1,15 @@
+{
+  "totalPublished": 5,
+  "joinedAfter": 3,
+  "replayed": [
+    {
+      "seq": 4,
+      "i": 4
+    },
+    {
+      "seq": 5,
+      "i": 5
+    }
+  ],
+  "lesson": "OpenCode 的会话事件流 GET /api/session/:id/event?after= 就是靠这个游标做到断线重连补齐"
+}

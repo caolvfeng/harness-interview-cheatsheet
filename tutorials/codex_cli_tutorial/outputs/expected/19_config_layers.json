@@ -1,0 +1,58 @@
+{
+  "lesson": "配置按 defaults→user→project→managed 顺序后值覆盖，provenance 记录每个顶层键的来源；托管层可收紧策略，且 allow_managed_hooks_only 只保留托管 hook。",
+  "effective": {
+    "model": "gpt-5-codex",
+    "approvalPolicy": "untrusted",
+    "sandbox": "workspace-write",
+    "cwd": "/workspace",
+    "modelProvider": "openai",
+    "writableRoots": [
+      "/workspace"
+    ],
+    "allowManagedHooksOnly": true,
+    "mcpServers": {
+      "docs": {
+        "command": "node",
+        "args": [
+          "scripts/fake_mcp_server.mjs"
+        ],
+        "enabled": true
+      }
+    }
+  },
+  "provenance": {
+    "model": "user",
+    "approvalPolicy": "managed",
+    "sandbox": "defaults",
+    "cwd": "defaults",
+    "writableRoots": "defaults",
+    "modelProvider": "user",
+    "mcpServers": "project",
+    "hooks": "managed",
+    "allowManagedHooksOnly": "managed",
+    "telemetry": "managed"
+  },
+  "warnings": [
+    "unknown config key \"telemetry\" in layer \"managed\""
+  ],
+  "resolvedHooks": [
+    {
+      "event": "pre_tool_use",
+      "command": "block-rm",
+      "origin": "managed",
+      "managed": true
+    }
+  ],
+  "ignoredHooks": [
+    {
+      "event": "user_prompt_submit",
+      "command": "audit",
+      "origin": "project",
+      "managed": false,
+      "reason": "managed-hooks-only: non-managed hook ignored"
+    }
+  ],
+  "badToml": {
+    "error": "config line 2: 不支持的值类型 \"{ inline = true }\"（教学版 TOML 子集仅支持字符串/整数/布尔/数组）"
+  }
+}

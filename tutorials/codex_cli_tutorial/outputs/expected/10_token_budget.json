@@ -1,0 +1,32 @@
+{
+  "lesson": "自动压缩阈值默认取模型窗口的 90%（reserve 为预留余量）；历史 token 用「文本+参数+输出」逐项近似求和，达到阈值即触发压缩。",
+  "windows": {
+    "128k": {
+      "contextWindow": 128000,
+      "reserve": 6400,
+      "autoCompactAt": 115200
+    },
+    "272k": {
+      "contextWindow": 272000,
+      "reserve": 13600,
+      "autoCompactAt": 244800
+    }
+  },
+  "itemEstimates": [
+    {
+      "type": "user_message",
+      "tokens": 100
+    },
+    {
+      "type": "tool_call",
+      "tokens": 6
+    },
+    {
+      "type": "tool_result",
+      "tokens": 200
+    }
+  ],
+  "historyTokens": 306,
+  "lastTurnInputTokens": 12345,
+  "wouldCompact": false
+}

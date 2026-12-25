@@ -1,0 +1,21 @@
+{
+  "demo": "demo_10_goal_todos",
+  "payload": {
+    "checkpoint_next": null,
+    "goal": {
+      "condition": "收集证据 完成核算",
+      "evidence": [
+        "已收集证据材料",
+        "完成核算比对"
+      ],
+      "status": "active"
+    },
+    "goal_completed": true,
+    "todos": [
+      "整理需求",
+      "收集证据",
+      "完成核算"
+    ]
+  },
+  "schema": "deerflow-snapshot/v1"
+}

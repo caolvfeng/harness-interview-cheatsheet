@@ -1,0 +1,33 @@
+
+== 1. 播种：自写 / pinned / locked / bundled / 重叠技能 ==
+- 初始技能数: 7
+
+== 2. 第一次巡检：备份 → 状态迁移 → 重叠合并 ==
+- backup: .curator_backups/2026-01-01T00-00-01Z/skills.tar.gz
+- marked_stale: ['cost-summary']
+- archived: ['vendor-quote']
+- merged: [('bom-a', 'bom-b')]
+- skipped_pinned: ['pinned-report']
+- skipped_locked: ['locked-skill']
+- skipped_immutable: ['bundled-note']
+- deleted（Curator 从不删除）: []
+- summary: backup=.curator_backups/2026-01-01T00-00-01Z/skills.tar.gz stale=['cost-summary'] archived=['vendor-quote'] merged=[('bom-a', 'bom-b')] pinned_skip=['pinned-report'] locked_skip=['locked-skill'] deleted=[]
+
+== 3. 巡检后磁盘：active 技能与归档目录 ==
+- 现存技能: ['bom-a', 'bundled-note', 'cost-summary', 'locked-skill', 'pinned-report']
+- 归档技能: ['bom-b', 'vendor-quote']
+
+== 4. 被合并者已归档，保留者正文并入重叠内容 ==
+- 保留者: bom-a
+- 保留者正文含合并标记: True
+
+== 5. 恢复：归档技能可还原回 active ==
+- restore 成功: True
+- 恢复后现存: ['bom-a', 'bundled-note', 'cost-summary', 'locked-skill', 'pinned-report', 'vendor-quote']
+
+== 6. 关闭开关：disabled 巡检直接跳过 ==
+- disabled report marked_stale: []
+- disabled runs: [{"skipped": "disabled"}]
+
+== 结论 ==
+- 一句话: Curator 每次先打 tar.gz 备份，再把超龄自写技能 active→stale→archived，pinned/locked/不可变技能跳过，重叠技能合并归档；它只归档不删除

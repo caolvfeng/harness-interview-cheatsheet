@@ -1,0 +1,84 @@
+{
+  "demo": "demo_16_mcp_stdio",
+  "payload": {
+    "adapter_result": {
+      "content": "[{\"title\": \"demo\", \"text\": \"MCP 笔记示例\"}]",
+      "error": null,
+      "meta": {
+        "call_id": null,
+        "source": "mcp",
+        "tool": "mcp__notes__notes_search"
+      },
+      "ok": true
+    },
+    "add_result": {
+      "content": [
+        {
+          "text": "added:1:demo",
+          "type": "text"
+        }
+      ],
+      "isError": false
+    },
+    "protocol_error": {
+      "code": -32600,
+      "message": "调用 tools/list 前必须先 initialize"
+    },
+    "resources": [
+      {
+        "mimeType": "application/json",
+        "name": "all notes",
+        "uri": "notes://all"
+      }
+    ],
+    "search_result": {
+      "content": [
+        {
+          "text": "[{\"title\": \"demo\", \"text\": \"MCP 笔记示例\"}]",
+          "type": "text"
+        }
+      ],
+      "isError": false
+    },
+    "server_info": {
+      "name": "notes",
+      "version": "0.2.0"
+    },
+    "summary_result": {
+      "content": [
+        {
+          "text": "{\"count\": 1, \"chars\": 12}",
+          "type": "text"
+        }
+      ],
+      "isError": false
+    },
+    "tools": [
+      {
+        "description": "新增一条笔记",
+        "name": "notes_add"
+      },
+      {
+        "description": "按关键词检索笔记",
+        "name": "notes_search"
+      },
+      {
+        "description": "返回笔记数量与字符数",
+        "name": "notes_summary"
+      },
+      {
+        "description": "高延迟任务，用于验证超时与取消边界",
+        "name": "slow_task"
+      }
+    ],
+    "transport_counts": {
+      "c2s": 9,
+      "s2c": 8
+    },
+    "unknown_tool_error": {
+      "code": -32602,
+      "message": "Unknown tool: no_such_tool"
+    }
+  },
+  "schema": "deerflow-snapshot/v1"
+}

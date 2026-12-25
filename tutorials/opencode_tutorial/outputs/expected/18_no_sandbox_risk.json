@@ -1,0 +1,27 @@
+{
+  "noOsSandbox": true,
+  "defaultExternalDirectoryRule": null,
+  "workspaceEscape": {
+    "wroteOutsideProject": true,
+    "path": "/etc/evil.txt",
+    "filesAfter": [
+      "/etc/evil.txt"
+    ]
+  },
+  "managedPolicy": {
+    "shellStillInSnapshot": false,
+    "webfetchStillInSnapshot": false,
+    "skillsBlockHasRelease": false,
+    "skillsBlock": "<available_skills>\n</available_skills>"
+  },
+  "deniedByPolicyToolResult": {
+    "output": "工具不在本次快照中：shell",
+    "stage": "snapshot"
+  },
+  "mitigations": [
+    "managed policy 禁工具/供应商/MCP/技能/联网",
+    "审批留痕 + external_directory 权限",
+    "把 agent 放进容器/VM 里运行（OpenCode 本身不提供）"
+  ],
+  "lesson": "SECURITY.md 明说不沙箱化 agent：提示注入一旦成功 ≈ 用户授权。对高危环境必须靠外层隔离兜底"
+}

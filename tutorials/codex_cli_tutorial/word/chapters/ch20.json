@@ -1,0 +1,39 @@
+{
+  "part": "第四篇 治理、扩展与多代理",
+  "title": "20 审批流与权限档案：AskForApproval / PermissionProfile",
+  "demo": "demo_20_approval_flow.mjs",
+  "refs": [
+    ["approval.ts", ["approvalModeFor", "ApprovalService"]]
+  ],
+  "points": [
+    "本章承接第 16–18 章的策略与沙箱：execpolicy 产出 Prompt 决策、越权写入与外发请求都要进入审批流。目标是讲清审批策略与场景如何映射到 auto/ask/deny 三种模式、审批请求如何登记与广播、有 responder 即时结算与无 responder 挂起等待两条路径，以及会话内 saved 复用的匹配键与幂等结算语义。",
+    "策略档位：untrusted 除只读工具外都询问；on-request 由模型发起即询问；never 不升级询问，需要询问时直接拒绝。on-failure 必须分清教学与真实语义：mini approval.ts:59–60 的 `case 'on-failure': return 'auto'`，即教学版 on-failure 等价 auto，不做失败后升级；“先执行、失败或越权再升级询问/重试”是真实 codex 语义（approval.ts:38 注释也承认重试升级由调用方处理），mini 的 loop/guardedRouter 未实现失败后再回环审批的链路。附加规则：sandbox-bypass 来源且沙箱不是全放开时，untrusted/on-request 也要询问；danger-full-access 下命令类自动放行。",
+    "请求生命周期：ask 先判 auto/deny/saved，都不中则生成 apr_xxx 请求、广播 approval_requested；有 responder 立即结算，否则挂进 pending 等待 resolve；结算记录 decidedBy 为 policy / saved / user / responder 四类来源。时序结论：loop.ts 对 tool_call 是 for 循环逐个 await 顺序执行；若某调用在 requestApproval 上挂起未决，同轮后续调用被阻塞——审批是串行闸门，不是并发放行。",
+    "会话内复用：approved_for_session 把命令前缀（前两词）或补丁/工具路径压入 saved，同类请求命中后 decidedBy 为 saved，不再询问；真实 codex 还有 execpolicy amendment、MCP 策略 amendment 与会话缓存等更细粒度的审批记忆。",
+    "失败路径与幂等：denied/abort 让工具回失败、模型换方案；resolve 找不到请求或已决定都返回 false，重复结算不二次写 saved、不重复广播。mini 省略的审批面清单必须点明：只有 shell 工具经 guardedRouter 走 execpolicy→prompt 升级审批；apply_patch 仅过 sandbox.checkWrite、未接 requestApproval（真实有 PatchApproval）；MCP 工具处理器直接 callTool、未接 requestApproval；读文件类工具无审批。真实 codex 对命令与补丁分别有 ExecApproval/PatchApproval，权限档案 PermissionProfile 在真实实现里把文件系统与网络权限展开为运行时约束，与审批策略共同决定一次操作是否需要人工裁决。"
+  ],
+  "terms": [
+    ["AskForApproval", "审批策略枚举（分真实与教学两套，不要混背）：真实 protocol.rs:1167 的 AskForApproval 含 UnlessTrusted（untrusted）、OnRequest（默认，on-failure 是它的 serde 历史别名）、Granular（细粒度开关）、Never；教学版 approval.ts 收窄为四值 untrusted / on-failure / on-request / never，其中 on-failure 在 approval.ts:59–60 直接返回 auto（未实现失败再升级），对应真实 OnRequest 的「按需询问」。"],
+    ["审批模式（auto/ask/deny）", "approvalModeFor 的输出：auto 直接放行、ask 挂起询问、deny 直接拒绝；never 策略下需要询问的场景落到 deny，而不是自动批准。"],
+    ["saved（会话内审批记忆）", "会话内记住的已批准条目：命令按前缀、补丁/工具按路径或命令名匹配；命中后 decidedBy=saved，不再重复询问；对应真实 ApprovedForSession 与会话审批缓存。"],
+    ["PermissionProfile", "权限档案：把文件系统可读/可写根与网络权限展开为运行时约束，与审批策略共同决定是否需要人工审批；对应真实 environment.rs:179 的全访问判定。"]
+  ],
+  "real": "真实源码对应：codex-rs/protocol/src/protocol.rs:1167（AskForApproval：UnlessTrusted/OnRequest/Granular/Never，kebab-case 序列化）、protocol.rs:4743（ReviewDecision：Approved / ApprovedExecpolicyAmendment / ApprovedForSession / NetworkPolicyAmendment 等）、codex-rs/core/src/tools/approvals.rs:549（check_approval_requirement 策略拒绝检查）、approvals.rs:573（request_approval 入口）、approvals.rs:587（request_approval_with_user_prompt）、approvals.rs:815（request_user_approval 挂起等待人工决策）、codex-rs/protocol/src/environment.rs:179（has_full_access：Never 加禁用权限档案才全放行）。",
+  "realRefs": [
+    ["codex-rs/protocol/src/protocol.rs", 1167, 1189, "AskForApproval 枚举：UnlessTrusted 未信任项目命令默认需审批，OnRequest 模型决定何时询问，Granular 按类别开关，Never 永不升级询问、失败直接回模型"],
+    ["codex-rs/protocol/src/protocol.rs", 4743, 4756, "ReviewDecision：Approved 单次放行，ApprovedExecpolicyAmendment 放行并改写 execpolicy，ApprovedForSession 本次会话内同类请求自动放行"],
+    ["codex-rs/core/src/tools/approvals.rs", 549, 571, "check_approval_requirement：需要人工审批时先按策略检查是否被拒绝，再核对严格自动审查与托管 reviewer 要求，不满足条件即返回 Rejected 错误"]
+  ],
+  "explain": [
+    "demo_20_approval_flow.mjs 先用 approvalModeFor 跑四策略 × 三场景的模式表，快照 modeTable 共 12 行：untrusted 下普通命令 ask、只读工具 auto、突破沙箱写工作区外 ask；on-failure 下普通命令与只读工具 auto、沙箱旁路仍 ask；on-request 下三类全部 ask；never 下三类全部 deny。这张表把判定优先级钉死：先看全放开沙箱下命令类直接 auto，再看 never 直接 deny，再看沙箱旁路强制 ask，最后才按策略分支；只读工具的免问只在 untrusted 下成立，on-request 下即使是只读工具也要问。需要特别注意 on-failure 一行：教学版 approval.ts:59–60 对 on-failure 直接返回 auto，等价于先执行不询问，并没有实现“执行失败或越权后再升级审批”的回环；那套先跑后问、失败再升级的语义属于真实 codex，mini 的 loop 与 guardedRouter 未接入该重试升级链路，读表时不能把 mini 的 on-failure=auto 理解成真实的失败升级模式。这张表也是后续工具处理器的接入契约：处理器在执行命令、补丁或工具操作前，先构造 ApprovalPrompt 交给审批服务，拿到 auto/放行结果才继续，拿到拒绝就返回失败；策略与场景的组合不会散落在各处理器里，而是统一收敛到 approvalModeFor 一处判定，便于在评审中核对每个档位在每种场景下的行为。",
+    "场景 A 是 on-request 加 responder 自动批准：第一次 npm test 走 ask，responder 回 approved_for_session，请求记录 decidedBy=responder，saved 压入命令前缀 npm test；第二次 npm test -- --watch 前缀命中 saved，直接 approved、decidedBy=saved，pending 为 0。两条请求的 subject 不同，但匹配键取前两词前缀，所以第二次不再询问。场景 B 没有 responder：请求挂起并广播 approval_requested，事件取出 requestId 后由 approval_decision 结算为 denied，工具回 approval denied，saved 为空、pending 归零。场景 C 是 never 策略：策略层直接判 deny，记录 decidedBy=policy，工具同样回拒绝，不产生挂起请求。",
+    "请求记录里的 decidedBy 是审计关键字段：policy 表示策略直接放行或拒绝，saved 表示命中会话记忆，responder 表示由自动应答器结算，user 表示由人工 resolve 结算。settle 先检查记录是否仍为 pending，已决定则直接返回，保证重复结算不会二次写入 saved 或重复广播；resolve 找不到挂起请求同样返回 false。工具侧拿到 denied 或 abort 就返回工具错误，模型据此换方案，不会把被拒命令当成执行成功。",
+    "对照真实实现：protocol.rs:1167 的 AskForApproval 含 UnlessTrusted、OnRequest（on-failure 别名）、Granular 细粒度开关与 Never；:4743 的 ReviewDecision 除单次 Approved 外，还有 ApprovedExecpolicyAmendment 改写策略、ApprovedForSession 会话缓存、MCP 策略 amendment 与网络策略规则持久化等决策类型。approvals.rs:549 的 check_approval_requirement 在真正询问前先做策略拒绝与托管 reviewer 校验，:573 的 request_approval 进入请求流程，:587 的包装层接入用户提示，:815 的 request_user_approval 挂起等待人工决策；environment.rs:179 的 has_full_access 判定全访问环境何时免审批。教学版只保留策略判定、responder/异步结算与 saved 前缀记忆，省略了 granular 类别开关、execpolicy amendment 与跨会话策略记忆。审批面的省略范围要讲清：mini 里只有 shell 工具在 guardedRouter 中先过 execpolicy、prompt 再调 requestApproval；apply_patch 处理器只调用沙箱 checkWrite 做写准入，没有接 requestApproval，真实 codex 对应的是独立的 PatchApproval；MCP 工具处理器直接发起 callTool，也未接审批；读文件类工具不进入审批。真实 codex 对命令执行与补丁写入分别走 ExecApproval 与 PatchApproval 两条链路。时序上，loop.ts 的 tool_call 用 for 循环逐个 await，审批挂起会阻塞同轮后续调用，审批闸门是串行的；工程上审批记忆必须按命令前缀、路径与工具类型分层，避免一条宽泛前缀把同类高危命令一并放行。"
+  ],
+  "verify": "在 codex_cli_tutorial 目录运行 `node demos/demo_20_approval_flow.mjs`，预期 modeTable 中 never 三行均为 deny，scenarioA 第二条请求 decidedBy=saved、saved.pattern 为 npm test，scenarioB 工具输出 approval denied，scenarioC decidedBy=policy。把场景 A 的 responder 返回值从 approved_for_session 改为 approved，预期 saved 为空、第二次同前缀命令仍走 ask 并由 responder 结算；再把策略改成 on-failure，预期普通命令模式变为 auto、不再登记审批请求。",
+  "quiz": [
+    ["never 策略为什么是“拒绝升级询问”而不是“自动批准”？这两种理解在行为上差在哪里？", "never 的语义是不向用户发起审批询问：凡是需要询问的场景，策略层直接判定拒绝并把失败返回给模型，而不是把命令放过去。若误解成自动批准，never 就变成全放行档位，高危命令无需人工确认即可执行，安全含义完全相反。教学版 approvalModeFor 在 policy=never 时直接返回 deny，ask 路径里 auto/deny 分支先于 saved 与挂起判定；快照场景 C 的记录 decision=denied、decidedBy=policy 即为直接拒绝。真实 protocol.rs:1187 的注释明确 Never 不升级询问、失败立即回模型。边界是 never 下仍可被 execpolicy 显式 allow 的只读规则放行，拒绝的是“升级到人工”这一动作，而不是关闭所有规则。"],
+    ["会话内 saved 复用为什么用命令前缀而不是整条命令精确匹配？前缀匹配的风险是什么？", "前缀匹配面向“同一类命令的不同参数”场景：npm test、npm test -- --watch 属于同一类本地测试，用户批准一次后不必每次重复确认；精确整条匹配会导致参数略有变化就重新询问，审批疲劳。教学版 commandPrefix 取前两个词，补丁与工具按路径或命令名匹配，matchesSaved 按前缀或等值比对。风险在于前缀过宽会把高危变体一并放行：若批准了 rm -rf /tmp 这类前缀，后续 rm -rf 开头的其他目标都可能命中记忆。真实 codex 的 ApprovedForSession 与会话缓存同样做前缀级记忆，但配合 execpolicy amendment 显式记录匹配规则，且命令来源、沙箱档位与路径范围会一起纳入判定；工程上保存记忆时应尽量收紧前缀粒度，高危命令不进入可复用缓存。此外记忆只在当前会话有效，跨会话必须重新审批或通过显式策略 amendment 固化；一条会话内批准的命令不应被持久化成默认放行规则，避免把临时人工判断沉淀成长期基线。"],
+    ["审批服务的幂等结算为什么重要？重复结算或重复广播会造成什么后果？", "审批请求可能被多个来源触发结算：人工 resolve、responder 异步回调、超时与重试路径都可能再次回调同一 requestId。如果结算不做状态检查，重复结算会二次写入 saved、重复广播审批结果，导致模型看到重复事件、审批记忆被错误扩大，甚至同一请求被先后按批准与拒绝结算。教学版 settle 在入口检查 record.decision !== 'pending' 直接返回，resolve 找不到挂起请求返回 false，重复调用不产生副作用；真实 approvals.rs 同样对已决请求做状态检查。幂等边界还要覆盖请求并发：挂起期间后续同主题请求应复用同一审批上下文，而不是登记多条互相矛盾的待决请求，事件流里每条 requestId 的生命周期必须唯一、可追踪、只结算一次。"]
+  ]
+}

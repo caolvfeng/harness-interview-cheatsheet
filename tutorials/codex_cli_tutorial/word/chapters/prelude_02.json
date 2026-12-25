@@ -1,0 +1,36 @@
+{
+  "part": "第零篇 前置课",
+  "title": "0.2 TypeScript 最小语法与「结构体/接口」直觉",
+  "demo": "prelude_ts_types.mjs",
+  "refs": [["util.ts", ["resetIdCounter", "nextId", "now", "sha", "approxTokens", "truncateMiddle", "matchesGlob", "stableStringify", "FIXED_EPOCH"]]],
+  "points": [
+    "本章目标：建立读懂 mini_codex 所需的最小 TypeScript 语法直觉——interface/type 只是阅读期契约、运行时全是普通对象；本章前置为 0.1 的运行环境约定，后续 0.3 协议直觉与第 1 章协议层都建立在这套类型观之上。",
+    "类型擦除直觉：TypeScript 的 interface、type、联合类型、可选字段在 Node 运行期全部消失，运行时看到的就是带字段的普通对象；所谓「结构体」在教学版里就是一个对象字面量，靠 type 字段区分变体。",
+    "tagged enum 直觉：真实 Rust 用 serde 的 #[serde(tag = \"type\")] 把一个枚举序列化成带 type 标签的普通对象；教学版用字符串字面量联合 type + 普通对象模拟同一件事，序列化后的 JSON 形状一致。",
+    "确定性工具直觉：util.ts 提供固定时钟、递增 ID、FNV-1a 哈希、token 粗估、头尾截断、glob 匹配与稳定序列化，这些工具在后续每章被复用，是快照可复现的基础。",
+    "动手目标：跑通 prelude_ts_types.mjs，对照快照里的 ids、timestamps、hashes、tokenSample、truncatedLength 与 globResults，理解每个工具函数的输入输出与确定性来源。"
+  ],
+  "terms": [
+    ["interface / type", "TypeScript 阅读期契约，描述对象字段与可选性；运行时被擦除，不产生代码。thread.ts 的 Item、Turn、Thread 与 protocol.ts 的 EventMsg 都是 interface，见 mini_codex/thread.ts、protocol.ts。"],
+    ["联合类型（union）", "把若干字面量或对象类型拼成一个候选集，如 ItemType = 'user_message' | 'agent_message' | ...；运行时就是普通字符串，类型检查只在写代码时把关。"],
+    ["tagged enum（标签枚举）", "联合体的每个变体带一个 type 标签字段，序列化后靠该字段区分；真实对应 codex-rs/protocol/src/items.rs:59 的 #[serde(tag = \"type\")] 与 :61 的 TurnItem。"],
+    ["可选字段（optional）", "字段后加 ? 表示可不出现；序列化为 JSON 时教学版省略 undefined，保证快照字段稳定。Item 接口里 text、callId、toolName、output 等都是可选字段。"]
+  ],
+  "real": "真实源码对应：codex-rs/protocol/src/items.rs:59 是 TurnItem 上的 #[serde(tag = \"type\")] 属性，:61 是 pub enum TurnItem 本体，UserMessage、FunctionCallOutput、AgentMessage、Plan、Reasoning、CommandExecution、FileChange、McpToolCall、ContextCompaction 等变体各自对应一个独立 struct；教学版 thread.ts 的 Item 用一个扁平 interface 加 type 字段模拟同一套联合体。",
+  "realRefs": [
+    ["codex-rs/protocol/src/items.rs", 57, 67, "TurnItem 枚举头部：derive 标注、serde tag 与前三个变体 UserMessage/FunctionCallOutput/HookPrompt"],
+    ["codex-rs/protocol/src/items.rs", 95, 102, "UserMessageItem 结构体：id、可选 client_id 与 content 数组"]
+  ],
+  "explain": [
+    "案例 prelude_ts_types.mjs 先证明类型确实被擦除：入口 resetIdCounter() 把 ID 计数器与时钟步长归零，随后 Object.keys(await import('../mini_codex/util.ts')) 取出运行时真实存在的导出，排序后得到快照里的 12 个键：FIXED_EPOCH、approxTokens、clone、globToRegExp、matchesGlob、nextId、now、resetIdCounter、sha、stableStringify、truncateLine、truncateMiddle——注意这里没有任何 interface 或 type 出现在运行时导出里，类型契约在加载阶段就被剥离。接着 nextId('thr')、nextId('turn')、两次 nextId('item') 生成快照里的 thr_0001、turn_0002、item_0003、item_0004，nextId 内部用 padStart 把序号补到固定宽度，前缀决定命名空间；now() 第一次返回基准时刻 2026-12-24T00:00:00.000Z，第二次推进 1 秒到 00:00:01.000Z，同一运行内调用顺序固定，时间就固定。宽度参数决定序号补零位数，前缀隔离不同实体的命名空间，避免线程号与条目号混用；resetIdCounter 必须在案例入口先调，否则上一个案例留下的计数器会串到当前快照，破坏 ID 与写入顺序的对应关系。",
+    "案例构造的 item 是一个普通对象：id 为 item_0003、type 为 command_execution、turnId 为 turn_0002、createdAt 为首个时间戳，另带 callId 'call_001_1'、command 'ls'、exitCode 0；快照 itemKeysSorted 排序后为 callId、command、createdAt、exitCode、id、turnId、type，缺省字段不出现。这个对象对应真实 TurnItem 里的 CommandExecution 变体：真实 Rust 把每个变体写成独立 struct，serde 按 tag=\"type\" 序列化成扁平 JSON；教学版把所有变体压进一个 Item interface，缺省字段留可选，代价是类型检查变弱、字段含义要靠注释约束，收益是快照好读、构造简单。工具函数部分：sha('base instructions v1') 得 73e449ca、sha('base instructions v2') 得 72e44837，二者 differ 为 true，FNV-1a 对不同输入必出不同指纹（教学哈希不抗碰撞，只做变更检测）；approxTokens('let me read the file first') 按 4 字符约 1 token 粗估得 7；truncateMiddle 对 80 余字符串截到 30 字符，保留头尾，得到快照里的 HEAD-xxx 到 xx-TAIL，中间插入截断标记。",
+    "glob 与稳定序列化部分对应后续上下文与配置章节：matchesGlob('*.env', '.env.local') 为 false，因为单段 * 不跨斜杠；matchesGlob('src/**/*.ts', 'src/a/b.ts') 为 true，** 跨目录匹配；matchesGlob('/workspace/*', '/workspace/a/b.txt') 为 false，单星号匹配不了嵌套路径。stableStringify 把对象键排序后递归序列化，所以 { b: 1, a: 2 } 与 { a: 2, b: 1 } 序列化结果相同，快照 stableStringifyOrderIndependent 为 true，这是比较两个结构是否等价的基础工具。对照真实 codex：协议层的 UserInput、TurnItem、EventMsg 都是 Rust struct/enum 加 serde 派生，序列化时字段名走 camelCase 或 snake_case 约定，ID 是 UUID v7 newtype，哈希与 token 计数走真实 tokenizer；教学版在字段形状上对齐这些约定，但把 ID、时间、哈希、计数全部换成确定性近似，读者要分清哪些是协议契约、哪些是教学简化。",
+    "阅读后续章节时的迁移规则：看到 interface Item 就想它在真实侧是一组带 serde tag 的 struct；看到可选字段就想真实侧是 Option<...> 加 skip_serializing_if；看到字符串联合类型就想真实侧是 Rust enum 变体。类型在运行时不存在，但字段名、字段缺省规则、序列化形状是跨语言的契约，必须与快照和真实源码一致。反过来说，不要因为 TS 里没有 enum 就以为联合体不存在——协议层的变体区分完全靠 type 标签在运行时维系，路由、投影、事件分发都要先读 type 再决定哪些字段有意义，这一点在第 2 章 Thread/Turn/Item 模型里会直接落地。补充一处容易混淆的对照：真实侧 UserMessageItem 有 id、可选 client_id 与 content: Vec<UserInput>，UserInput 又分 text、image、audio 等变体；教学版 userMessageItem 构造器把文本与图片统一拼成 text 字段，图片写成 [image](url) 的占位形式，案例快照里一条 user_message 在真实协议里对应 UserMessageItem 加若干 UserInput 内容项，字段简化只发生在展示与记录层，消息身份、所属 turn、时间戳这些契约字段一一保留。"
+  ],
+  "verify": "在 codex_cli_tutorial 目录执行 node scripts/snapshot_one.mjs demos/prelude_ts_types.mjs，预期打印快照：ids 为 thr_0001/turn_0002/item_0003/item_0004，timestamps 相差 1 秒，tokenSample 为 7，truncatedLength 为 30，globResults 三项依次为 false/true/false，stableStringifyOrderIndependent 为 true。改动演示：把 demo 里 nextId('item') 的前缀改成 nextId('evt')，重跑后 ids 第三位前缀变为 evt_0003；把 approxTokens 除数口径改成 3，tokenSample 会相应变大；改动任一确定性假设，快照字段都会随之变化。",
+  "quiz": [
+    ["interface 在运行时到底存不存在？这对理解协议结构体有什么影响？", "不存在。TypeScript 的 interface、type、联合类型、泛型都是阅读期契约，编译/运行前被擦除，Node 加载模块时拿到的只有值导出：函数、常量、普通对象构造器。案例里 Object.keys(util.ts) 的 12 个运行时键全是值，没有任何类型名，就是直接证据。影响在于：协议结构体在运行时不是一个“类型实例”，而是一个带字段的普通对象，变体身份完全靠 type 字段在运行时维系；分支判断、序列化、投影都必须先读 type 再决定哪些字段有意义。真实 codex 用 Rust struct/enum 加 serde tag 表达同一套契约，编译期有类型检查与穷尽性校验；教学版放弃了编译期保护，换来了零构建与可读快照，代价是写错字段名只能在运行时暴露，所以后续章节会反复用快照与测试把字段契约锁住。"],
+    ["为什么教学版用一个扁平 Item interface 而不是像真实 codex 那样每个变体一个 struct？", "真实侧 TurnItem 是 tagged enum，UserMessage、FunctionCallOutput、AgentMessage、Plan、Reasoning、CommandExecution、FileChange、McpToolCall、ContextCompaction 等变体各有独立 struct，serde 按 tag=\"type\" 序列化，编译器保证变体字段不串用。教学版把它们压进一个 Item，公共字段 id、type、turnId、createdAt 必选，业务字段 text、callId、toolName、arguments、output、command、exitCode、changes、summary 等全部可选，靠注释约定某 type 下哪些字段生效。这样做的收益是构造与快照都简单，一个对象就能承载轮内记录；代价是类型检查变弱，缺省与错填不会在编译期报错。设计取舍的边界要讲清：这不是说扁平结构更优，而是教学场景优先可读性与可断言；生产代码里变体字段分离能防止把命令执行的 exitCode 塞进一条 agent_message，这种隔离价值在真实 Harness 里仍然存在。"],
+    ["util.ts 的确定性工具为什么是快照可复现的前提？", "快照要求同一案例在任何机器、任何时间产出逐字节一致的 JSON，任何随机源、真实时钟、随机 ID 都会破坏这一点。nextId 用模块内计数器加固定宽度补零生成前缀序号，resetIdCounter 每次案例入口归零，保证 ID 与案例写入顺序严格对应；now() 从 FIXED_EPOCH 起按调用次数推进 1 秒，不读系统时钟；sha 是确定性 FNV-1a，同串同哈希；approxTokens、truncateMiddle、matchesGlob、stableStringify 都是纯函数，输出只依赖输入。真实 codex 用 UUID v7、系统时间、真实 tokenizer 与异步落盘，输出天然带波动；教学版把这些不确定性收掉，是用真实感换可验收。边界在于：确定性只覆盖教学主干，不能据此认为真实系统的 ID 分配、时间戳、token 计数也有同样语义；后续章节遇到固定数字时，要先判断它是教学近似还是真实协议字段。"]
+  ]
+}

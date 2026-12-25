@@ -1,0 +1,29 @@
+{
+  "eventTypes": [
+    "system/message",
+    "user/message",
+    "assistant/message",
+    "tool/result"
+  ],
+  "messages": [
+    {
+      "role": "system",
+      "content": "system"
+    },
+    {
+      "role": "user",
+      "content": "hello"
+    },
+    {
+      "role": "assistant",
+      "content": "thinking",
+      "toolCalls": []
+    },
+    {
+      "role": "tool",
+      "content": "echo result",
+      "toolCallId": "tool_call_1",
+      "toolName": "echo"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+
+== 1. 脱敏：密钥 / 邮箱 / 手机号 / 口令在导出前打码 ==
+- redact 密钥: key=sk-***REDACTED***
+- redact 邮箱: ***@***
+- redact 手机: ***PHONE***
+- redact 口令: password=***REDACTED***
+
+== 2. 转 ShareGPT：human / gpt / tool 折成文本块 ==
+- from 序列: ['system', 'human', 'gpt', 'tool', 'gpt']
+- system: You are Hermes.
+- human: 对比方案 A 与方案 B 线束单价，联系人 ***PHONE***，邮箱 ***@***
+- gpt: <tool_call>{"name": "calc", "arguments": {"expr": 
+- tool: [calc] 差价 12.5，凭据 sk-***REDACTED***
+- gpt: <think>
+先比单价再看年款口径
+</think>
+方案 B 低 12.5 元/米，passwo
+- meta: {"format": "sharegpt", "turns": 3}
+
+== 3. 校验：合法回合与两类常见错误 ==
+- 合法轨迹 errors: []
+- 连续 human errors: ['[1] 连续两条 human']
+- 末条非 gpt errors: ['末条必须是 gpt', '至少需要一轮 human/gpt']
+
+== 4. 落盘：save_trajectory 写入 completed 标记 ==
+- 路径: traj_001.json
+- completed 标记: True
+- 落盘仍含脱敏后文本: True
+
+== 5. 批量导出：batch_runner 等价物，逐条校验并打 task_id ==
+- batch: {"from": ["system", "human", "gpt", "tool", "gpt"], "task_id": "task_001", "turns": 3, "valid": true}
+- batch: {"from": ["system", "human", "gpt"], "task_id": "task_002", "turns": 2, "valid": true}
+
+== 结论 ==
+- 一句话: 导出前按正则脱敏密钥/邮箱/手机/口令，ShareGPT 回合按 human/gpt/tool 折叠；校验器检查连续角色、首尾回合与非空文本，批量导出逐条打 task_id 与 valid 标记

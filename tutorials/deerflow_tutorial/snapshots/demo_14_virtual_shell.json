@@ -1,0 +1,74 @@
+{
+  "demo": "demo_14_virtual_shell",
+  "payload": {
+    "commands": [
+      {
+        "cmd": "echo hello > note.txt",
+        "exit_code": 0,
+        "stderr": "",
+        "stdout": ""
+      },
+      {
+        "cmd": "cat note.txt",
+        "exit_code": 0,
+        "stderr": "",
+        "stdout": "hello\n"
+      },
+      {
+        "cmd": "ls",
+        "exit_code": 0,
+        "stderr": "",
+        "stdout": "note.txt\n"
+      },
+      {
+        "cmd": "grep hello note.txt",
+        "exit_code": 0,
+        "stderr": "",
+        "stdout": "hello\n"
+      },
+      {
+        "cmd": "wc -c note.txt",
+        "exit_code": 0,
+        "stderr": "",
+        "stdout": "6 note.txt\n"
+      },
+      {
+        "cmd": "mkdir -p sub && write sub/a.txt hi && cat sub/a.txt",
+        "exit_code": 0,
+        "stderr": "",
+        "stdout": "hi\n"
+      },
+      {
+        "cmd": "cd sub && pwd",
+        "exit_code": 0,
+        "stderr": "",
+        "stdout": "/mnt/user-data/workspace/sub\n"
+      },
+      {
+        "cmd": "cat ../../etc/passwd",
+        "exit_code": 1,
+        "stderr": "cat: 路径越界或未挂载：../../etc/passwd\n",
+        "stdout": ""
+      },
+      {
+        "cmd": "frobnicate payload",
+        "exit_code": 127,
+        "stderr": "frobnicate: command not found (allowed: cat, cd, echo, grep, head, ls, mkdir, pwd, rm, wc, write)",
+        "stdout": ""
+      }
+    ],
+    "history_count": 9,
+    "last_history": {
+      "command": "frobnicate payload",
+      "cwd": "/mnt/user-data/workspace/sub",
+      "exit_code": 127,
+      "stderr": "frobnicate: command not found (allowed: cat, cd, echo, grep, head, ls, mkdir, pwd, rm, wc, write)",
+      "stdout": ""
+    },
+    "security_error": {
+      "message": "命令包含被禁止的 shell 元字符：;",
+      "type": "ShellSecurityError"
+    }
+  },
+  "schema": "deerflow-snapshot/v1"
+}

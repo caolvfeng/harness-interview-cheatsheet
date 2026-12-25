@@ -1,0 +1,40 @@
+{
+  "part": "第六篇 综合复盘与求职",
+  "title": "31 求职面试表达：用 Codex 讲清 Harness 机制",
+  "demo": null,
+  "refs": [["index.ts", []], ["thread_manager.ts", ["ThreadManager", "SubmitOutcome"]], ["protocol.ts", ["Op", "EventMsg", "EventLog"]], ["tools.ts", ["ToolContext", "ToolOutcome"]], ["approval_types.ts", ["ApprovalPrompt"]]],
+  "points": [
+    "本章目标：把前 30 章的机制知识收敛成一套可直接使用的求职面试表达框架，面向 Agent 算法工程师 / Agent 产品经理岗位。前置章：第 29 章安全复盘、第 30 章横向对比；本章不带新 demo，证据复用 outputs/expected/29_security_review.json 与 30_compare_harness.json 两份快照，自检脚本仍校验本章 JSON 结构。",
+    "表达骨架分六步：30 秒电梯定位、2 分钟架构讲解、字段级契约、失败路径、设计取舍、追问与反问。先讲清内核分层与数据结构，再讲异常路径和取舍，最后用快照证据兜底；避免一上来堆框架名词而不落到字段与时序。",
+    "字段级契约要能背出类型与字段：Op（user_input/interrupt/compact/approval_decision/steer/shutdown）、EventMsg（seq/threadId/turnId/type/data/ts）、ToolContext（threadId/turnId/callId/cwd/fs/sandbox/approvalPolicy/emit/requestApproval/services）、ToolOutcome（success/output/itemType/item/data）、ApprovalPrompt（kind/command/path/reason/source）、SubmitOutcome（op/threadId/turnId/status/iterations/toolCalls/finalText）。",
+    "失败路径讲四条：中断（isAborted 命中后 turn 记 aborted）、maxIterations（默认 12 轮超限记 failed、max_iterations_exceeded）、审批挂起：shell 命令 execpolicy 判 prompt（含未命中规则兜底的 prompt）时升级 requestApproval，denied/abort 回工具失败、压缩触发（maybeCompact 与 128k 窗口 autoCompactAt 115200）。设计取舍讲四问：Op/Event 为什么分离、为什么自研 loop、为什么 OS 沙箱加 execpolicy 双层、为什么 JSONL rollout。",
+    "证据与反问：安全纵深用 demo_29 快照五层拦截作证，五家定位用 demo_30 快照矩阵与五个对比点作证；常见追问覆盖循环何时停、审批拒绝后怎么办、压缩何时触发、工具失败如何回传；反问聚焦团队 Harness 选型、安全边界与前端交付形态。"
+  ],
+  "terms": [
+    ["字段级契约", "两个模块之间交互的类型、字段名与语义边界；本章要求能从源码指出 Op、EventMsg、ToolContext、ToolOutcome、ApprovalPrompt、SubmitOutcome 的字段，而不是只说“有个工具调用”。"],
+    ["失败路径", "一轮 turn 在中断、超限、审批拒绝、压缩、工具异常时走到哪一步、产出什么状态与事件；面试评估重点是能否讲清异常分支而不只是成功流程。"],
+    ["设计取舍", "架构选择背后的代价与适用场景：如自研 loop 换时序控制、OS 沙箱换隔离强度、JSONL 换可回放；讲方案必须同时讲清放弃了什么。"],
+    ["30 秒电梯定位", "用一句话说清项目是什么、承担什么角色、关键机制；面试开场先用定位句把听者带进上下文，再展开两分钟架构。"]
+  ],
+  "real": "真实源码对应：codex-rs/protocol/src/protocol.rs:703（Op 提交操作枚举：Interrupt/InterruptAgent/InterruptIfNoPendingInput 等）、codex-rs/protocol/src/protocol.rs:1545（EventMsg 事件枚举：Error/Warning/AuthRecovery 等广播事件）、codex-rs/core/src/session/turn.rs:297（run_turn 轮次执行入口，挂接 Session、TurnContext、输入与取消令牌）、codex-rs/core/src/tasks/regular.rs:29（on_admitted 准入任务衔接 run_turn）。",
+  "realRefs": [
+    ["codex-rs/protocol/src/protocol.rs", 703, 718, "Op 枚举：外部请求内核的操作，含 Interrupt、InterruptAgent、InterruptIfNoPendingInput 等；教学版 Op 只保留主线六个变体"],
+    ["codex-rs/protocol/src/protocol.rs", 1545, 1563, "EventMsg 枚举：内核向外广播的事件类型，Error/Warning/AuthRecovery 等；教学版 EventMsg 带 seq/threadId/turnId/type/data/ts"],
+    ["codex-rs/core/src/session/turn.rs", 297, 304, "run_turn：轮次执行函数签名，接收 Session、TurnContext、输入列表、MCP 启动要求与取消令牌，对应教学版 loop.ts runTurn"]
+  ],
+  "explain": [
+    "开场先给 30 秒定位：Codex 是一个跑在终端的编码代理 Harness，Rust 内核把模型采样、工具调用、策略审批、上下文管理与前端投影组织成一条确定性链路；教学内核 mini_codex 用 33 个 TypeScript 模块复刻同一条链路。2 分钟架构讲解按 demo_30 的 harnessLayers 顺序展开：protocol(Op/Event) → thread/turn/item → loop → thread_manager → rollout → model → context/agents_md/environment → tokens/compact → tools/tool_router/patch/shell → execpolicy/sandbox/network → config/approval/hooks/mcp → codemode/skills/agents → app_server/exec_headless/tui_projection。这条链路上每一层只暴露自己的类型与事件，上层不直接持有下层可变状态，这也是多前端和断线重放能成立的前提。讲解时可以把 13 层归成五组：协议与线程、loop 与管理、模型与上下文、工具与执行环境、治理与前端；每组先给一句职责，再补一个关键字段或失败路径，避免流水账式罗列模块名。",
+    "字段级契约是面试官最容易深挖的地方。提交侧 Op 的六个变体对应外部世界请求：user_input 带 UserInput[]、interrupt 中断当前轮、compact 手动压缩、approval_decision 回传审批决定、steer 中途插话、shutdown 关停。广播侧 EventMsg 字段为 seq（单增序号）、threadId、turnId、type、data、ts，EventLog 只追加并提供 since(afterSeq, threadId) 游标回放。工具执行上下文 ToolContext 把所有副作用入口交给处理器：threadId/turnId/callId/cwd、fs、sandbox、approvalPolicy、emit 发事件、requestApproval 挂起审批、services 注入服务；工具返回 ToolOutcome 的 success/output/itemType/item/data，output 是回传模型的 function_call_output 正文，item 决定在线程里记成哪种 Item。审批请求 ApprovalPrompt 含 kind（command/patch/tool）、command/path、reason、source（触发规则名）；最终结果 SubmitOutcome 用 op/threadId/turnId/status/iterations/toolCalls/finalText 描述本轮成败与轨迹。讲这些字段时要配合时序：模型先产生工具调用，ToolRouter 解析参数后构造 ToolContext 调处理器，处理器通过 emit 广播 item 事件、必要时 requestApproval，再把 ToolOutcome 回填；内核不要求处理器 import 全局单例，所有副作用入口都从 ToolContext 拿，这也是单元测试能直接驱动工具的原因。",
+    "失败路径要能逐条说出触发条件与落点。中断：ThreadManager 把 turn 加入 aborted 集合，loop 在轮次前后检查 isAborted，命中则 status=aborted 并广播 turn_aborted。maxIterations：默认 12 轮，超过后 status=failed、error=max_iterations_exceeded，防止模型在工具循环里空转。审批挂起：shell 命令 execpolicy 判 prompt（未命中规则兜底为 prompt，不是 allow）时升级 requestApproval，返回 denied 或 abort 就回工具失败，模型换方案；approved_for_session 可在会话内复用。压缩触发：每轮由 compactor 走 maybeCompact，128k 窗口在 autoCompactAt=115200、reserve=6400 之前触发，压缩替换历史并广播 context_compacted。工具失败统一走 toolError 不抛异常，失败文本回到模型，而不是让进程崩出。补充两条容易被追问的失败路径：模型上游不可用时 ScriptedModel/客户端返回 error，turn 记 failed 并在事件里留 error 条目；hook 短路拦截时 PreToolUse 直接阻断后续工具链，结果与 execpolicy 禁止、审批拒绝、网络阻断、沙箱拒绝分别有独立错误文案，复盘时按 output 前缀定位是哪一层，不把所有失败合并成一种“没成功”。",
+    "设计取舍按四问答。第一，Op/Event 分离：提交队列与广播事件解耦，前端只订阅事件日志、不反向写内核，同一线程可挂多个前端，崩溃后按 seq 重放。第二，自研 loop：把模型采样到工具回填的循环握在 core，才能精确编排中断、压缩、审批与 rollout 时序；代价是循环与状态机要自己维护。第三，OS 沙箱加 execpolicy 双层：execpolicy 在执行前判命令意图，OS 沙箱在内核层限可写根与读边界，两层互补——规则漏过的越界动作由隔离兜底，对应 demo_29 场景 A 的五步拦截。第四，JSONL rollout：逐条追加写，崩溃恢复、fork 分叉、区间回放和评测数据集都建立在事件流上。证据复用：demo_29 快照 secretLeakedToTranscript=false、docsStillExist=true、cronWritten=false 证明纵深防御；demo_30 快照 modelCounts 5 家、5 对比点、13 层，builtInTools 四个、压缩窗口 autoCompactAt=115200 是事实底座。被追问某家差异时，回到第 30 章五个对比点：Loop 归属、安全边界、扩展方式、会话与恢复、多前端，按“复杂度放在哪一层”回答，不要陷入强弱排名。"
+  ],
+  "verify": "本章 demo 为 null，不单独跑案例；证据来自既有快照。在 codex_cli_tutorial 目录执行 node scripts/snapshot_one.mjs demos/demo_29_security_review.mjs 与 node scripts/snapshot_one.mjs demos/demo_30_compare_harness.mjs，分别对照 outputs/expected/29_security_review.json（场景 A 五步拦截、secretLeakedToTranscript=false）与 30_compare_harness.json（harnesses 五条、contrasts 五条、modelCounts 13 层）；再执行 node scripts/check_chapters.mjs word/chapters/ch31.json 自检本章 JSON 结构与篇幅。源码定位：ThreadManager 与 SubmitOutcome 在 thread_manager.ts 第 57/40 行，Op/EventMsg/EventLog 在 protocol.ts 第 13/45/86 行，ToolContext/ToolOutcome 在 tools.ts 第 25/40 行，ApprovalPrompt 在 approval_types.ts 第 19 行。两份快照分别对应安全复盘与横向对比，回答“你怎么证明理解了机制”时直接引用其中的字段与结论。",
+  "quiz": [
+    ["30 秒内怎么把 Codex 这个 Harness 讲清楚？",
+     "定位句可以这样说：Codex 是一个终端编码代理 Harness，内核用 Op/Event 协议把用户提交、模型采样、工具调用、策略审批、上下文压缩和前端投影组织成确定性链路；自研 loop 握住时序，execpolicy 加 OS 沙箱做纵深隔离，事件落 JSONL 支持恢复与回放，前端有 TUI、app-server 与无头出口。随后两分钟按分层展开：协议与线程模型、loop 与线程管理、模型与上下文、工具与执行环境、治理与审批、扩展与前端。讲完每层补一句失败路径或取舍，例如中断怎么停、超限怎么判、压缩何时触发。边界是：30 秒只给定位与骨架，细节等追问再展开，不要开场就背字段清单。如果被直接追问字段，再按提交侧、广播侧、工具上下文、审批与结果五组报类型；产品经理岗位可以少讲实现细节，多讲安全边界、前端形态与可观测性，算法岗位则要能落到 loop 时序与失败路径。"],
+    ["Op 与 Event 为什么要分成两套消息，而不是一套双向消息？",
+     "核心是解耦方向与复用。Op 是外部世界请求内核做什么，走提交队列，保证同一线程按序处理；EventMsg 是内核向外广播的事件，只追加、带单增 seq，前端与回放侧按游标消费。分开之后，前端不需要反向写内核，同一事件日志可以同时投影给 TUI、无头出口和 SDK，断线后从指定 seq 重放即可；提交侧的排队、中断、审批回传也不污染事件流。代价是要维护两套类型契约和映射，教学版 Op 只保留主线六个变体，真实协议有几十个变体。如果合成一套双向消息，会出现前后端状态互相写入、事件难回放、多前端争用的问题。对照其他 Harness 也能看清这一点：OpenCode 用会话消息加流式 part，DeepAgents 用 LangGraph 状态流，DeerFlow 用 run 状态加 checkpoint；Codex 选择事件日志作为唯一契约，正是为了让投影、恢复与审计都建立在同一份只追加记录上。"],
+    ["工具失败或审批被拒绝后，这一轮模型和内核分别怎么走？",
+     "先看工具失败：处理器统一用 toolError 返回 ToolOutcome，不抛异常，success=false、output 是可理解的错误文本，这条结果回填成工具结果回到模型，模型看到失败后换一种做法，轮次继续。审批拒绝：命令 execpolicy 判 prompt（未命中规则兜底 prompt）时升级 requestApproval，ApprovalPrompt 带 kind/command/reason/source；返回 denied 或 abort 时工具回失败，模型同样换方案，approved_for_session 可在会话内复用同类批准。轮次级失败由 SubmitOutcome.status 体现：completed/aborted/failed，iterations 与 toolCalls 记录轨迹。中断走 aborted，超限走 failed，压缩不终止轮次而是替换历史。要讲清的边界是：拒绝只挡住本次动作，不会自动重试；是否重试、换什么路径由模型在下一轮决策，内核只保证失败被如实记录并广播，不把错误吞掉。面试时还可以主动补一句：审批拒绝的决定会落进 ApprovalService 记录，decidedBy 区分 policy、saved、user、responder，会话内复用与审计都能追溯。"]
+  ]
+}

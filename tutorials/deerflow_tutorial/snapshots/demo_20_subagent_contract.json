@@ -1,0 +1,155 @@
+{
+  "demo": "demo_20_subagent_contract",
+  "payload": {
+    "bad_contract": {
+      "ok": false,
+      "violations": [
+        "status=budget_exhausted，只有 completed 才能进入父上下文",
+        "output 为空",
+        "output 长度 0 < 10",
+        "缺少必需段落：结论",
+        "缺少必需段落：证据",
+        "缺少必需段落：待核验"
+      ]
+    },
+    "bad_result": {
+      "elapsed_s": 3.0,
+      "error": {
+        "code": "max_turns_exhausted",
+        "message": "达到 max_turns=3"
+      },
+      "events": [
+        {
+          "execution_id": "sa-0002",
+          "parent_run_id": "run-1",
+          "type": "subagent.created"
+        },
+        {
+          "spec": "brief-writer",
+          "type": "subagent.started"
+        },
+        {
+          "call_id": "bad-0",
+          "ok": true,
+          "tool": "echo",
+          "type": "subagent.tool_result"
+        },
+        {
+          "call_id": "bad-1",
+          "ok": true,
+          "tool": "echo",
+          "type": "subagent.tool_result"
+        },
+        {
+          "call_id": "bad-2",
+          "ok": true,
+          "tool": "echo",
+          "type": "subagent.tool_result"
+        },
+        {
+          "turns": 3,
+          "type": "subagent.budget_exhausted"
+        },
+        {
+          "status": "budget_exhausted",
+          "type": "subagent.finished"
+        }
+      ],
+      "execution_id": "sa-0002",
+      "output": "",
+      "spec_name": "brief-writer",
+      "status": "budget_exhausted",
+      "task": "循环输出",
+      "tool_call_id": null,
+      "tool_calls": [
+        {
+          "args": {
+            "text": "x"
+          },
+          "id": "bad-0",
+          "name": "echo"
+        },
+        {
+          "args": {
+            "text": "x"
+          },
+          "id": "bad-1",
+          "name": "echo"
+        },
+        {
+          "args": {
+            "text": "x"
+          },
+          "id": "bad-2",
+          "name": "echo"
+        }
+      ],
+      "turns": 3,
+      "usage": {
+        "input_tokens": 66,
+        "output_tokens": 0
+      }
+    },
+    "event_types": [
+      "subagent.created",
+      "subagent.started",
+      "subagent.completed",
+      "subagent.finished"
+    ],
+    "good_contract": {
+      "ok": true,
+      "violations": []
+    },
+    "good_result": {
+      "elapsed_s": 1.0,
+      "error": null,
+      "events": [
+        {
+          "execution_id": "sa-0001",
+          "parent_run_id": "run-1",
+          "type": "subagent.created"
+        },
+        {
+          "spec": "brief-writer",
+          "type": "subagent.started"
+        },
+        {
+          "turns": 1,
+          "type": "subagent.completed"
+        },
+        {
+          "status": "completed",
+          "type": "subagent.finished"
+        }
+      ],
+      "execution_id": "sa-0001",
+      "output": "结论：采用方案 A，成本最优。\n证据：来源 1 报价表、来源 2 历史 BOM。\n待核验：当前材料口径是否更新。",
+      "spec_name": "brief-writer",
+      "status": "completed",
+      "task": "整理简报",
+      "tool_call_id": null,
+      "tool_calls": [],
+      "turns": 1,
+      "usage": {
+        "input_tokens": 16,
+        "output_tokens": 24
+      }
+    },
+    "stats": {
+      "active": [],
+      "budget": {
+        "default_max_turns": 3,
+        "default_timeout_s": 10.0,
+        "max_concurrent": 1,
+        "max_total": 4
+      },
+      "correlations": {},
+      "counts": {
+        "budget_exhausted": 1,
+        "completed": 1
+      },
+      "total_started": 2
+    }
+  },
+  "schema": "deerflow-snapshot/v1"
+}

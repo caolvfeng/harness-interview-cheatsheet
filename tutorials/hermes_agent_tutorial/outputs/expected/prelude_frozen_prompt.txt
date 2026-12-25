@@ -1,0 +1,27 @@
+
+== 1. 会话 A 开始时冻结 prompt ==
+- tiers: {"context": [], "stable": ["You are Hermes.", "# Tool guidance", "# Skills index"], "volatile": ["# MEMORY.md", "# USER.md"]}
+- build_count: 1
+- prompt_chars: 153
+- stable 含记忆?: False
+- volatile 含记忆?: True
+
+== 2. 会话进行中改写 MEMORY.md（memory 工具写盘） ==
+- store.add: {"success": true, "usage": "30/2200"}
+- 磁盘文件已变: 用户偏好：回答先给结论
+§
+用户偏好：回答先给结论，再给依据
+- 本轮 frozen.text 仍是旧快照: True
+- build_count 未变: 1
+
+== 3. 下一会话（新建 FrozenPrompt）才看到新记忆 ==
+- 新会话 volatile 含新记忆: True
+- 旧会话文本与新会话文本是否相同: False
+
+== 4. 压缩后重建：stable 层必须逐字节不变（否则前缀缓存失效） ==
+- stable 字节一致: True
+- build_count: 2
+- volatile 已刷新（含新记忆）: True
+
+== 结论 ==
+- 一句话: 记忆是 volatile 层的会话快照：会话中写盘只影响下一会话或压缩边界后的重建；stable 层字节稳定以保住缓存前缀

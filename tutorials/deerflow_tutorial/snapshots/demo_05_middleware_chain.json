@@ -1,0 +1,24 @@
+{
+  "demo": "demo_05_middleware_chain",
+  "payload": {
+    "custom_middleware_seen": true,
+    "first_iteration_middlewares": [
+      "ThreadDataMiddleware",
+      "UploadsMiddleware",
+      "SandboxMiddleware",
+      "SummarizationMiddleware",
+      "TitleMiddleware",
+      "TodoListMiddleware",
+      "ViewImageMiddleware",
+      "ClarificationMiddleware",
+      "TokenUsageMiddleware",
+      "MemoryMiddleware",
+      "SkillActivationMiddleware",
+      "ToolOutputBudgetMiddleware"
+    ],
+    "memory_hits": 1,
+    "second_iteration_count": 12,
+    "uploads_count": 1
+  },
+  "schema": "deerflow-snapshot/v1"
+}

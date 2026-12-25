@@ -1,0 +1,29 @@
+{
+  "schema": {
+    "name": "add",
+    "description": "两个整数相加",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "number"
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ]
+    }
+  },
+  "ok": {
+    "content": "3"
+  },
+  "bad": {
+    "content": "参数必须是数字",
+    "isError": true
+  },
+  "stillRegistered": false
+}

@@ -1,0 +1,6 @@
+模型调用次数： 2
+历史文件： ['/conversation_history/session_<ID>.md']
+历史长度： 325 包含原文： True
+原始消息角色保持不变（非破坏式压缩）： ['human', 'ai', 'human', 'ai', 'human', 'ai']
+摘要进入下一次模型请求： True
+最终回复： 摘要压缩完成，任务已收尾。

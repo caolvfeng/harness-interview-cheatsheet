@@ -1,0 +1,30 @@
+
+== 1. 任务定义是声明式 JSON：调度、prompt、技能、投递目标都落盘 ==
+- 任务字段: {"deliver": "platform:chat_100", "enabled": true, "id": "job_<ID>", "last_run": null, "last_status": "", "name": "weekly-report", "next_run": 1700001800.0, "prompt": "生成本周成本周报", "run_count": 0, "schedule": "every:30m", "skills": ["weekly-report"]}
+- jobs.json 已落盘: True
+- 重载后任务数: 1
+
+== 2. 假时钟驱动：未到点不触发，到点触发一次，next_run 顺延 ==
+- 初始 next_run: 1700001800.0
+- 未到点 tick 触发数: 0
+- 首次触发数: 1
+- 首次触发: {"delivered_to": "platform:chat_100", "history_len": 2, "iterations": 1, "name": "weekly-report", "next_run": 1700003600.0, "status": "ok"}
+- 本轮投递记录: [["platform:chat_100", "周报已生成：三区成本已汇总。"]]
+- 仍未到点，第二次 tick 触发数: 0
+- 第二次到点触发数: 1
+- 第二次触发 next_run: 1700005400.0
+
+== 3. 技能注入：技能正文包成只读参考块塞在任务 prompt 前 ==
+- 注入后 prompt 含技能块: True
+- 注入后 prompt 尾行: 生成本周成本周报
+
+== 4. 每次触发都是全新无历史 agent：不沿用上一轮对话 ==
+- 两次触发会话不同: True
+- 各轮历史条数（1 user + 1 assistant）: [2, 2]
+
+== 5. 失败边界：模型异常时状态记 error，不抛出调度循环 ==
+- 失败触发状态: error
+- 失败输出前缀: RuntimeError: cron 后端崩溃
+
+== 结论 ==
+- 一句话: Cron 任务以 JSON 声明式落盘；每次触发新建无历史 AIAgent、按名注入技能、结果投递到任意目标，失败记 error 而不拖垮调度器；它定时跑的是完整 agent 回合，不是 shell 命令

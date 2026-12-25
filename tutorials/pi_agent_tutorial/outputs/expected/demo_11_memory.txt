@@ -1,0 +1,7 @@
+从 examples/memory-workspace/apps/service 向上发现 2 个约定文件（根目录在前）:
+  - ../../AGENTS.md: # 记忆工作区约定
+  - AGENTS.override.md: # service 子项目覆盖约定
+系统提示包含 service 覆盖约定: true
+系统提示未加载被覆盖的 AGENTS.md: true
+模型请求的 system 消息包含根目录约定（人民币元）: true
+最终回答: 已按项目约定输出 Markdown 表格。

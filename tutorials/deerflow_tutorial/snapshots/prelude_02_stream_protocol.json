@@ -1,0 +1,35 @@
+{
+  "demo": "prelude_02_stream_protocol",
+  "payload": {
+    "event_types": [
+      "run.created",
+      "run.started",
+      "message.delta",
+      "message.delta",
+      "tool.started",
+      "tool.finished",
+      "run.finished"
+    ],
+    "frame_count": 7,
+    "parsed_seqs": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "resumed_frame_count": 5,
+    "resumed_types": [
+      "message.delta",
+      "message.delta",
+      "tool.started",
+      "tool.finished",
+      "run.finished"
+    ],
+    "run_id": "run-0001",
+    "status": "completed"
+  },
+  "schema": "deerflow-snapshot/v1"
+}

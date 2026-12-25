@@ -1,0 +1,128 @@
+{
+  "demo": "demo_01_architecture_boundary",
+  "payload": {
+    "boundary_ok": true,
+    "config_errors": [
+      "gateway.host 默认必须是回环地址；对外暴露需显式配置 ingress"
+    ],
+    "default_config": {
+      "approvals": {
+        "always_require": [],
+        "max_pending": 8,
+        "require_shell_rm": true
+      },
+      "context": {
+        "keep_last": 4,
+        "max_tokens": 900,
+        "summary_max_chars": 220,
+        "tool_output_max_chars": 600
+      },
+      "default_model": "local-scripted",
+      "features": {
+        "mcp": true,
+        "memory": true,
+        "plan_mode": true
+      },
+      "gateway": {
+        "auth_required": true,
+        "host": "127.0.0.1",
+        "port": 8001,
+        "public_port": 2026
+      },
+      "models": [
+        {
+          "fallbacks": [],
+          "max_tokens": 4096,
+          "model": "scripted-mini",
+          "name": "local-scripted",
+          "provider": "scripted",
+          "supports_thinking": false,
+          "supports_vision": false
+        },
+        {
+          "fallbacks": [
+            "local-scripted"
+          ],
+          "max_tokens": 2048,
+          "model": "scripted-mini",
+          "name": "local-fallback",
+          "provider": "scripted",
+          "supports_thinking": false,
+          "supports_vision": false
+        }
+      ],
+      "recursion_limit": 12,
+      "sandbox": {
+        "max_active": 4,
+        "provider": "local-virtual",
+        "read_only_skills": true,
+        "workspace_path": "/mnt/user-data/workspace"
+      },
+      "subagents": {
+        "default_max_turns": 4,
+        "default_timeout_s": 10.0,
+        "max_concurrent": 2,
+        "max_total": 4
+      }
+    },
+    "default_errors": [],
+    "dependency_edges": [
+      {
+        "dst": "gateway",
+        "src": "app"
+      },
+      {
+        "dst": "runtime",
+        "src": "gateway"
+      },
+      {
+        "dst": "tools",
+        "src": "runtime"
+      },
+      {
+        "dst": "memory",
+        "src": "gateway"
+      },
+      {
+        "dst": "sandbox",
+        "src": "runtime"
+      }
+    ],
+    "routes": [
+      {
+        "note": "状态图与流式端点",
+        "prefix": "/api/langgraph/*",
+        "target": "gateway:8001"
+      },
+      {
+        "note": "线程、run、记忆等业务 API",
+        "prefix": "/api/*",
+        "target": "gateway:8001"
+      },
+      {
+        "note": "前端静态资源兜底",
+        "prefix": "/*",
+        "target": "frontend:3000"
+      }
+    ],
+    "topology": {
+      "frontend": {
+        "port": 3000,
+        "role": "Web 前端 SPA"
+      },
+      "gateway": {
+        "port": 8001,
+        "role": "后端 API 网关，Harness 统一入口"
+      },
+      "nginx": {
+        "port": 2026,
+        "role": "静态前端与 TLS 终止，对外入口"
+      },
+      "provisioner": {
+        "port": 8002,
+        "role": "沙箱与技能供给服务"
+      }
+    }
+  },
+  "schema": "deerflow-snapshot/v1"
+}

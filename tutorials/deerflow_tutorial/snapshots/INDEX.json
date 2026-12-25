@@ -1,0 +1,198 @@
+{
+  "count": 32,
+  "entries": [
+    {
+      "bytes": 478,
+      "demo": "prelude_01_state_graph",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "prelude_01_state_graph.json"
+    },
+    {
+      "bytes": 652,
+      "demo": "prelude_02_stream_protocol",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "prelude_02_stream_protocol.json"
+    },
+    {
+      "bytes": 3105,
+      "demo": "demo_01_architecture_boundary",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_01_architecture_boundary.json"
+    },
+    {
+      "bytes": 981,
+      "demo": "demo_02_thread_state",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_02_thread_state.json"
+    },
+    {
+      "bytes": 1013,
+      "demo": "demo_03_run_lifecycle",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_03_run_lifecycle.json"
+    },
+    {
+      "bytes": 1128,
+      "demo": "demo_04_checkpoint_resume",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_04_checkpoint_resume.json"
+    },
+    {
+      "bytes": 638,
+      "demo": "demo_05_middleware_chain",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_05_middleware_chain.json"
+    },
+    {
+      "bytes": 2235,
+      "demo": "demo_06_lead_assembly",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_06_lead_assembly.json"
+    },
+    {
+      "bytes": 710,
+      "demo": "demo_07_model_factory",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_07_model_factory.json"
+    },
+    {
+      "bytes": 1175,
+      "demo": "demo_08_context_compaction",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_08_context_compaction.json"
+    },
+    {
+      "bytes": 687,
+      "demo": "demo_09_uploads_artifacts",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_09_uploads_artifacts.json"
+    },
+    {
+      "bytes": 440,
+      "demo": "demo_10_goal_todos",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_10_goal_todos.json"
+    },
+    {
+      "bytes": 771,
+      "demo": "demo_11_tool_registry",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_11_tool_registry.json"
+    },
+    {
+      "bytes": 2575,
+      "demo": "demo_12_tool_semantics",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_12_tool_semantics.json"
+    },
+    {
+      "bytes": 1782,
+      "demo": "demo_13_sandbox_lease",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_13_sandbox_lease.json"
+    },
+    {
+      "bytes": 1935,
+      "demo": "demo_14_virtual_shell",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_14_virtual_shell.json"
+    },
+    {
+      "bytes": 1418,
+      "demo": "demo_15_skills_progressive",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_15_skills_progressive.json"
+    },
+    {
+      "bytes": 1910,
+      "demo": "demo_16_mcp_stdio",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_16_mcp_stdio.json"
+    },
+    {
+      "bytes": 1458,
+      "demo": "demo_17_mcp_session_pool",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_17_mcp_session_pool.json"
+    },
+    {
+      "bytes": 3421,
+      "demo": "demo_18_subagent_delegate",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_18_subagent_delegate.json"
+    },
+    {
+      "bytes": 1467,
+      "demo": "demo_19_subagent_budget",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_19_subagent_budget.json"
+    },
+    {
+      "bytes": 3753,
+      "demo": "demo_20_subagent_contract",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_20_subagent_contract.json"
+    },
+    {
+      "bytes": 1605,
+      "demo": "demo_21_scheduler_noninteractive",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_21_scheduler_noninteractive.json"
+    },
+    {
+      "bytes": 1957,
+      "demo": "demo_22_run_event_store",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_22_run_event_store.json"
+    },
+    {
+      "bytes": 1442,
+      "demo": "demo_23_stream_bridge",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_23_stream_bridge.json"
+    },
+    {
+      "bytes": 2163,
+      "demo": "demo_24_http_gateway",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_24_http_gateway.json"
+    },
+    {
+      "bytes": 1666,
+      "demo": "demo_25_approval_hitl",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_25_approval_hitl.json"
+    },
+    {
+      "bytes": 4050,
+      "demo": "demo_26_security_boundary",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_26_security_boundary.json"
+    },
+    {
+      "bytes": 4035,
+      "demo": "demo_27_memory",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_27_memory.json"
+    },
+    {
+      "bytes": 1358,
+      "demo": "demo_28_workspace_changes",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_28_workspace_changes.json"
+    },
+    {
+      "bytes": 1885,
+      "demo": "demo_29_capstone_research",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_29_capstone_research.json"
+    },
+    {
+      "bytes": 5976,
+      "demo": "demo_30_compare_deepagents",
+      "schema": "deerflow-snapshot/v1",
+      "snapshot": "demo_30_compare_deepagents.json"
+    }
+  ],
+  "schema": "deerflow-snapshot-index/v1"
+}

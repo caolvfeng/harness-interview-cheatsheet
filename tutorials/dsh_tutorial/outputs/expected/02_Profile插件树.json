@@ -1,0 +1,30 @@
+{
+  "profile": {
+    "id": "demo-profile",
+    "entries": [
+      {
+        "id": "row-alpha",
+        "plugin": "alpha"
+      },
+      {
+        "id": "row-beta",
+        "plugin": "beta"
+      },
+      {
+        "id": "row-disabled",
+        "plugin": "alpha",
+        "disabled": true
+      }
+    ]
+  },
+  "mounted": {
+    "alpha": {
+      "value": "A"
+    },
+    "beta": {
+      "inherited": "A"
+    },
+    "serviceCount": 2
+  },
+  "afterUnmount": []
+}

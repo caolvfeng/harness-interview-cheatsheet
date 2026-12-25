@@ -1,0 +1,84 @@
+{
+  "lesson": "MCP 客户端经 stdio 完成 initialize 握手后发现工具并注册进内核工具表；Loop 调用时广播 begin/end 事件，结果回填成 mcp_tool_call item；资源经 resources/read 读取，结束后 close 释放子进程。",
+  "serverInfo": {
+    "name": "fake-docs",
+    "version": "0.1.0"
+  },
+  "instructions": "假文档服务器：提供文档检索、整数求和与备忘追加，结果均为确定性文本。",
+  "tools": [
+    {
+      "name": "docs_search",
+      "description": "在本地文档库中按关键词检索，返回命中文本。"
+    },
+    {
+      "name": "calc_add",
+      "description": "返回两个整数之和。"
+    },
+    {
+      "name": "note_append",
+      "description": "把一条笔记追加到本地备忘（教学版只回显）。"
+    }
+  ],
+  "resources": [
+    {
+      "uri": "notes://guide",
+      "name": "使用指南"
+    }
+  ],
+  "run": {
+    "toolNames": [
+      "mcp__docs__docs_search",
+      "mcp__docs__calc_add",
+      "mcp__docs__note_append"
+    ],
+    "mcpEvents": [
+      {
+        "callId": "call_001_1",
+        "server": "docs",
+        "tool": "docs_search",
+        "arguments": {
+          "query": "codex config layers"
+        }
+      }
+    ],
+    "endEvents": [
+      {
+        "callId": "call_001_1",
+        "ok": true
+      }
+    ],
+    "mcpItems": [
+      {
+        "toolName": "mcp__docs__docs_search",
+        "output": "命中文档（query=codex config layers）：\n1. Codex 配置分层：defaults → user → project → managed\n2. MCP stdio 握手：initialize 后发送 initialized 通知",
+        "success": true
+      }
+    ]
+  },
+  "guidePreview": "指南：先完成 initialize 握手，再用 tools/list 发现工具；资源经 resources/read 读",
+  "requests": [
+    {
+      "method": "initialize",
+      "id": 1
+    },
+    {
+      "method": "notifications/initialized"
+    },
+    {
+      "method": "tools/list",
+      "id": 2
+    },
+    {
+      "method": "resources/list",
+      "id": 3
+    },
+    {
+      "method": "tools/call",
+      "id": 4
+    },
+    {
+      "method": "resources/read",
+      "id": 5
+    }
+  ]
+}

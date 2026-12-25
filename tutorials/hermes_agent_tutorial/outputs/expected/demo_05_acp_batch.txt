@@ -1,0 +1,29 @@
+
+== 1. ACP：initialize → session/new → session/prompt 三段 JSON-RPC 调用 ==
+- initialize agentInfo: {"name": "mini_hermes", "version": "0.1"}
+- session/new 返回 sessionId: acp_<ID>
+- session/prompt 答复: 已记录：任务完成。
+- usage: {"iterations": 1, "messages": 2}
+- 调用过的 methods: ["initialize", "session/new", "session/prompt"]
+- agent 历史条数: 2
+
+== 2. serve() 线路层：按行读 JSON-RPC、按行回写，三请求对应三响应 ==
+- 处理请求条数: 3
+- 响应条数: 3
+- 响应 id 序列: [1, 2, 3]
+
+== 3. 未知 method：返回 -32601 错误响应，携带原请求 id ==
+- 错误 code: -32601
+- 错误 id 保留: True
+- 错误消息: method not found: frobnicate
+
+== 4. Batch Runner：同一工厂批量跑 3 条任务，每条一个全新 session ==
+- 任务数: 3
+- 0: batch: session=s_<ID> msgs=2 iters=1 out='已记录：任务完成。'
+- 1: batch: session=s_<ID> msgs=2 iters=1 out='已记录：任务完成。'
+- 2: batch: session=s_<ID> msgs=2 iters=1 out='已记录：任务完成。'
+- 三条任务 session 互不相同: True
+- 三条答复一致: True
+
+== 结论 ==
+- 一句话: ACP 把同一内核包成 JSON-RPC 2.0 服务：initialize 协商能力、session/new 开独立会话、session/prompt 跑一轮，未知方法回标准错误码；Batch Runner 用同一工厂逐条起全新会话，互不共享历史

@@ -1,0 +1,72 @@
+{
+  "discover": {
+    "skills": [
+      {
+        "name": "convert-doc",
+        "description": "在 Markdown、Word 与纯文本之间转换文档",
+        "path": "/workspace/.codex/skills/convert-doc/SKILL.md"
+      },
+      {
+        "name": "pdf-tools",
+        "description": "抽取、合并与拆分 PDF，处理文本层与页面范围",
+        "path": "/workspace/.codex/skills/pdf-tools/SKILL.md"
+      },
+      {
+        "name": "web-search",
+        "description": "检索公开网页并汇总来源（frontmatter 故意不写 name，用目录名兜底）",
+        "path": "/home/user/.codex/skills/web-search/SKILL.md"
+      }
+    ],
+    "skipped": [
+      {
+        "path": "/workspace/.codex/skills/broken/SKILL.md",
+        "error": "missing YAML frontmatter delimited by ---"
+      }
+    ]
+  },
+  "parse": {
+    "named": {
+      "name": "pdf-tools",
+      "description": "抽取、合并与拆分 PDF，处理文本层与页面范围"
+    },
+    "fallback": {
+      "name": "web-search",
+      "description": "检索公开网页并汇总来源（frontmatter 故意不写 name，用目录名兜底）"
+    },
+    "bad": {
+      "error": "missing YAML frontmatter delimited by ---"
+    }
+  },
+  "catalog": {
+    "listed": [
+      "convert-doc",
+      "pdf-tools",
+      "web-search"
+    ],
+    "omitted": [],
+    "truncated": false,
+    "tight": {
+      "listed": [
+        "convert-doc"
+      ],
+      "omitted": [
+        "pdf-tools",
+        "web-search"
+      ],
+      "truncated": true
+    }
+  },
+  "mentioned": [
+    "convert-doc",
+    "pdf-tools"
+  ],
+  "projectedSnippet": "<skill name=\"pdf-tools\">\n# PDF Tools\n按页面范围抽取文本，合并多份 PDF，拆分单页。\n</skill>",
+  "endToEnd": {
+    "status": "completed",
+    "finalText": "catalog noted",
+    "instructionsContainCatalog": true,
+    "instructionsContainPdf": true,
+    "instructionsLength": 173
+  },
+  "lesson": "Skills 是「按需挂载的能力包」：多 root 发现、坏文件跳过、目录按预算取舍，$ 提及或显式名称触发命中；命中后才把 SKILL.md 正文包成 <skill> 片段注入指令，避免把全部技能塞进上下文"
+}

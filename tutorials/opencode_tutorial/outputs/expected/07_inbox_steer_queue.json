@@ -1,0 +1,63 @@
+{
+  "queuedWhileRunning": {
+    "steer": true,
+    "queue": true
+  },
+  "drainResult": {
+    "finish": "stop",
+    "steps": 1,
+    "assistantText": "answered after steer and queue",
+    "toolCalls": 0
+  },
+  "userEvents": [
+    {
+      "text": "initial task",
+      "delivery": "steer",
+      "phase": "idle",
+      "atStep": 0
+    },
+    {
+      "text": "steer: change direction now",
+      "delivery": "steer",
+      "phase": "boundary",
+      "atStep": 2
+    },
+    {
+      "text": "queue: do this when idle",
+      "delivery": "queue",
+      "phase": "idle",
+      "atStep": 2
+    }
+  ],
+  "messages": [
+    {
+      "role": "user",
+      "text": "initial task"
+    },
+    {
+      "role": "assistant",
+      "text": ""
+    },
+    {
+      "role": "tool",
+      "text": ""
+    },
+    {
+      "role": "user",
+      "text": "steer: change direction now"
+    },
+    {
+      "role": "assistant",
+      "text": "first drain body"
+    },
+    {
+      "role": "user",
+      "text": "queue: do this when idle"
+    },
+    {
+      "role": "assistant",
+      "text": "answered after steer and queue"
+    }
+  ],
+  "lesson": "steer 在下一个 step 开始前变成用户消息；queue 只有在 drain 即将结束时才被投递并开启新一轮"
+}

@@ -1,0 +1,63 @@
+{
+  "lesson": "Hook 按事件顺序执行：PreToolUse 可拦截危险命令，PostToolUse 可改写输出（如打码密钥），UserPromptSubmit 可拦截输入；托管约束下非托管 hook 在注册阶段即被跳过。",
+  "scenario1": {
+    "calls": [
+      {
+        "hookId": "h1",
+        "event": "post_tool_use",
+        "blocked": false
+      },
+      {
+        "hookId": "h2",
+        "event": "post_tool_use",
+        "blocked": false
+      }
+    ],
+    "toolOutputs": [
+      "token=[REDACTED] and plain"
+    ]
+  },
+  "scenario2": {
+    "calls": [
+      {
+        "hookId": "h3",
+        "event": "pre_tool_use",
+        "blocked": true,
+        "reason": "rm -rf is blocked by hook"
+      }
+    ],
+    "toolOutputs": [
+      "blocked by PreToolUse hook: rm -rf is blocked by hook"
+    ]
+  },
+  "scenario3": {
+    "status": "aborted",
+    "error": "blocked by UserPromptSubmit hook: prompt contains forbidden keyword",
+    "calls": [
+      {
+        "hookId": "h4",
+        "event": "user_prompt_submit",
+        "blocked": true,
+        "reason": "prompt contains forbidden keyword"
+      }
+    ]
+  },
+  "scenario4": {
+    "registered": 1,
+    "skipped": 1,
+    "skippedDetail": [
+      {
+        "id": "hook_2_project",
+        "event": "user_prompt_submit",
+        "reason": "managed-hooks-only: non-managed hook skipped"
+      }
+    ],
+    "hookEvents": [
+      {
+        "id": "hook_1_managed",
+        "event": "pre_tool_use",
+        "managed": true
+      }
+    ]
+  }
+}

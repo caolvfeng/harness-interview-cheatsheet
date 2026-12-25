@@ -1,0 +1,42 @@
+{
+  "always": {
+    "requested": [
+      {
+        "action": "shell",
+        "resource": "npm test",
+        "status": "allow_always"
+      }
+    ],
+    "savedPatterns": [
+      {
+        "action": "shell",
+        "pattern": "npm *"
+      }
+    ],
+    "toolResults": [
+      {
+        "name": "shell",
+        "isError": false,
+        "output": "ok 12 tests"
+      },
+      {
+        "name": "shell",
+        "isError": false,
+        "output": "built"
+      }
+    ],
+    "secondCallAutoAllowed": true
+  },
+  "reject": {
+    "result": {
+      "isError": true,
+      "output": "用户拒绝：不要删除 build 目录"
+    },
+    "event": {
+      "type": "permission.rejected",
+      "message": "不要删除 build 目录"
+    },
+    "requestStatus": "reject"
+  },
+  "lesson": "ask 会发 permission.asked 给客户端；always 存成规则（shell 存命令前缀 + *）；reject 让该会话挂起请求一起失败并回传用户反馈"
+}

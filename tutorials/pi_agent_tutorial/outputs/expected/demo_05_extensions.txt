@@ -1,0 +1,21 @@
+加载扩展 permission-gate.ts: 成功
+扩展注册的命令: /gate（查看权限闸门状态）；/audit（查看本次会话的工具调用审计记录）
+扩展注册的工具: gate_rules
+Agent 可用工具: read, write, edit, bash, gate_rules
+
+prompt 结果: status=completed；模型调用次数: 3
+工具结果:
+  - bash: isError=true "权限闸门拦截：禁止递归删除（rm -r / rm -rf）"
+  - bash: isError=false "gate-ok"
+  - gate_rules: isError=false "禁止递归删除（rm -r / rm -rf）；禁止格式化文件系统（mkfs）；禁止关机 / 重启命令；禁止格式化磁盘（format X:）"
+最终回答: 清理命令被权限闸门拦截；已确认环境可用，规则清单也已获取。
+
+== 斜杠命令（不经过模型） ==
+/audit → status=command
+  工具调用记录：
+  bash → 失败或被拦截
+  bash → 成功
+  gate_rules → 成功
+/gate → 权限闸门：已启用；生效规则 4 条：禁止递归删除（rm -r / rm -rf）；禁止格式化文件系统（mkfs）；禁止关机 / 重启命令；禁止格式化磁盘（format X:）
+prompt 之后模型调用次数仍为: 3
+appendEntry 写入的自定义条目: 3 条，类型=[tool_audit, tool_audit, tool_audit]

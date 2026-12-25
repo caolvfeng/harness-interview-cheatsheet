@@ -1,0 +1,12 @@
+== ① 截断保护：stopReason=length 的工具调用一律不执行 ==
+prompt 结果: status=completed；模型调用次数: 2；工具真正执行次数: 0
+回灌给模型的 toolResult(isError=true):
+  Tool call "add" was not executed: the response hit the output token limit, so its arguments may be truncated. Re-issue the tool call with complete arguments.
+
+== ② maxTurns：模型陷入“不停调工具”的循环 ==
+剧本准备了 10 轮，maxTurns=3 → status=max_turns；模型调用次数: 3
+
+== ③ abort：流式输出进行到一半被中断 ==
+prompt 结果: status=aborted；isStreaming=false
+最后一条 assistant 的 stopReason=aborted
+事件序列: agent_start → turn_start → message_start → message_end → message_start → message_end → turn_end → agent_end → agent_settled

@@ -1,0 +1,33 @@
+
+== 1. 上周会话埋事实：新会话不靠记忆，靠 session_search 找回出处 ==
+- 召回条数: 1
+- 出处片段: [线束] [单价] 方案 A 方案 B 对比
+
+== 2. 本轮把稳定偏好写进有界记忆（MEMORY.md） ==
+- 记忆写入: {"message": "已添加条目（28/2200）", "success": true, "target": "memory", "usage": "28/2200"}
+
+== 3. 从成功对话起草 SKILL.md，linter 通过后落盘 ==
+- 技能落盘: written
+- 技能索引: <available_skills>
+- weekly-report: 周五汇总三区成本周报
+</available_skills>
+
+== 4. Curator 先备份再巡检：旧版技能进 tar.gz 快照，本次无归档 ==
+- 备份快照: .curator_backups/2026-01-01T00-00-01Z/skills.tar.gz
+- 巡检结论: backup=.curator_backups/2026-01-01T00-00-01Z/skills.tar.gz stale=[] archived=[] merged=[] pinned_skip=[] locked_skip=[] deleted=[]
+
+== 5. 下周 Cron 无历史触发：新 agent 索引命中技能，结果投递到平台 ==
+- 触发状态: ok
+- 全新会话历史条数: 2
+- 投递目标: platform:chat_100
+- 投递正文: 本周周报已生成：三区成本已汇总。
+
+== 6. 跨会话回放链：两次会话 + 一次 cron 的可回放事件序 ==
+- step 1: session_search 召回上周成本对比
+- step 2: memory 工具写入 MEMORY.md
+- step 3: skill_manage 起草并落盘 weekly-report
+- step 4: Curator 备份并巡检技能
+- step 5: Cron 无历史触发，索引命中 weekly-report 并投递
+
+== 结论 ==
+- 一句话: 学习闭环：检索补记忆 → 记忆写偏好 → 对话起草技能 → Curator 备份修剪 → Cron 无历史复用技能；每一环都落盘可追溯，会话库与轨迹是事后证据

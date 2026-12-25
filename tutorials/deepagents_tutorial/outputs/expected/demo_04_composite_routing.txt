@@ -1,0 +1,4 @@
+workspace 实际文件： ['work.txt']
+memories 实际文件： ['pref.md']
+读取 /work.txt: '工作区文件\n'
+读取 /memories/pref.md: '偏好：使用中文回答\n'

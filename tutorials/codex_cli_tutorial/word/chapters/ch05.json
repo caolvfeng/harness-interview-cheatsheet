@@ -1,0 +1,39 @@
+{
+  "part": "第一篇 架构底座与运行脊柱",
+  "title": "5 Rollout：JSONL 会话记录、恢复与 fork",
+  "demo": "demo_05_rollout_resume.mjs",
+  "refs": [
+    ["rollout.ts", ["RolloutRecorder", "threadFromRollout", "replayRollout", "forkFromRollout", "createRolloutCallbacks"]]
+  ],
+  "points": [
+    "本章承接第 4 章 ThreadManager 的生命周期回调，讲 Rollout：会话轨迹如何写成只追加的 JSONL、如何容错读取、从记录重建 Thread 与事件流，以及从历史记录 fork 一条副本线程。",
+    "记录结构：RolloutLine.type ∈ session_meta / turn / item / event / compaction；session_meta 复原身份与环境配置，turn 的 start/end 复原轮次状态与 tokenUsage，item 复原历史消息与工具调用，event 复原事件流，compaction 记录压缩摘要。",
+    "写入与挂钩：createRolloutCallbacks 按线程挂一个 <threadId>.jsonl 记录器，onThreadStart 写元数据，onTurnFinish 去重写 item 与 turn 收尾；事件由外部 events.subscribe 路由到对应记录器，保证回放时能还原完整事件序列。",
+    "容错读取：read 逐行 JSON.parse，坏行跳过并累加 badLines；threadFromRollout 缺少 session_meta 时抛错；replayRollout 额外把 event 记录还原成事件数组；forkFromRollout 复制历史、换线程 id、parentThreadId 指回父线程。",
+    "对照真实 codex：RolloutRecorderParams::Create/Resume 携带会话与分叉身份，真实记录器是后台 writer task，带 writer lock、ordinal 序号信封、图片信封与压缩落盘；lib.rs 的 decode_rollout_line 剥离 timestamp/ordinal/images 后解码 tagged enum；教学版省略后台任务与信封，只保留追加写、容错读、可重建、可分叉这条主线。"
+  ],
+  "terms": [
+    ["JSONL", "一行一条 JSON 的只追加日志格式，rollout 用它持久化会话轨迹；记录类型见 rollout.ts 的 RolloutLine。"],
+    ["session_meta", "每条 rollout 的首行，记录 threadId/cwd/model/approvalPolicy/sandbox/parentThreadId/label，是恢复线程身份与环境配置的唯一来源。"],
+    ["容错解码（lenient parse）", "读取时单行 JSON 解析失败只跳过该行并累加 badLines，不让整份轨迹文件因一处截断或手写坏行而整体失败。"],
+    ["rollout fork", "从历史记录复制一条新线程：新线程 id、parentThreadId 指回原线程、turn id 重排，item 内容保持不变；对应 forkFromRollout。"]
+  ],
+  "real": "真实源码对应：codex-rs/rollout/src/recorder.rs:117（RolloutRecorderParams::Create 携带 session_id/conversation_id/forked_from_id 等身份字段）、codex-rs/rollout/src/recorder.rs:234（RolloutRecorderParams::new 构造入口）、codex-rs/rollout/src/recorder.rs:2275（append_rollout_item_to_path 对未加载线程做元数据补写）、codex-rs/rollout/src/lib.rs:63（decode_rollout_line 剥离信封后解码 tagged enum）、codex-rs/rollout/src/lib.rs:90（parse_rollout_line 逐行容错入口）。",
+  "realRefs": [
+    ["codex-rs/rollout/src/recorder.rs", 1, 11, "模块说明：.jsonl 持久化用于回放与事后排查，后续引入集合类型"],
+    ["codex-rs/rollout/src/recorder.rs", 117, 130, "RolloutRecorderParams::Create：会话 id、会话线程 id 与分叉身份字段"],
+    ["codex-rs/rollout/src/lib.rs", 63, 87, "decode_rollout_line：剥离 timestamp/ordinal/images 后解码 tagged enum"]
+  ],
+  "explain": [
+    "结合 demo_05 快照 outputs/expected/05_rollout_resume.json 看 mini 实现怎么跑。文件段 totalLines=30，typeCounts 为 session_meta 1、event 19、turn 4、item 6，badLinesGood=0：两条 turn 各有一条 start 与一条 end，所以 turn 记录共 4 条；6 条 item 对应用户消息、助手消息、工具调用与工具结果。resumed 段 turnCount=2、itemCount=6、lastAssistantText=second-answer，turnStatuses=[completed, completed]，说明 threadFromRollout 把轮次状态、历史条目与最后一条助手文本全部复原。replay 段 eventCount=19，eventTypes 覆盖 turn_started、item_started、item_completed、token_count、agent_message_delta、turn_completed、thread_idle 七类，证明事件流不只是 item 历史，展示层需要的中间事件也被保留。fork 段 newThreadId=thr_0010、parentThreadId=thr_0001、label=branch-05、copiedTurns=2、copiedItems=6。最后容错段：手写一行坏 JSON 追加后 badLinesAfterAppend=1，stillParsedLines=30，坏行被跳过而好行照常解析。outcomes 段 turn1=first-answer、toolCalls=1，turn2=second-answer，与两轮脚本一致。注意快照里 event 记录数（19）远多于 item 记录数（6），因为每轮 turn 生命周期、item 启停、token 记账与助手文本增量都会产生独立事件；这也是为什么回放不能只依赖 item 历史，必须保留 event 序列才能在界面上复现 delta 流动与计时节奏。",
+    "mini 写入链路与重建逻辑拆开看。demo 里先 createRolloutCallbacks(tempDir)，再把 events.subscribe 接到 recorderFor(event.threadId).recordEvent；构造 ThreadManager 时传入 onThreadStart/onTurnFinish 两个钩子。onThreadStart 为新线程建记录器并 recordSessionMeta；onTurnFinish 调 recordTurnStart/end，并通过 recordedItems 这个 Set 对 item 去重，避免同一条 item 被重复落盘。读取侧 read 把文件按 \\n 切开，空行跳过，JSON.parse 失败就 badLines 加一；threadFromRollout 先找 session_meta，找不到直接抛 Error，再用 turnById 映射把 start 建为 in_progress 的 Turn，end 回填 status/completedAt/error/tokenUsage，item 回填到对应 turn，找不到归属时落到最后一个 turn。replayRollout 在同一批记录上另收集 event 类型的行；forkFromRollout 先 threadFromRollout 复原源线程，再 clone 整条对象，替换线程 id、parentThreadId 与 label，turn id 重新生成。",
+    "对照真实 codex 与教学取舍。真实 recorder.rs 里记录器是后台 writer task：新条目先入 pending_items 队列，persist/flush 成功后才弹出，带 writer lock、ordinal 序号与图片信封，落盘文件还可能压缩归档；lib.rs 的 decode_rollout_line 在持久化边界剥离 timestamp、ordinal、images 信封，再把剩余字段解码成 RolloutItem tagged enum，读取、导入、导出共用同一解码器。core/src/rollout.rs 只是把 codex_rollout 的记录器与元数据类型再导出。教学版把后台任务、锁、序号、信封、压缩全部省略，改用 appendFileSync 逐条同步追加，因此 demo 可以在临时目录跑完即删、测试可以逐行断言。容错思路与真实一致：单行坏数据不拖垮整份文件；真实实现另有反向扫描器从文件尾部定位断点。恢复维度上，真实 codex 还会重建 ResponseItem 历史与模型序号（InitialHistory/ResumedHistory），教学版只恢复 Thread/Turn/Item 结构。失败路径也要记清：文件不存在时 read 返回空 lines 与 badLines=0；缺 session_meta 时 threadFromRollout 抛错；fork 在教学版不另写一条分叉记录文件，真实实现会带 forked_from_id 落盘分叉元数据。",
+    "从工程角度看，这套持久化结构回答了 Harness 的三个运维问题：会话能不能关掉再开、历史能不能审计回放、分支能不能从旧轨迹切出。只追加写保证进程异常退出时已 flush 的行不丢；容错读取保证轨迹被人工改过或传输截断后仍能尽量恢复；事件与 item 分开记录，让纯历史重建（喂给模型）和展示层回放（给用户看过程）各取所需。教学版的局限也要在面试时主动交代：没有 writer 缓冲意味着每条记录都直接进内核，高频事件下吞吐低于真实批量落盘；没有 ordinal 去重意味着重放时同一条 item 的顺序完全依赖文件行序；没有图片与状态库信封，恢复出的消息不含原始附件。测试侧 tests/rollout-extension.test.mjs 覆盖了写读往返、坏行跳过计数、turn/item 数与最后助手文本复原、fork 的血缘与 label、回调挂钩五类断言，可作为本节机制的最小回归集。"
+  ],
+  "verify": "在仓库根目录执行 `node scripts/snapshot_one.mjs demos/demo_05_rollout_resume.mjs`，快照输出里应看到 file.totalLines=30、typeCounts.event=19、resumed.itemCount=6、brokenFile.badLinesAfterAppend=1、stillParsedLines=30；再执行 `node demos/run_all.mjs --check`，应看到 `[match] 05_rollout_resume`。改参数观察：在 demo_05 的模型脚本里再增加一条文本步骤后重跑 snapshot_one，item 数与 lastAssistantText 会相应变化；或在临时 JSONL 里再追加一行坏 JSON，badLines 计数同步加一而已解析行数不变。",
+  "quiz": [
+    ["rollout 为什么选择 JSONL 而不是单个 JSON 数组或 SQLite？这种格式对恢复与排查有什么影响？", "JSONL 一行一条记录，追加写入不需要重写整个文件，崩溃时已落盘的行天然是完整的；一行损坏只影响该行，容错读取可以跳过坏行继续解析其余记录，这与快照里 badLinesAfterAppend=1、stillParsedLines=30 的行为一致。单个 JSON 数组要在尾部插入就得重写全文，中途损坏往往导致整份历史无法解析；SQLite 适合复杂查询与索引，但在会话回放、离线拷贝、人工 grep 轨迹这些场景下反而偏重。代价是 JSONL 没有内建校验和与外键，恢复层必须自己按 turnId、item 归属重建映射；教学版用 turnById 完成这一归属，真实实现靠 ordinal 序号保证顺序与去重。"],
+    ["恢复一条会话时，session_meta、turn、item、event 四类记录各自承担什么职责？缺了 session_meta 会怎样？", "session_meta 复原线程身份：threadId、cwd、model、审批策略、沙箱档位、父线程 id 与 label，是重建 Thread 对象的基线；turn 的 start/end 记录轮次边界、状态、完成时间、错误与 tokenUsage；item 记录消息、工具调用、工具结果等历史条目，决定模型上下文；event 记录 turn_started、delta、token_count、turn_completed 等展示事件，供 UI 回放与对照。threadFromRollout 找不到 session_meta 会直接抛错，因为没有身份基线就无法把后续 turn/item 归到线程上。event 记录缺失不会阻塞历史重建，但 replayRollout 得到的事件数组会变短，界面回放就缺中间过程；item 归属不到 turn 时教学版回落到最后一个 turn，真实实现则靠 ordinal 与 turnId 严格对齐。"],
+    ["forkFromRollout 与第 4 章 forkThread 在历史复制语义上有何异同？为什么 fork 后父线程历史不受影响？", "两者都是深拷贝整条历史再换身份：clone 源 Thread，分配新线程 id，parentThreadId 指回源线程，turn id 重新生成并把 item.turnId 回填到新 turn，源线程的 turns 数组原样保留。区别在入口：forkThread 直接从内存 store 取对象克隆，forkFromRollout 先从 JSONL 记录 threadFromRollout 复原再克隆，因此后者是「从落盘轨迹恢复出副本」的路径，不依赖内存状态。父线程不受影响是因为克隆走的是值拷贝：后续子分支新增的 turn、item、记账都挂在新线程对象上，不会写回源数组；快照里 copiedTurns=2、copiedItems=6 与父线程原始条数一致就是证据。真实 codex 的 fork 会在 rollout 里写分叉记录并保留 forked_from_id，教学版只保留内存对象副本，分叉血缘靠 parentThreadId 字段表达。"]
+  ]
+}

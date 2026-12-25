@@ -1,0 +1,39 @@
+{
+  "part": "第三篇 工具系统与执行环境",
+  "title": "18 网络策略与 network-proxy",
+  "demo": "demo_18_network_policy.mjs",
+  "refs": [
+    ["network.ts", ["NetworkProxy", "domainMatches"]]
+  ],
+  "points": [
+    "本章承接第 17 章沙箱档位：沙箱把网络分成 none / restricted / full 三档，本章讲 restricted 档下域名白名单与拒绝清单如何判定、通配规则的匹配语义、拒绝优先的优先级顺序，以及 shell 里的 curl 如何在发起连接前先过代理准入。",
+    "三档网络策略：full 直连全通、代理旁路；none 全断；restricted 走白名单 + 拒绝清单，命中拒绝清单直接拒绝，否则命中白名单放行并走托管代理，未命中白名单一律拒绝。真实 codex 的 NetworkDomainPermission 序为 None < Allow < Deny，Deny 优先于 Allow。",
+    "域名匹配语义：精确条目只匹配同一条 host；*.example.com 匹配任意一级子域但不匹配裸域 apex（example.com），裸域必须写精确条目；真实实现还支持 **.domain 覆盖裸域加子域、单字节 ? 通配与 IP 字面量条目。",
+    "决策留痕：代理每次请求都记录 seq、归一化 host、allowed 与 reason，供观测与审计；教学版只保留策略决策与留痕主干，真实代理还承担 MITM、凭证注入、AWS SigV4 签名、JWT 凭证与请求中断等职责。",
+    "工具层衔接：shell 的 curl 在发起网络前先调 NetworkProxy.request，被拒以退出码 7（网络不可达惯例）回传工具层；真实链路在编排层先 begin_network_approval，执行结束再把未决网络审批转 deferred，审批上下文由 network_approval.rs 维护。"
+  ],
+  "terms": [
+    ["网络策略档位", "full / none / restricted 三档，对应直连全通、全断、白名单加拒绝清单；对应 network.ts 的 NetworkPolicy.mode 与真实 EnvironmentNetworkPolicy。"],
+    ["白名单 / 拒绝清单", "restricted 下两类域名条目：allowedDomains 命中即放行，deniedDomains 命中即拒绝；拒绝清单先判定，Deny 优先级高于 Allow。"],
+    ["域名通配（*.domain）", "星号前缀规则只匹配任意一级子域，不覆盖裸域名；真实 domain_matcher 还支持 **.domain（裸域+子域）与 api?.example.com 单字节通配。"],
+    ["network-proxy", "夹在工具进程与上游网络之间的托管代理：做策略判定、连接授权、凭证注入与流量观测；对应 network-proxy crate 与教学版 NetworkProxy 类。"]
+  ],
+  "real": "真实源码对应：codex-rs/network-policy-types/src/lib.rs:38（序 None < Allow < Deny，拒绝优先）、lib.rs:41（NetworkDomainPermission 枚举 None/Allow/Deny）、lib.rs:89（effective_entries 同模式去重与优先级归并）、codex-rs/network-proxy/src/domain_matcher.rs:35（精确 host 匹配）、domain_matcher.rs:36（*.example.com 匹配子域不匹配 apex）、domain_matcher.rs:37（**.example.com 裸域加子域）、domain_matcher.rs:60（is_match 逐条判定）、codex-rs/core/src/tools/network_approval.rs:77（struct NetworkApprovalProxy：工具层网络审批上下文与代理决策接入）。",
+  "realRefs": [
+    ["codex-rs/network-policy-types/src/lib.rs", 37, 45, "NetworkDomainPermission 三态枚举：变体顺序即优先级，None < Allow < Deny，同模式冲突时 Deny 胜出；序列化为小写 none/allow/deny"],
+    ["codex-rs/network-proxy/src/domain_matcher.rs", 34, 40, "受支持的域名规则语义：精确条目匹配同一 host；*.example.com 匹配任意子域但不含 apex；**.example.com 同时覆盖裸域与子域；api?.example.com 单字节通配；显式开启时 * 匹配所有 host"],
+    ["codex-rs/network-proxy/src/domain_matcher.rs", 60, 63, "DomainPatternSet::is_match：对归一化后的 host 字节串逐条遍历编译后的 pattern，任一命中即返回 true"]
+  ],
+  "explain": [
+    "demo_18_network_policy.mjs 先用 domainMatches 跑四条匹配用例，快照 matches：*.openai.com 匹配 api.openai.com 为 true；匹配裸域 openai.com 为 false，说明 *. 规则不覆盖 apex；精确条目 api.openai.com 匹配自身为 true；*.openai.com 不匹配 api.evil.com 为 false，后缀必须严格接上 .example.com。这四条把通配语义钉死：星号只替换一层子域标签，不能跨后缀，也不能把别的域名尾接进来。normalizeHost 在匹配前先去 scheme、去路径、去端口并统一小写，所以输入 URL 形式的 host 也能落到同一规则上。",
+    "代理三档判定在 proxies 字段：full 代理请求 api.openai.com，allowed true、reason 为 full network access: direct connection、proxied false，记录数 1；none 代理同 host，allowed false、reason 为 network disabled by policy；restricted 序列三条：api.openai.com 虽然同时在白名单 *.openai.com 上，但拒绝清单也精确列了它，先判定 Deny 命中，reason 为 denied by deny-list entry for api.openai.com；evil.example 命中拒绝清单；unknown.example 既不在拒绝清单也不在白名单，reason 为 host not in allow-list。records 里 seq 从 1 递增，每条都留痕 host、allowed 与 reason，决策历史可回放。三个代理对象分别代表三种档位：full 不需要清单，proxied=false 表示连接不经托管代理旁路直连；none 在策略层直接断网，任何 host 都不产生连接尝试；restricted 必须同时维护两份清单，白名单之外的新域名默认拒绝，而不是默认放行。留痕记录不区分档位，即使 full 直连也记下一次决策，便于事后核对哪些域名在全放开期间被访问过。",
+    "shell 层衔接在 shell 字段：allowedCurl 访问 api.openai.com，exitCode 0、output 为 fetched api.openai.com (200)；deniedCurl 访问 evil.example，exitCode 7、output 为 network blocked: evil.example。退出码 7 沿用网络不可达的惯例，工具层把被拒连接呈现成一次失败执行，而不是抛未声明异常。这里的时序是：VirtualShell.run 先解析 curl 参数，在发起网络连接前调用 NetworkProxy.request，策略拒绝就直接生成失败输出，不构造真实连接；策略放行才进入后续模拟取数。退出码 7 是 curl 在网络不可达时的惯例码数，工具层把它翻译成交给模型的失败文本，模型据此换方案，而不是认为命令执行成功后再自行处理网络错误。这个时序保证策略判定发生在任何出站动作之前：准入层先看到目标域名，再决定是否允许后续握手、发请求与读响应；被拒请求不会留下任何上游连接记录，也不会泄漏请求头或凭证。",
+    "对照真实实现：network-policy-types/src/lib.rs:38 用枚举变体顺序编码优先级，None < Allow < Deny，:41 的三态枚举序列化小写，:89 的 effective_entries 对同模式条目按优先级归并并保留首次出现顺序；domain_matcher.rs:34-40 定义精确、*.、**.、? 与全局 * 五类规则，:60 的 is_match 逐条遍历编译后的字节 pattern。真实代理在策略判定之外还做 MITM 解密重放、凭证与密钥注入、AWS SigV4 与 JWT 凭证、IP 字面量规则隔离、请求取消与断连观测，教学版只保留判定与留痕主干。代价是教学版不处理 IDNA 国际化域名、IPv6 归一化与 DNS 层面的域名绕过；工程上 restricted 网络必须配合 DNS 出口限制与代理强制路由，否则工具进程可以绕过代理直连。"
+  ],
+  "verify": "在 codex_cli_tutorial 目录运行 `node demos/demo_18_network_policy.mjs`，预期 matches 第二条为 false，restricted.decisions[0].allowed=false 且 reason 为 denied by deny-list entry for api.openai.com，shell.denied.exitCode=7。把 restricted 策略的 deniedDomains 中精确的 api.openai.com 条目删掉，预期该 host 转为 allowed=true、proxied=true；再把 allowedDomains 中的 *.openai.com 换成 **.openai.com（教学版不支持 ** 语义时仍按 *. 规则），对照真实 domain_matcher.rs:37 理解 ** 规则会额外覆盖裸域 apex。",
+  "quiz": [
+    ["restricted 策略为什么要先判拒绝清单、再判白名单？这个优先级在真实 codex 里是怎么编码的？", "拒绝优先是保守安全取向：白名单表达“这些可以访问”，拒绝清单表达“这些即使在白名单内也不能访问”，后者通常用于吊销特定域名、拦截已知恶意端点或收紧子域。若先判白名单，被吊销的域名只要落在 *.example.com 这类宽泛子域规则里就会被重新放行，拒绝清单形同虚设。教学版 request 先遍历 deniedDomains，命中即拒，再遍历 allowedDomains，未命中则按未入白名单拒绝。真实 codex 在 network-policy-types/src/lib.rs:38 把优先级编码进 NetworkDomainPermission 的变体顺序 None < Allow < Deny（:41 枚举），effective_entries（:89）归并同模式条目时取较高优先级，Deny 胜出。边界是：优先级只在同一条目冲突时生效，跨模式的宽泛子域规则与精确拒绝条目仍要在策略评审时核对，避免一条过宽的白名单掩盖风险。"],
+    ["*.example.com 为什么不匹配裸域名 example.com？这种语义设计带来什么边界问题？", "通配符替换的是子域标签：*.example.com 展开后是“任意一层标签 + .example.com”，而裸域 example.com 前面没有标签，结构上不满足匹配条件；教学版 domainMatches 在 pattern 去掉 *. 后先显式判断 host === suffix 时返回 false，再用 endsWith('.' + suffix) 兜底。快照里 openai.com 不被 *.openai.com 覆盖就是这一边界。真实 domain_matcher.rs:36 同样把 apex 排除在 *. 规则外，需要覆盖裸域必须显式写 **.example.com（:37）或精确条目。边界问题在于：写白名单时容易误以为 *.example.com 已覆盖主站，结果裸域访问被拒；反之安全清单也要意识到裸域与子域是两套规则，不能用一条星号规则推断另一套的放行状态。"],
+    ["教学版 NetworkProxy 只做策略决策与留痕，真实 network-proxy 还要承担哪些职责？为什么策略层不能把这些职责省略掉？", "真实代理夹在工具进程与上游之间，除了域名策略判定，还负责连接授权审批（begin/finish deferred network approval）、TLS MITM 与重放观测、凭证与密钥注入、AWS SigV4 签名与 JWT 凭证呈现、IP 字面量规则隔离、请求取消与断连事件上报。这些职责不能省略：Agent 场景下模型可能发起任意 URL 请求，若没有代理统一出口，进程可绕过策略直连；若没有凭证注入与签名，受控环境无法安全访问需要认证的内部服务；若没有 MITM 与留痕，外发数据与提示注入泄漏无法审计。教学版 NetworkProxy 只保留 request 决策与 requests 留痕这条主干，目的是讲清策略顺序、匹配语义与工具层准入时序；真实部署必须把代理作为网络唯一出口，配合 DNS 限制、超时与审计告警构成闭环。"]
+  ]
+}

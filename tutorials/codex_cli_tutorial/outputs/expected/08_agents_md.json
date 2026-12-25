@@ -1,0 +1,40 @@
+{
+  "lesson": "AGENTS.md 按「用户主目录 → 仓库根 → 沿途子目录」由外到内发现；外层规则是基线，内层规则覆盖/补充；单文件受项目指令预算截断。",
+  "discovery": [
+    {
+      "path": "/home/user/.codex/AGENTS.md",
+      "scope": "home",
+      "bytes": 16,
+      "truncated": false,
+      "preview": "全局规则：提交前先跑 lint。"
+    },
+    {
+      "path": "/workspace/AGENTS.md",
+      "scope": "repo-root",
+      "bytes": 20,
+      "truncated": false,
+      "preview": "仓库规则：README 必须随功能更新。"
+    },
+    {
+      "path": "/workspace/pkg/AGENTS.md",
+      "scope": "subdir",
+      "bytes": 16,
+      "truncated": false,
+      "preview": "包规则：公开 API 要写注释。"
+    },
+    {
+      "path": "/workspace/pkg/sub/AGENTS.md",
+      "scope": "subdir",
+      "bytes": 14,
+      "truncated": false,
+      "preview": "子目录规则：只导出稳定接口。"
+    }
+  ],
+  "mergedText": "## Source: /home/user/.codex/AGENTS.md (home)\n\n全局规则：提交前先跑 lint。\n\n--- project-doc ---\n\n## Source: /workspace/AGENTS.md (repo-root)\n\n仓库规则：README 必须随功能更新。\n\n--- project-doc ---\n\n## Source: /workspace/pkg/AGENTS.md (subdir)\n\n包规则：公开 API 要写注释。\n\n--- project-doc ---\n\n## Source: /workspace/pkg/sub/AGENTS.md (",
+  "truncation": {
+    "path": "/workspace/AGENTS.md",
+    "bytes": 1000,
+    "truncated": true,
+    "keptBytes": 120
+  }
+}

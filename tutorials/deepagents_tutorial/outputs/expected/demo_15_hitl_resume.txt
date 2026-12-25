@@ -1,0 +1,10 @@
+[approve] 是否中断： True
+[approve] 待审批工具： ['write_file']
+[approve] 恢复后文件： ['/prod/config.yml']
+[approve] 工具状态： success Updated file /prod/config.yml
+[approve] 最终回复： 审批流程结束。
+[reject] 是否中断： True
+[reject] 待审批工具： ['write_file']
+[reject] 恢复后文件： []
+[reject] 工具状态： error User rejected the tool call for `write_file` with id call_write. The tool was no
+[reject] 最终回复： 审批流程结束。

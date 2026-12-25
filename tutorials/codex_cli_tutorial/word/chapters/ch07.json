@@ -1,0 +1,39 @@
+{
+  "part": "第二篇 上下文、知识与压缩",
+  "title": "7 系统指令装配：base/developer/用户指令与模型消息",
+  "demo": "demo_07_instructions.mjs",
+  "refs": [
+    ["context.ts", ["BASE_INSTRUCTIONS", "ContextService", "ContextSource", "createContextBuilder"]]
+  ],
+  "points": [
+    "本章承接第 6 章模型请求结构，讲系统指令装配：base 指令加上 environment、agents_md、skills、user_instructions 等具名指令源分层组装，做内容指纹增量检测，并决定历史投影与压缩摘要的注入位置。",
+    "ContextService.sections 固定顺序：base 排在最前，其后是 environment、agents_md、skills、user_instructions 与 extraSections；base 原样输出，其余源包进 <source name=\"...\"> 标签，便于模型区分规则来源。",
+    "指纹与 reconcile：sources() 对每个源算 FNV 短哈希（util.ts 的 sha）与字符数；build 后记录基线，reconcile 对比基线返回 changed 源，当 agents_md 发生变化时附一条追加提示。",
+    "历史投影：buildInput 找最后一条 context_compaction，先放一条 developer 摘要消息，再投影 replacedItemIds 之后的尾部 item；environment 可传函数，运行中环境变化时下一轮装配现取，再由指纹检出。",
+    "对照真实 codex：BaseInstructionsFragment 是 developer 角色的基础指令片段，instructions_template 由模型目录消息提供，DeveloperInstructions 是具名片段；教学版 BASE_INSTRUCTIONS 为同等结构的自拟要点清单，非真实原文照抄。"
+  ],
+  "terms": [
+    ["base instructions", "内核级基础指令，覆盖工具使用规则、补丁纪律、失败重试与汇报要求；ContextService 输出的第一段，对应真实 BaseInstructionsFragment。"],
+    ["具名指令源", "带 name 的指令片段（environment/agents_md/skills/user_instructions），用 <source name> 包裹，使模型能区分哪条规则来自全局、项目还是用户追加要求。"],
+    ["内容指纹", "对源文本算的短哈希（util.ts sha，FNV 算法），用于增量检测哪条指令变了，避免把全量历史指令重复解释一遍。"],
+    ["上下文投影", "把 Thread 历史 Item 转成模型输入消息的过程；压缩摘要以 developer 消息 <compacted_summary> 注入，再接压缩点之后的尾部历史。"]
+  ],
+  "real": "真实源码对应：codex-rs/core/src/context/base_instructions.rs:10（BaseInstructionsFragment，developer 角色片段）、codex-rs/prompts/src/model_messages.rs:99（instructions_template：模型目录覆盖基础指令模板）、codex-rs/core/src/context/developer_instructions.rs:8（DeveloperInstructions 具名片段）。",
+  "realRefs": [
+    ["codex-rs/core/src/context/base_instructions.rs", 9, 13, "BaseInstructionsFragment 定义与 KIND 标识"],
+    ["codex-rs/prompts/src/model_messages.rs", 98, 102, "instructions_template：从目录消息解析指令模板"],
+    ["codex-rs/core/src/context/developer_instructions.rs", 7, 13, "DeveloperInstructions 结构与构造入口"]
+  ],
+  "explain": [
+    "结合 demo_07 快照 outputs/expected/07_instructions.json 看 mini 实现怎么跑。round1 段 instructionsLength=1642，sources 四个：base 哈希 005e1cf9、chars 1186，environment 哈希 56aeb4b4、chars 286，agents_md 哈希 c6c96621、chars 40，user_instructions 哈希 4908eb8c、chars 6；inputCount=1、inputShapes=[message]，reconcileChanged=[]，说明首轮装配后基线与当前一致，没有可报的变化。instructionSnippet 以 base 指令开头，符合 base 排在最前的顺序。round2 段在 refreshAgentsMd 改文本后 reconcileChanged=[agents_md]，appended 是固定的「项目指令自上一轮起变化，请遵循更新后的 agents_md 源」提示；agents_md 哈希变为 a5cb0ecf、chars 30，其余三个源哈希保持不变，instructionContainsNewRule=true，第二轮请求里确实带上了新规则。turnOutcomes=[completed, completed]，两轮都正常收尾。",
+    "mini 装配链路拆开看。ContextOptions 可带 environment、agentsMd、skills、userInstructions、extraSections；sections() 先放 base，再按顺序追加非空具名源。build 遍历 sections：base 文本直出，其余包成 <source name=\"名称\"> 包裹的块，用空行拼接；同时把每个源的哈希写入 baseline 供下一轮比对。sources() 只返回名称、指纹、字符数，供快照断言与增量检测。reconcile 重新计算当前各源哈希，与 baseline 不同的进 changed；仅当 changed 含 agents_md 时给出追加提示，其他源变化不产生追加文案。environment 支持函数形式：resolveEnvironment 识别函数就现调，返回 undefined 则跳过该源，这样 cwd 或沙箱在运行中改变后，下一轮装配能拿到新值。buildInput 反向找最后一条 context_compaction：有摘要时取 replacedItemIds 最后一个 id，投影其后尾部 item，再把摘要包成 developer 消息 <compacted_summary> 放在最前；无压缩则按全量历史投影。",
+    "对照真实 codex 与设计取舍。真实 base_instructions.rs 里 BaseInstructionsFragment 带 KIND 标识 model.base_instructions，角色固定为 developer，读取时只认被 harness 归类为该类别的消息；model_messages.rs 的 instructions_template 从模型目录消息解析模板，允许不同模型目录覆盖基础指令；developer_instructions.rs 的 DeveloperInstructions 以 content_metadata 标记 generic.developer_instructions，是具名指令片段的一种。也就是说真实装配是多片段、按角色与元数据分类的体系：基础指令、开发者指令、用户指令、环境与技能片段各自有独立 kind，再由上下文管理器按序拼进请求。教学版把这套体系压成 BASE_INSTRUCTIONS 一个常量加若干具名源，base 文本为同等结构改写，不引用真实模板原文。",
+    "失败路径与边界要讲清。空源不进 sections：未提供的 agentsMd/skills/userInstructions 不会生成空标签块；environment 为函数且返回 undefined 时同样跳过。哈希只做变化探测，不等同语义理解：两个含义相同但措辞不同的文本会被判定为 changed，两条措辞相近但实质不同的规则也无法合并。压缩摘要缺失时 buildInput 退回全量历史投影，不会凭空插入空摘要；reconcile 只对比 build 之后建立的基线，首轮调用前 baseline 为空，首轮 reconcile 返回空 changed，这与快照里 reconcileChanged=[] 一致。面试时可以点出装配层的职责边界：它负责把规则拼好、把历史投影好，但不决定规则内容是否合理、不做规则去重；增量提示是给模型的显式告知，避免它在长会话里忽略中途变更的项目指令。再看装配与压缩、预算的衔接：build 每次请求模型前执行，instructions 段决定系统消息，input 段决定历史消息；历史变长后压缩章节先把早期 item 折成 context_compaction，再由 buildInput 以摘要加尾部历史投影。指纹基线在 build 时刷新，连续两轮无外部改动就不会重复报警；environment 走函数取值，使装配层不必缓存运行期状态。测试侧 tests/context-compaction.test.mjs 覆盖指令源哈希与 reconcile、AGENTS.md 层级与截断、环境格式与对比、窗口阈值、摘要抽取与投影、二次合并等断言，是本节机制的最小回归集。"
+  ],
+  "verify": "在仓库根目录执行 `node scripts/snapshot_one.mjs demos/demo_07_instructions.mjs`，快照输出里应看到 round1.sources 四项哈希、round1.reconcileChanged=[]、round2.reconcileChanged=[agents_md] 且 round2.instructionContainsNewRule=true；再执行 `node demos/run_all.mjs --check`，应看到 `[match] 07_instructions`。改参数观察：把初始 agentsMd 文本改长后重跑 snapshot_one，round1.sources 中 agents_md 的 chars 与哈希同步变化；或在 ContextOptions 里去掉 userInstructions，sources 数组中就不再出现 user_instructions 源；再或把 environment 改成函数返回新的 cwd，下一轮 reconcile 的 changed 列表会检出 environment 源变化。",
+  "quiz": [
+    ["系统指令为什么要分层（base/具名源）而不是拼成一段纯文本？<source name> 包裹带来什么好处？", "分层让每条规则可追溯来源：base 是内核纪律，environment 描述运行边界，agents_md 是项目规则，user_instructions 是用户追加要求，混在一段纯文本里模型无法判断规则的适用范围与优先级。<source name> 包裹把来源显式写进消息体，模型在冲突时可以识别哪条是全局基线、哪条是项目或子包补充；装配层也能按源做指纹与增量检测，只报告真正变化的片段。真实 codex 用 ContentItemKind 与 developer 角色元数据区分片段类别，教学版用标签名等价表达。边界是：标签只是提示，模型仍可能把内层规则覆盖到外层范围；冲突消解需要更上层的指令优先级策略，不是标签本身能保证的。"],
+    ["reconcile 的内容指纹为什么能检测出 AGENTS.md 变化？为什么只在 agents_md 变化时给追加提示？", "sources() 对每个源文本算 FNV 短哈希，build 时把哈希写入 baseline；下一轮 reconcile 重新算当前哈希，与基线不同即判为 changed。哈希比对只比较指纹、不比较全文，开销小且可序列化。教学版只把 agents_md 变化纳入追加提示，因为项目指令在会话中途被修改时，模型最容易沿用旧规则，需要显式提醒；environment、user_instructions 等源的变化会在 changed 列表里出现，但不附追加文案。真实实现里增量检测还结合工具目录、窗口与片段 kind，粒度更细。局限要讲清：哈希对文本措辞敏感，同义改写也会触发 changed；它检测不到规则语义冲突，只能发现「文本变了」。"],
+    ["压缩摘要在历史投影里放在什么位置？为什么要放在摘要之后再接尾部历史，而不是把摘要插到历史中间？", "buildInput 反向找最后一条 context_compaction，先在输入最前放一条 developer 消息 <compacted_summary>，再投影 replacedItemIds 之后的尾部 item。摘要放在最前是因为它概括被折叠掉的早期历史，模型需要先获得全局进展、决策与约束，再看到近期具体条目；插进历史中间会打断早期与近期的时间顺序，也容易让模型误判摘要对应的是哪一段。教学版摘要以 developer 角色注入，区别于用户与助手消息；真实 codex 用上下文片段类型标记压缩摘要。若没有压缩记录，buildInput 退回全量历史投影，不插入空摘要；摘要对应的已折叠条目不再重复进入输入，避免上下文里出现两份早期历史。"]
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "shape": [
+    {
+      "role": "user",
+      "parts": [
+        "text"
+      ]
+    },
+    {
+      "role": "assistant",
+      "parts": [
+        "text",
+        "tool_call:read"
+      ]
+    },
+    {
+      "role": "tool",
+      "parts": [
+        "tool_result:read"
+      ]
+    },
+    {
+      "role": "assistant",
+      "parts": [
+        "text"
+      ]
+    }
+  ],
+  "messageCount": 4,
+  "forked": {
+    "parentID": "ses_0001",
+    "messageCount": 4,
+    "newMessageIDs": true,
+    "payloadIsolated": true
+  },
+  "forkUpToAssistant": {
+    "messageCount": 2,
+    "lastRole": "assistant"
+  },
+  "storedInRealOpenCode": "SQLite: session_v2 / message / part 表，WAL 模式"
+}

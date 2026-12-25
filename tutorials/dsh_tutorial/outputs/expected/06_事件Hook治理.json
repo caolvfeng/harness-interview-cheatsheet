@@ -1,0 +1,16 @@
+{
+  "audit": [
+    "echo",
+    "echo"
+  ],
+  "allowed": {
+    "content": "ok",
+    "metadata": {
+      "tool": "echo"
+    }
+  },
+  "denied": {
+    "content": "治理规则命中",
+    "isError": true
+  }
+}

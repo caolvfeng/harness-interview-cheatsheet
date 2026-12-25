@@ -1,0 +1,7 @@
+MCP 服务发现工具(2): mcp__mock__weather_lookup, mcp__mock__reverse_text
+deferred 模式初始交给模型的工具: tool_search
+prompt 状态=completed；模型调用次数=3
+加载后模型可见工具: tool_search, mcp__mock__weather_lookup
+  - tool_search: isError=false "已加载工具：mcp__mock__weather_lookup"
+  - mcp__mock__weather_lookup: isError=false "深圳：晴，26°C（mock 数据）"
+最终回答: 查询完成：深圳晴，26°C（mock 数据）。

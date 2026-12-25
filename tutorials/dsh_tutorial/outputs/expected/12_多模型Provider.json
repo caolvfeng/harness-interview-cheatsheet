@@ -1,0 +1,22 @@
+{
+  "answerA": {
+    "content": "A answer",
+    "toolCalls": [],
+    "usage": {
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    "provider": "vendor-a",
+    "model": "model-a"
+  },
+  "answerB": {
+    "content": "B answer",
+    "toolCalls": [],
+    "usage": {
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    "provider": "vendor-b",
+    "model": "model-b"
+  }
+}

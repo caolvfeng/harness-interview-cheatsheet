@@ -1,0 +1,63 @@
+{
+  "catalog": {
+    "truncated": true,
+    "listed": 49,
+    "omitted": 15,
+    "hasSearchHint": true,
+    "firstLines": [
+      "Available tool namespaces (call them through tools.<ns>.<method>):",
+      "- opencode: worktree_create, worktree_list, worktree_remove, session_rename",
+      "- docs: search_01, search_02, search_03, search_04, search_05, search_06, search_07, search_08, search_09, search_10, search_11, search_12, search_13, search_14, search_15, search_16, search_17, search_18, search_19, search_20, search_21, search_22, search_23, search_24, search_25, search_26, search_27, search_28, search_29, search_30, search_31, search_32, search_33, search_34, search_35, search_36, search_37, search_38, search_39, search_40, search_41, search_42, search_43, search_44, search_45, search_46, search_47, search_48, search_49, search_50, search_51, search_52, search_53, search_54, search_55, search_56, search_57, search_58, search_59, search_60"
+    ]
+  },
+  "nativeToolList": [
+    "read",
+    "write",
+    "edit",
+    "glob",
+    "grep",
+    "shell",
+    "webfetch",
+    "websearch",
+    "question",
+    "skill",
+    "todo",
+    "subagent",
+    "execute"
+  ],
+  "executeResults": [
+    {
+      "isError": false,
+      "output": "shard 07 results for \"hooks\": doc-07.md",
+      "outputLength": 39
+    },
+    {
+      "isError": false,
+      "output": "[\"docs.search_42 (docs_search_42)\"]",
+      "outputLength": 35
+    },
+    {
+      "isError": false,
+      "output": "xxxxxxxxxxxxxxxxxxxxxxxx…[truncated display]…xxxxxxxxxx…(+3000 chars)",
+      "outputLength": 2014
+    },
+    {
+      "isError": true,
+      "output": "codemode error: boom inside codemode",
+      "outputLength": 36
+    }
+  ],
+  "directCall": {
+    "ok": true,
+    "result": "called docs_search_07 {\"q\":\"x\"}",
+    "calls": [
+      {
+        "name": "docs_search_07",
+        "input": {
+          "q": "x"
+        }
+      }
+    ]
+  },
+  "lesson": "Code Mode 把“N 个工具定义”换成“一段说明 + 一个 execute 工具”；目录放不下就靠 search()，结果字符串统一截断"
+}

@@ -1,0 +1,11 @@
+{
+  "order": [
+    "provider:pending",
+    "provider:active",
+    "consumer:reusable-feature"
+  ],
+  "services": [
+    "feature",
+    "consumerResult"
+  ]
+}

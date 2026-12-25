@@ -1,0 +1,15 @@
+{
+  "before": {
+    "listenerCount": 0,
+    "hasService": false
+  },
+  "mounted": {
+    "listenerCount": 1,
+    "hasService": true
+  },
+  "unmounted": {
+    "listenerCount": 0,
+    "hasService": false,
+    "resourceRemoved": true
+  }
+}

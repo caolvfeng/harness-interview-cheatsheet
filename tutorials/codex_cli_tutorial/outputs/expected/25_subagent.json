@@ -1,0 +1,61 @@
+{
+  "directSpawn": {
+    "agentId": "agt_0003",
+    "threadId": "thr_0002",
+    "role": "explorer",
+    "depth": 1,
+    "status": "done",
+    "summary": "explored: 3 files listed, no changes made",
+    "itemTypes": [
+      "user_message",
+      "agent_message"
+    ]
+  },
+  "endToEnd": {
+    "parentStatus": "completed",
+    "parentFinalText": "parent final: delegated and summarized",
+    "parentItemTypes": [
+      "user_message",
+      "tool_call",
+      "tool_result",
+      "agent_message"
+    ],
+    "agentsList": [
+      {
+        "agentId": "agt_0003",
+        "threadId": "thr_0002",
+        "role": "explorer",
+        "depth": 1,
+        "status": "done"
+      },
+      {
+        "agentId": "agt_0011",
+        "threadId": "thr_0010",
+        "role": "worker",
+        "depth": 1,
+        "status": "done"
+      },
+      {
+        "agentId": "agt_0018",
+        "threadId": "thr_0017",
+        "role": "explorer",
+        "depth": 1,
+        "status": "done"
+      }
+    ]
+  },
+  "depthGuard": {
+    "childThreadId": "thr_0017",
+    "depth": 1,
+    "childSummary": "gave up after depth guard rejected the nested spawn",
+    "failedToolResult": {
+      "toolName": "spawn_agent",
+      "success": false,
+      "output": "max depth exceeded"
+    }
+  },
+  "messageBoard": {
+    "acceptedByDone": false
+  },
+  "lesson": "多代理 = 角色（受限覆盖沙箱/审批）+ 独立子线程 + 深度守卫 + 消息板；父线程通过 spawn/send/wait 工具面委派，超限派生在工具层就被拒成失败结果，已结束的代理拒收后续消息"
+}

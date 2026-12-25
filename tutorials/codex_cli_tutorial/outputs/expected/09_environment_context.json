@@ -1,0 +1,21 @@
+{
+  "lesson": "环境上下文是模型理解「我被允许在什么边界内操作」的入口：cwd/沙箱/审批策略/网络权限打包成一段结构化指令；环境漂移时逐字段 diff 便于审计与提示注入。",
+  "environment": {
+    "cwd": "/workspace",
+    "shell": "bash",
+    "approvalPolicy": "on-request",
+    "sandbox": "workspace-write",
+    "networkAccess": "restricted",
+    "writableRoots": [
+      "/workspace"
+    ]
+  },
+  "formattedBlock": "<environment_context>\n  <cwd>/workspace</cwd>\n  <shell>bash</shell>\n  <approval_policy>on-request</approval_policy>\n  <sandbox>workspace-write</sandbox>\n  <network_access>restricted</network_access>\n  <writable_roots>\n  <root>/workspace</root>\n  </writable_roots>\n</environment_context>",
+  "comparison": {
+    "changed": true,
+    "changes": [
+      "cwd: /workspace -> /workspace/pkg",
+      "sandbox: workspace-write -> read-only"
+    ]
+  }
+}

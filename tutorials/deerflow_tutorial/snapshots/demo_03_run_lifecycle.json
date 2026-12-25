@@ -1,0 +1,49 @@
+{
+  "demo": "demo_03_run_lifecycle",
+  "payload": {
+    "event_types": [
+      "run.created",
+      "run.started",
+      "run.finished",
+      "run.created",
+      "run.started",
+      "run.failed",
+      "run.created",
+      "run.cancelled"
+    ],
+    "runs": [
+      {
+        "error_code": null,
+        "finished_seq": 3,
+        "output": "成功输出",
+        "run_id": "run-0001",
+        "status": "completed"
+      },
+      {
+        "error_code": "runner_error",
+        "finished_seq": 3,
+        "output": "",
+        "run_id": "run-0002",
+        "status": "failed"
+      },
+      {
+        "error_code": null,
+        "finished_seq": 2,
+        "output": "",
+        "run_id": "run-0003",
+        "status": "cancelled"
+      }
+    ],
+    "thread_runs": [
+      {
+        "run_ids": [
+          "run-0001",
+          "run-0002",
+          "run-0003"
+        ],
+        "thread": "t-lifecycle"
+      }
+    ]
+  },
+  "schema": "deerflow-snapshot/v1"
+}

@@ -1,0 +1,39 @@
+{
+  "part": "第二篇 上下文、知识与压缩",
+  "title": "8 AGENTS.md 与项目指令发现",
+  "demo": "demo_08_agents_md.mjs",
+  "refs": [
+    ["agents_md.ts", ["AgentsMdFile", "discoverAgentsMd", "mergeAgentsMd"]]
+  ],
+  "points": [
+    "本章承接第 7 章指令装配中的 agents_md 源，讲 AGENTS.md 的发现与合并：从用户主目录到仓库根再到沿途子目录逐层收集，按预算截断，带来源标题合并成模型可读文本。",
+    "发现规则：home 固定为 ~/.codex/AGENTS.md；repo-root 是最靠外且存在 AGENTS.md 的祖先目录；其余沿途祖先目录为 subdir；最终顺序由外到内，外层规则是基线，内层规则补充或细化。",
+    "预算截断：单文件超过 maxBytes（教学默认 8192 字符）时截断内容并打 truncated 标记；bytes 字段记录原始长度，kept 长度才是进入模型的字符数。",
+    "合并：mergeAgentsMd 每条文件带 \"## Source: <path> (<scope>)\" 标题，条目之间用 --- project-doc --- 分隔线，使模型能区分全局规则、仓库规则与子包规则。",
+    "对照真实 codex：agents_md.rs 定义默认文件名、本地 override 文件名与项目文档分隔符常量；agents_md_paths 用项目根 marker 判定根目录再向下收集；超预算截断并告警；text() 合并用户、内部与项目指令；行为测试落在 agents_md_tests.rs。"
+  ],
+  "terms": [
+    ["AGENTS.md", "仓库或目录级项目规则文件，模型在会话开始时读到的项目指令来源；发现与合并见 agents_md.ts。"],
+    ["scope", "指令层级标签：home（用户全局）、repo-root（仓库根）、subdir（子目录），决定规则归类与合并标题展示。"],
+    ["项目指令预算", "project_doc_max_bytes 上限，单文件超预算截断并告警；教学版 maxBytes 默认 8192，按字符长度统计。"],
+    ["项目文档分隔符", "用户或内部指令与项目指令之间的分隔标记，真实常量 AGENTS_MD_SEPARATOR，合并时只在跨类边界插入。"]
+  ],
+  "real": "真实源码对应：codex-rs/core/src/agents_md.rs:49（DEFAULT_AGENTS_MD_FILENAME）、codex-rs/core/src/agents_md.rs:55（AGENTS_MD_SEPARATOR）、codex-rs/core/src/agents_md.rs:184（超预算截断告警）、codex-rs/core/src/agents_md.rs:218（agents_md_paths：marker 找根再向下收集）、codex-rs/core/src/agents_md.rs:488（text() 多文件合并）；行为测试见 codex-rs/core/src/agents_md_tests.rs:444。",
+  "realRefs": [
+    ["codex-rs/core/src/agents_md.rs", 48, 55, "默认文件名、本地 override 文件名与项目文档分隔符常量"],
+    ["codex-rs/core/src/agents_md.rs", 183, 196, "超剩余预算截断数据并生成告警文本"],
+    ["codex-rs/core/src/agents_md.rs", 488, 527, "text()：用户/内部指令在前，项目指令按分隔标记拼接"]
+  ],
+  "explain": [
+    "结合 demo_08 快照 outputs/expected/08_agents_md.json 看 mini 实现怎么跑。demo 构造了四份虚拟规则文件，分别落在用户主目录、仓库根、包目录与最深子目录。discovery 四条按由外到内顺序返回：主目录文件 scope 为 home，字节数 16；仓库根文件 scope 为 repo-root，字节数 20；包目录与最深子目录文件 scope 均为 subdir，字节数分别为 16 与 14，四条 truncated 全部为 false。mergedText 前 300 字符预览显示每条都带 Source 标题与 scope 标注，条目之间由 project-doc 分隔线隔开，模型读到的是一组带来源标记的规则块。截断段单独演示预算：路径为仓库根 AGENTS.md，bytes=1000，truncated=true，keptBytes=120，说明超长文件只保留前 120 字符，原始长度仍记在 bytes 字段上，供审计与告警使用。",
+    "mini 发现与合并逻辑拆开看。discoverAgentsMd 先取 home 路径（默认 /home/user/.codex/AGENTS.md），存在即记入 home；再把 cwd 切成目录部件，祖先目录从最近到最外枚举，过滤出存在 AGENTS.md 的祖先，反转后变成由外到内；索引 0 标 repo-root，其余标 subdir。readFile 比较原始长度与 maxBytes：超出则 slice(0, maxBytes) 截断并置 truncated，bytes 保留原始长度。mergeAgentsMd 对每条文件映射成标题加正文，再用 '\n\n--- project-doc ---\n\n' 连接。教学版文件来源是传入的虚拟 files 映射，不读真实磁盘；层级判定以「最靠外且存在文件的祖先」近似项目根，不依赖 .git 等 marker。",
+    "对照真实 codex 与设计取舍。真实 agents_md.rs 用配置可配的 project_root_markers（如 .git）判定项目根，batched_instruction_paths 并发探测祖先目录，并发上限 256；预算按 UTF-8 字节计算，超剩余预算时截断并生成带 remaining、size、路径的告警文案，提示用户精简项目指令或调大 project_doc_max_bytes。text() 合并时先排用户与内部指令，再排项目指令，AGENTS_MD_SEPARATOR 只在从用户/内部转到项目指令的边界插入，相邻项目指令之间用普通空行；多环境场景下还会走 environment_labeled_text 给来源加环境标签。教学版把并发探测、marker 根判定、字节预算、多环境标签全部省略，只保留层级顺序、截断标记与来源标题主线。",
+    "失败路径与边界要讲清。某层目录没有 AGENTS.md 就跳过，不报错；空文件在真实侧不会进入 loaded entries，教学版按传入内容原样保留。截断按字符而非字节，多字节中文在真实实现里会按字节切，可能切到字符中间；教学版字符切片不会出现半个字，但也意味着字节预算口径与线上不同。合并标题里的 scope 是归类结果，真实侧 provenance 还区分用户、内部、项目与多环境来源。面试时可以点出发现层的职责：它负责找全层级文件、守住预算、标清来源，不裁决规则冲突；外层规则是基线、内层规则补充细化的优先级约定，最终仍由模型在生成时解释。测试侧 tests/context-compaction.test.mjs 覆盖层级发现、顺序与截断标记，可作为本节回归集。还要注意发现层与第 7 章装配层的衔接：discoverAgentsMd 返回的文件列表经 mergeAgentsMd 拼成一段文本，作为 agents_md 具名源进入 ContextService，再被指纹纳入 reconcile；项目指令中途修改时，装配层靠哈希检出变化并附更新提示，发现层只负责把当次可见的层级文件收集齐全。"
+  ],
+  "verify": "在仓库根目录执行 `node scripts/snapshot_one.mjs demos/demo_08_agents_md.mjs`，快照输出里应看到 discovery 四条 scope 依次为 home、repo-root、subdir、subdir，truncation.bytes=1000、truncated=true、keptBytes=120；再执行 `node demos/run_all.mjs --check`，应看到 `[match] 08_agents_md`。改参数观察：把 discoverAgentsMd 的 maxBytes 从 120 调到 200 后重跑，keptBytes 变为 200；或删除 files 中的 /workspace/AGENTS.md，repo-root 条目消失，/workspace/pkg 被标为 repo-root。",
+  "quiz": [
+    ["AGENTS.md 为什么要按 home → repo-root → subdir 分层发现，而不是只读仓库根一份？层级顺序对模型理解规则有什么影响？", "分层对应规则的适用范围：home 是用户跨项目的全局偏好，repo-root 是整个仓库的工程约定，subdir 是某个包或子模块的局部规则。由外到内收集后，外层是基线，内层可以补充或细化，模型能在标题里看到每条规则来自哪一层，判断它在当前任务里是否适用。如果只读仓库根，跨项目的全局偏好会丢失，子包特有约定也无处安放；只读最深子目录又会漏掉仓库级纪律。教学版按祖先目录枚举，真实实现用项目根 marker 先定位根再向下收集，避免把 home 目录链路上无关的上层目录误判为项目层级。边界上，分层只提供归类与顺序，规则冲突的最终优先级仍由模型按语义解释，装配层不做硬性覆盖。"],
+    ["超预算截断为什么同时保留原始长度 bytes 和截断后的内容？truncated 标记在模型提示与运维上有什么用？", "bytes 记录原始长度是为了审计与告警：知道文件超了多少，才能判断是该精简规则还是调大预算；截断后的内容才是真正进入模型的文本，kept 长度等于 min(原始长度, maxBytes)。truncated 标记让调用方与模型都知道这条规则不完整，避免把截断内容当成完整项目约定；真实 codex 截断时还生成告警文案，提示剩余字节、原大小与路径，并建议调大 project_doc_max_bytes。教学版按字符切片，真实实现按 UTF-8 字节截断，后者可能在多字节字符中间断开，需要后续解码容错。截断发生在单文件维度，教学版没有全局多文件预算累计；真实实现会把所有项目指令合计纳入剩余预算，先到先得。"],
+    ["mergeAgentsMd 为什么每条都带来源标题？分隔线为什么只在特定边界出现？", "带来源标题是让模型区分规则归属：标题里有路径与 scope，模型能判断某条是全局规则、仓库规则还是子包规则，避免把子包约定错误套到其他目录。分隔线是项目文档边界标记，真实常量 AGENTS_MD_SEPARATOR，只在从用户/内部指令转到项目指令的边界插入，相邻项目指令之间用普通空行，减少模型误判哪一段是用户偏好、哪一段是仓库规范。教学版对所有条目统一用同一条分隔线，标题区分来源；真实 text() 还会区分多环境来源，给不同环境的项目文档加标签。这个设计与第 7 章 <source name> 包裹是同一思路：显式标注来源，配合指纹增量检测与上下文投影一起工作。"]
+  ]
+}

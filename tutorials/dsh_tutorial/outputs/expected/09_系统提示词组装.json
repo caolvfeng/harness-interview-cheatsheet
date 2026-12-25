@@ -1,0 +1,13 @@
+{
+  "sections": [
+    {
+      "id": "low-priority",
+      "priority": 20
+    },
+    {
+      "id": "high-priority",
+      "priority": 10
+    }
+  ],
+  "rendered": "你是 工程 Agent\n\n工作目录：/workspace"
+}

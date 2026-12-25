@@ -1,0 +1,11 @@
+{
+  "order": [
+    "Logger",
+    "Config",
+    "Repo",
+    "App"
+  ],
+  "output": "[log] find 42 in /data/app.db",
+  "missingDependencyError": "missing service: Repo",
+  "lesson": "Effect 把依赖写成类型化的标签，缺失依赖在组装期就失败，而不是运行到一半才 undefined"
+}

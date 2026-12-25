@@ -1,0 +1,85 @@
+{
+  "goalDone": {
+    "trace": [
+      "continue",
+      "continue",
+      "done"
+    ],
+    "rounds": 3,
+    "status": "done",
+    "noProgress": 2
+  },
+  "goalPausedNoProgress": {
+    "trace": [
+      "continue",
+      "continue",
+      "paused"
+    ],
+    "rounds": 3,
+    "status": "paused",
+    "noProgress": 3,
+    "sentinel": "maxNoProgress=3 / maxRounds=50"
+  },
+  "goalNoteProgress": {
+    "trace": [
+      "continue",
+      "continue",
+      "continue",
+      "done"
+    ],
+    "status": "done",
+    "noProgress": 1,
+    "rounds": 4
+  },
+  "scheduleLease": {
+    "scheduleIDs": [
+      "sch_001",
+      "sch_001"
+    ],
+    "tick1A": {
+      "fired": [
+        "sch_001"
+      ],
+      "skipped": []
+    },
+    "tick1B": {
+      "fired": [],
+      "skipped": [
+        "sch_001:proc-A"
+      ]
+    },
+    "tick2B": {
+      "fired": [
+        "sch_001"
+      ],
+      "skipped": []
+    },
+    "tick2A": {
+      "fired": [],
+      "skipped": []
+    },
+    "tick3A": {
+      "fired": [],
+      "skipped": [
+        "sch_001:proc-B"
+      ]
+    },
+    "deliveredToInbox": [
+      {
+        "text": "check deployment health",
+        "delivery": "queue",
+        "source": "schedule:sch_001"
+      },
+      {
+        "text": "check deployment health",
+        "delivery": "queue",
+        "source": "schedule:sch_001"
+      }
+    ],
+    "leaseMap": {
+      "schedule:sch_001:lease": "proc-B"
+    },
+    "note": "真实实现里 lease 在 jobs/runs KV 上，owner=进程实例；tick 间隔 20s，lease=80% everyMs"
+  },
+  "lesson": "goal 在会话将 idle 时让隐藏 reviewer 判五选一；schedule 用 KV lease 防止多进程重复触发，触发结果以 queue 方式进 inbox 等空闲再投"
+}

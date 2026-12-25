@@ -1,0 +1,88 @@
+{
+  "batch": {
+    "ordered": [
+      {
+        "index": 0,
+        "success": true,
+        "output": "echo: hello router"
+      },
+      {
+        "index": 1,
+        "success": false,
+        "output": "unknown tool: does_not_exist"
+      },
+      {
+        "index": 2,
+        "success": false,
+        "output": "invalid arguments for echo: {not valid json"
+      }
+    ],
+    "trace": [
+      {
+        "callId": "call_002",
+        "toolName": "does_not_exist",
+        "ok": false,
+        "order": 0
+      },
+      {
+        "callId": "call_003",
+        "toolName": "echo",
+        "ok": false,
+        "order": 1
+      },
+      {
+        "callId": "call_001",
+        "toolName": "echo",
+        "ok": true,
+        "order": 2
+      },
+      {
+        "callId": "call_004",
+        "toolName": "bigtext",
+        "ok": true,
+        "note": "output truncated"
+      }
+    ]
+  },
+  "longOutput": {
+    "success": true,
+    "truncated": true,
+    "length": 89,
+    "head": "xxxxxxxxxxxxxxxxxxxx"
+  },
+  "loop": {
+    "status": "completed",
+    "toolCalls": 2,
+    "itemTypes": [
+      "user_message",
+      "tool_call",
+      "tool_result",
+      "tool_call",
+      "tool_result",
+      "agent_message"
+    ],
+    "toolResults": [
+      {
+        "callId": "call_001_1",
+        "success": true,
+        "output": "noted: first"
+      },
+      {
+        "callId": "call_001_2",
+        "success": true,
+        "output": "noted: second"
+      }
+    ],
+    "loopTrace": [
+      {
+        "toolName": "note",
+        "ok": true
+      },
+      {
+        "toolName": "note",
+        "ok": true
+      }
+    ]
+  },
+  "lesson": "executeBatch 用 Promise.all 并发派发并按调用序号对齐结果，轨迹记录起止序号；教学版 loop 在一轮内按 for 循环逐个 await 工具调用（顺序执行），真实 codex 的并行度由工具的 supports_parallel 与读写锁决定"
+}

@@ -1,0 +1,79 @@
+{
+  "wire": {
+    "topLevelKeys": [
+      "model",
+      "instructions",
+      "input",
+      "tools",
+      "tool_choice",
+      "parallel_tool_calls",
+      "stream"
+    ],
+    "inputTypes": [
+      "message:user",
+      "function_call",
+      "function_call_output"
+    ],
+    "firstInputContentKeys": [
+      "text",
+      "type"
+    ],
+    "toolShapeKeys": [
+      "description",
+      "name",
+      "parameters",
+      "type"
+    ],
+    "stream": true,
+    "parallelToolCalls": true
+  },
+  "estimatedInputTokens": 256,
+  "stream": {
+    "eventCounts": {
+      "reasoning_delta": 1,
+      "output_text_delta": 1,
+      "function_call": 1,
+      "completed": 1
+    },
+    "text": "let me read it",
+    "reasoning": "先看文件内容",
+    "toolCalls": [
+      {
+        "callId": "call_001_1",
+        "name": "shell",
+        "arguments": "{\"command\":\"cat a.txt\"}"
+      }
+    ],
+    "finishReason": "tool_calls",
+    "usage": {
+      "inputTokens": 256,
+      "outputTokens": 12
+    },
+    "deltasReconstructText": true,
+    "modelRequestsRecorded": 1
+  },
+  "routing": {
+    "gpt-5-codex": "openai-responses",
+    "local/llama": "compat-gateway",
+    "providers": [
+      {
+        "id": "openai-responses",
+        "models": [
+          "gpt-5-codex"
+        ]
+      },
+      {
+        "id": "compat-gateway",
+        "models": [
+          "local/llama"
+        ]
+      }
+    ],
+    "unknownModelError": "no provider registered for model: missing-model"
+  },
+  "failure": {
+    "crashError": "scripted model crashed at call 1",
+    "recordedCalls": 2
+  },
+  "lesson": "Provider 层把「内核要什么」翻译成「某家 API 长什么样」：Responses 载荷、delta 流与 usage 都收敛在 ModelClient 后面，换供应商是换客户端而不是改循环"
+}

@@ -1,0 +1,33 @@
+{
+  "name": "pi-agent-tutorial",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "基于真实 pi-mono 源码的 PI Agent 机制级教程：mini_pi 运行时 + 扩展系统 + JSONL/Socket RPC",
+  "scripts": {
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "demo": "node --experimental-strip-types --disable-warning=ExperimentalWarning",
+    "demo:01": "node --experimental-strip-types --disable-warning=ExperimentalWarning demos/01_loop.ts",
+    "demo:02": "node --experimental-strip-types --disable-warning=ExperimentalWarning demos/02_tool_hooks.ts",
+    "demo:03": "node --experimental-strip-types --disable-warning=ExperimentalWarning demos/03_truncation.ts",
+    "demo:04": "node --experimental-strip-types --disable-warning=ExperimentalWarning demos/04_queues.ts",
+    "demo:05": "node --experimental-strip-types --disable-warning=ExperimentalWarning demos/05_extensions.ts",
+    "demo:06": "node --experimental-strip-types --disable-warning=ExperimentalWarning demos/06_resources.ts",
+    "demo:07": "node --experimental-strip-types --disable-warning=ExperimentalWarning demos/07_rpc_stdio.ts",
+    "demo:08": "node --experimental-strip-types --disable-warning=ExperimentalWarning demos/08_rpc_socket.ts",
+    "demo:09": "node --experimental-strip-types --disable-warning=ExperimentalWarning demos/09_gateway.ts",
+    "demo:10": "node --experimental-strip-types --disable-warning=ExperimentalWarning demos/10_compaction.ts",
+    "demo:11": "node --experimental-strip-types --disable-warning=ExperimentalWarning demos/11_memory.ts",
+    "demo:12": "node --experimental-strip-types --disable-warning=ExperimentalWarning demos/12_tool_filter.ts",
+    "demo:13": "node --experimental-strip-types --disable-warning=ExperimentalWarning demos/13_planning.ts",
+    "demo:14": "node --experimental-strip-types --disable-warning=ExperimentalWarning demos/14_mcp.ts",
+    "run:all": "node --experimental-strip-types --disable-warning=ExperimentalWarning demos/run_all.ts",
+    "cli": "node --experimental-strip-types --disable-warning=ExperimentalWarning src/cli/main.ts",
+    "check": "npm run typecheck && npm run test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}

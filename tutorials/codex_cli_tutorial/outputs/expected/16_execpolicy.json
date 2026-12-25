@@ -1,0 +1,71 @@
+{
+  "rules": {
+    "count": 7,
+    "names": [
+      "allow_ls",
+      "allow_cat",
+      "allow_npm_test",
+      "allow_git_status",
+      "allow_git_diff",
+      "allow_git_log",
+      "forbid_rm_rf"
+    ]
+  },
+  "decisions": [
+    {
+      "command": "ls -la",
+      "decision": "allow"
+    },
+    {
+      "command": "npm test",
+      "decision": "allow"
+    },
+    {
+      "command": "npm publish",
+      "decision": "prompt"
+    },
+    {
+      "command": "git status",
+      "decision": "allow"
+    },
+    {
+      "command": "rm -rf build",
+      "decision": "forbidden",
+      "matchedRule": "forbid_rm_rf"
+    },
+    {
+      "command": "curl http://x",
+      "decision": "prompt"
+    }
+  ],
+  "compound": {
+    "command": "npm test && rm -rf /",
+    "decision": "forbidden",
+    "matchedRule": "forbid_rm_rf",
+    "segmentDecisions": [
+      {
+        "tokens": [
+          "npm",
+          "test"
+        ],
+        "decision": "allow",
+        "matchedRule": "allow_npm_test"
+      },
+      {
+        "tokens": [
+          "rm",
+          "-rf",
+          "/"
+        ],
+        "decision": "forbidden",
+        "matchedRule": "forbid_rm_rf"
+      }
+    ]
+  },
+  "unknown": {
+    "command": "kubectl apply -f deploy.yaml",
+    "decision": "prompt"
+  },
+  "parseError": "execpolicy: invalid decision at line 2",
+  "lesson": "execpolicy 按最长前缀匹配规则，单段未命中默认 prompt；复合命令逐段决策后取最严——一段 forbidden 就让整条命令被禁止；策略文件本身的语法错误必须带行号暴露，而不是运行时才崩"
+}

@@ -1,0 +1,71 @@
+{
+  "demo": "demo_13_sandbox_lease",
+  "payload": {
+    "acquire_log": [
+      {
+        "lease_id": "lease-0001",
+        "refcount": 1,
+        "reused": false,
+        "thread_id": "thread-a"
+      },
+      {
+        "lease_id": "lease-0001",
+        "refcount": 2,
+        "reused": true,
+        "thread_id": "thread-a"
+      },
+      {
+        "lease_id": "lease-0002",
+        "refcount": 1,
+        "reused": false,
+        "thread_id": "thread-b"
+      }
+    ],
+    "capacity_error": {
+      "message": "沙箱池已满：2/2",
+      "type": "SandboxCapacityError"
+    },
+    "final_stats": {
+      "acquire_log": [
+        {
+          "lease_id": "lease-0001",
+          "refcount": 1,
+          "reused": false,
+          "thread_id": "thread-a"
+        },
+        {
+          "lease_id": "lease-0001",
+          "refcount": 2,
+          "reused": true,
+          "thread_id": "thread-a"
+        },
+        {
+          "lease_id": "lease-0002",
+          "refcount": 1,
+          "reused": false,
+          "thread_id": "thread-b"
+        }
+      ],
+      "active": 0,
+      "leases": [],
+      "max_active": 2
+    },
+    "mapped_path": ".deer-flow/threads/thread-a/user-data/workspace",
+    "readback": "hello sandbox",
+    "readonly_error": {
+      "message": "只读挂载，禁止写入：/mnt/skills/evil.md",
+      "type": "SandboxPathError"
+    },
+    "released_after": {
+      "released_after_first_decrement": false,
+      "sandbox_released": true,
+      "thread_a_present": false,
+      "thread_b_present": false
+    },
+    "traversal_error": {
+      "message": "路径越界或未挂载：../../etc/passwd",
+      "type": "SandboxPathError"
+    }
+  },
+  "schema": "deerflow-snapshot/v1"
+}

@@ -1,0 +1,25 @@
+{
+  "demo": "prelude_01_state_graph",
+  "payload": {
+    "checkpoint_count": 5,
+    "final_counter": 2,
+    "last_checkpoint_next": null,
+    "message_contents": [
+      "覆盖后的第一条",
+      "原始第二条",
+      "追加的第三条"
+    ],
+    "message_ids": [
+      "m1",
+      "m2",
+      "m3"
+    ],
+    "node_sequence": [
+      "planner",
+      "worker",
+      "planner",
+      "worker"
+    ]
+  },
+  "schema": "deerflow-snapshot/v1"
+}

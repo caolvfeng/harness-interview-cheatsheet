@@ -1,0 +1,138 @@
+{
+  "lesson": "TUI 只消费事件日志做状态投影：delta 累积成进行中的助手条目，item 落地收尾；多前端各持游标，断线后从某个 seq 重放即可恢复一致视图。",
+  "statusLine": "idle",
+  "tokenUsage": {
+    "inputTokens": 265,
+    "outputTokens": 16,
+    "totalTokens": 281
+  },
+  "pendingSummary": "允许执行 npm test",
+  "transcript": "system: ● turn started\nuser: 看看工作区\ntool: $ ls -la → exit 0\nassistant: 工作区包含 a.txt 与 b.txt。\nsystem: ✔ turn completed\nsystem: approval requested: 允许执行 npm test\nsystem: ● turn started\nuser: 再确认依赖\nassistant: 第二轮补充：依赖目录已就位。\nsystem: ✔ turn completed",
+  "turnOneEntries": [
+    {
+      "kind": "system",
+      "text": "● turn started"
+    },
+    {
+      "kind": "user",
+      "text": "看看工作区"
+    },
+    {
+      "kind": "tool",
+      "text": "$ ls -la → exit 0"
+    },
+    {
+      "kind": "assistant",
+      "text": "工作区包含 a.txt 与 b.txt。"
+    },
+    {
+      "kind": "system",
+      "text": "✔ turn completed"
+    }
+  ],
+  "reconnect": {
+    "midpointSeq": 12,
+    "aEntriesAfterMidpoint": 5,
+    "bEntries": [
+      {
+        "kind": "system",
+        "text": "approval requested: 允许执行 npm test",
+        "seq": 13
+      },
+      {
+        "kind": "system",
+        "text": "● turn started",
+        "seq": 14
+      },
+      {
+        "kind": "user",
+        "text": "再确认依赖",
+        "seq": 16
+      },
+      {
+        "kind": "assistant",
+        "text": "第二轮补充：依赖目录已就位。",
+        "seq": 17
+      },
+      {
+        "kind": "system",
+        "text": "✔ turn completed",
+        "seq": 20
+      }
+    ],
+    "replayedCount": 5,
+    "consistent": true
+  },
+  "entries": [
+    {
+      "seq": 2,
+      "kind": "system",
+      "text": "● turn started",
+      "meta": {
+        "turnId": "turn_0002"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "user",
+      "text": "看看工作区"
+    },
+    {
+      "seq": 7,
+      "kind": "tool",
+      "text": "$ ls -la → exit 0",
+      "meta": {
+        "tool": "command_execution"
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "assistant",
+      "text": "工作区包含 a.txt 与 b.txt。",
+      "meta": {
+        "provisional": false,
+        "settled": true
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "system",
+      "text": "✔ turn completed"
+    },
+    {
+      "seq": 13,
+      "kind": "system",
+      "text": "approval requested: 允许执行 npm test",
+      "meta": {
+        "requestId": "apr_001"
+      }
+    },
+    {
+      "seq": 14,
+      "kind": "system",
+      "text": "● turn started",
+      "meta": {
+        "turnId": "turn_0007"
+      }
+    },
+    {
+      "seq": 16,
+      "kind": "user",
+      "text": "再确认依赖"
+    },
+    {
+      "seq": 17,
+      "kind": "assistant",
+      "text": "第二轮补充：依赖目录已就位。",
+      "meta": {
+        "provisional": false,
+        "settled": true
+      }
+    },
+    {
+      "seq": 20,
+      "kind": "system",
+      "text": "✔ turn completed"
+    }
+  ]
+}

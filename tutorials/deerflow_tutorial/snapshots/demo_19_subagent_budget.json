@@ -1,0 +1,65 @@
+{
+  "demo": "demo_19_subagent_budget",
+  "payload": {
+    "cases": [
+      {
+        "error_code": "max_concurrent_exceeded",
+        "name": "concurrent_rejected",
+        "status": "rejected",
+        "turns": 0
+      },
+      {
+        "error_code": null,
+        "name": "normal_completed",
+        "status": "completed",
+        "turns": 1
+      },
+      {
+        "error_code": null,
+        "name": "second_completed",
+        "status": "completed",
+        "turns": 1
+      },
+      {
+        "error_code": "max_total_exceeded",
+        "name": "total_rejected",
+        "status": "rejected",
+        "turns": 0
+      },
+      {
+        "error_code": "max_turns_exhausted",
+        "name": "max_turns_exhausted",
+        "status": "budget_exhausted",
+        "turns": 3
+      },
+      {
+        "error_code": "cancelled",
+        "name": "cancelled",
+        "status": "cancelled",
+        "turns": 1
+      },
+      {
+        "error_code": "timeout",
+        "name": "timeout",
+        "status": "timeout",
+        "turns": 1
+      }
+    ],
+    "stats": {
+      "active": [],
+      "budget": {
+        "default_max_turns": 3,
+        "default_timeout_s": 10.0,
+        "max_concurrent": 1,
+        "max_total": 2
+      },
+      "correlations": {},
+      "counts": {
+        "completed": 2,
+        "rejected": 2
+      },
+      "total_started": 2
+    }
+  },
+  "schema": "deerflow-snapshot/v1"
+}

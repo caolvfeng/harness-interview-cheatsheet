@@ -1,0 +1,36 @@
+
+== 1. 脚本化模型：先发起一次 memory 工具调用，再给纯文本答复 ==
+
+== 2. run_conversation 一轮走完：追加用户消息 → 冻结 prompt → 预检 → 迭代循环 → 落库 ==
+- final_text: 已记录偏好：先给结论再给依据。
+- iterations（预算消耗）: 2
+- 历史条数: 4
+- 历史角色序列: ['user', 'assistant', 'tool', 'assistant']
+- 事件骨架: ['prompt_frozen', 'prompt_ready', 'step', 'request', 'api_call', 'tool_calls', 'tool_result', 'step', 'request', 'api_call', 'final']
+- 工具调用事件: {"i": 5, "n": 1, "names": ["memory"], "type": "tool_calls"}
+- 工具结果事件: {"chars": 86, "i": 6, "index": 0, "name": "memory", "ok": true, "type": "tool_result"}
+
+== 3. AgentResult 状态位：压缩 / 中断 / 预算耗尽 / 回退 ==
+- compressed: False
+- interrupted: False
+- budget_exhausted: False
+- fallback_used: False
+- session_id: s_<ID>
+- total_usage: {"completion_tokens": 0, "prompt_tokens": 0}
+
+== 4. IterationBudget：线程安全的 consume / refund，父子各自一份 ==
+- 首次 consume: True
+- 二次 consume: True
+- used / remaining: 2 / 1
+- refund 后 used: 1
+- 三次 consume 后耗尽: [True, True]
+- 耗尽后 consume 返回 False: False
+- 耗尽后 remaining: 0
+
+== 5. 预算耗尽路径：工具调用一直不停，超过 max_turns 时给出停止答复，不再调模型 ==
+- budget_exhausted: True
+- 停止答复前缀: （迭代预算已耗尽：本轮在
+- 只消耗了 1 轮: 1
+
+== 结论 ==
+- 一句话: 一轮对话在门面方法里串起持久化、冻结 prompt、预检压缩与迭代循环；每轮受独立 IterationBudget 约束，工具调用成对回填，预算耗尽或被中断都有明确状态位，历史不被脏响应污染

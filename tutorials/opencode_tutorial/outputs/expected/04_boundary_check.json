@@ -1,0 +1,13 @@
+{
+  "repository": {
+    "checkedFiles": 5,
+    "violations": []
+  },
+  "injectedViolation": {
+    "checkedFiles": 1,
+    "violations": [
+      "transport.ts -> runtime.ts"
+    ]
+  },
+  "lesson": "分层不是口号：真实仓库用 import-boundary 测试保证 Client 永不导入 Core/Server，才能安全打包进浏览器"
+}

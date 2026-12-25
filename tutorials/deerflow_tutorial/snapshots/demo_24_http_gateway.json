@@ -1,0 +1,96 @@
+{
+  "demo": "demo_24_http_gateway",
+  "payload": {
+    "event_count": 23,
+    "responses": [
+      {
+        "label": "GET /healthz",
+        "status": 200,
+        "summary": {
+          "status": "ok"
+        }
+      },
+      {
+        "label": "POST /api/threads 无 X-User-Id",
+        "status": 401,
+        "summary": {
+          "error_code": "unauthorized"
+        }
+      },
+      {
+        "label": "POST /api/threads 带 header",
+        "status": 201,
+        "summary": {
+          "thread_id": "thread-0001"
+        }
+      },
+      {
+        "label": "GET /api/threads/{id}",
+        "status": 200,
+        "summary": {
+          "title": "成本调研"
+        }
+      },
+      {
+        "label": "POST /api/threads/{id}/runs",
+        "status": 200,
+        "summary": {
+          "run_status": "completed"
+        }
+      },
+      {
+        "label": "GET /api/threads/{id}/state",
+        "status": 200,
+        "summary": {
+          "title": "调研成本 Agent 选型"
+        }
+      },
+      {
+        "label": "GET /api/runs/{id}",
+        "status": 200,
+        "summary": {
+          "run_status": "completed"
+        }
+      },
+      {
+        "label": "GET /api/runs/{id}/events",
+        "status": 200,
+        "summary": {
+          "event_count": 23
+        }
+      },
+      {
+        "label": "GET /api/runs/{id}/stream",
+        "status": 200,
+        "summary": {
+          "sse_frame_count": 23
+        }
+      },
+      {
+        "label": "GET 未知线程",
+        "status": 404,
+        "summary": {
+          "error_code": "thread_not_found"
+        }
+      },
+      {
+        "label": "DELETE /api/threads/{id}",
+        "status": 405,
+        "summary": {
+          "error_code": "method_not_allowed"
+        }
+      },
+      {
+        "label": "POST run 非法 input",
+        "status": 400,
+        "summary": {
+          "error_code": "invalid_input"
+        }
+      }
+    ],
+    "run_status": "completed",
+    "sse_frame_count": 23,
+    "state_title": "调研成本 Agent 选型"
+  },
+  "schema": "deerflow-snapshot/v1"
+}

@@ -1,0 +1,23 @@
+
+== 1. 文件工具：列目录、读文件、越界与缺失处理 ==
+- list_dir: ['bom.csv']
+- read bom.csv: {"chars": 25, "content": "方案,单价(元/米)\nA,12.5\nB,11.8", "name": "bom.csv", "ok": true}
+- read 缺失: {"error": "文件不存在", "name": "no_such.csv", "ok": false}
+- 越界读取: {"error": "路径越界", "name": "../secret.csv", "ok": false}
+
+== 2. 代码执行工具：stdout / exit / stderr 契约 ==
+- run 代码: {"exit": 0, "stderr": "", "stdout": "print(BOM 差价 0.7 元/米)"}
+- 编排层截断: True
+- 编排层 exit: 0
+
+== 3. 浏览器工具：打开页面 → 快照标题/正文/链接 → 跟随链接 ==
+- open 首页: {"links": ["https://example.com/bom/quote", "https://example.com/bom/spec"], "ok": true, "text": "方案 A 12.5 元/米，方案 B 11.8 元/米", "title": "线束 BOM 成本对比", "url": "https://example.com/bom"}
+- 跟随链接: {"links": [], "ok": true, "text": "三家备选报价已汇总", "title": "供应商报价", "url": "https://example.com/bom/quote"}
+- 访问历史: ['https://example.com/bom', 'https://example.com/bom/quote']
+
+== 4. supervisor 边界：非标协议与缺失页面 ==
+- 拦截 file://: {"blocked": true, "ok": false, "reason": "supervisor 拦截：仅允许 http/https", "url": "file:///etc/passwd"}
+- 缺失页面: {"blocked": false, "ok": false, "reason": "页面不存在", "url": "https://example.com/missing"}
+
+== 结论 ==
+- 一句话: 文件工具限目录内读写，代码执行在隔离后端返回 stdout/exit/stderr，浏览器经 supervisor 只放行 http/https 并产出页面快照；三类工具都挂在统一执行编排层之后，危险命令另走审批钩子

@@ -1,6 +1,6 @@
-# Agent 工程面试速记（Harness · RAG）
+# Agent 工程面试速记（Harness · RAG）与七套产品级教程
 
-面向面试的**机制级**概念速记，两篇姊妹文档。均采用"先总后分、以关系带概念"的结构：先用一张分层总图讲清各组件职责与数据流，再每章用"本章导览"四件套展开（问题定位 → 子部件清单 → 组件内关系图 → 对外接口），落到字段契约、失败路径与设计取舍。
+面向面试的**机制级**概念速记（两篇姊妹文档），外加七套可运行的 Agent 产品/框架工程化教程。概念文档均采用"先总后分、以关系带概念"的结构：先用一张分层总图讲清各组件职责与数据流，再每章用"本章导览"四件套展开（问题定位 → 子部件清单 → 组件内关系图 → 对外接口），落到字段契约、失败路径与设计取舍。
 
 ## 文档导航
 
@@ -46,7 +46,25 @@
 
 ---
 
+## 三、七套 Agent 产品/框架工程化教程（`tutorials/`）
+
+每套教程同一套方法论：以真实开源产品为基线，配套零依赖、可离线运行的 `mini_*` 教学内核逐段复刻其 Harness 组成，含可运行 demo、确定性快照、测试与 Word 讲义，无需 API Key。
+
+| 教程 | 基线产品 | 教学内核 | 入口 |
+|---|---|---|---|
+| DeepAgents | 真实 `deepagents==0.7.37` | `mini_deepagents`（Python） | [README](./tutorials/deepagents_tutorial/README.md) |
+| DeerFlow | 字节 `bytedance/deer-flow` | `mini_deerflow`（Python，32 demo） | [README](./tutorials/deerflow_tutorial/README.md) |
+| DeepSeek Harness | 官方 DSH tgz 参考包（含解包源码） | `mini_dsh`（TS/Python） | [README](./tutorials/dsh_tutorial/README.md) |
+| Codex CLI | 真实 `openai/codex`（Rust，固定 commit） | `mini_codex`（TypeScript，零依赖） | [README](./tutorials/codex_cli_tutorial/README.md) |
+| Hermes Agent | `NousResearch/hermes-agent` | `mini_hermes`（Python，32 案例） | [README](./tutorials/hermes_agent_tutorial/README.md) |
+| PI Agent | `earendil-works/pi`（pi-mono） | TypeScript 复刻，按 16 个 Harness 组成组织 | [README](./tutorials/pi_agent_tutorial/README.md) |
+| OpenCode | 真实 opencode | `mini_opencode`（可离线运行） | [README](./tutorials/opencode_tutorial/README.md) |
+
+> 已排除 `.venv`、`node_modules`、`__pycache__`、`target` 等依赖与缓存，以及与源码目录重复的打包 zip；Word 讲义（docx）随教程保留。
+
+---
+
 ## 阅读建议
 
 - 面试速记：先读每篇的"总图"建立全局心智模型，再按章看"本章导览"与章末问答、追问链。
-- 工程落地：按组件章节顺序读，配合总图的依赖关系表定位自己关心的环节。
+- 工程落地：先读两篇概念文档建立框架，再进入 `tutorials/` 选一套产品，跑通 demo 与测试，对照 mini 内核与真实源码精读。

@@ -1,0 +1,41 @@
+
+== 1. add：条目去重、§ 分隔符拒绝、写入即落盘 ==
+- add #1: {"message": "已添加条目（11/40）", "success": true, "target": "memory", "usage": "11/40"}
+- add #2: {"message": "已添加条目（29/40）", "success": true, "target": "memory", "usage": "29/40"}
+- usage(memory): 29/40
+- 重复条目拒绝: {"error": "重复条目", "failure_class": "invalid", "success": false, "target": "memory", "usage": "29/40"}
+- § 拒绝: {"error": "条目内不允许出现 § 分隔符", "failure_class": "invalid", "success": false, "target": "memory", "usage": "29/40"}
+
+== 2. replace：整条替换，old_text 需唯一匹配 ==
+- replace: {"message": "已整条替换条目 #1（29/40）", "success": true, "target": "memory", "usage": "29/40"}
+- 未匹配拒绝: {"error": "old_text 未匹配到任何条目", "failure_class": "invalid", "success": false, "target": "memory", "usage": "29/40"}
+
+== 3. patch：条目内子串替换，不重写整条 ==
+- patch: {"message": "已在条目 #1 内替换子串（30/40）", "success": true, "target": "memory", "usage": "30/40"}
+- 当前条目: ["用户偏好：回答先给结论", "常用 Python；BOM汇总表"]
+
+== 4. 超限拒绝：不静默丢弃，原内容完整保留 ==
+- 超限 add: {"error": "超限：写入后 51 字符 > 上限 40；请先 remove/patch 或改写得更短（本次写入未生效，原内容完整保留）", "failure_class": "over_limit", "success": false, "target": "memory", "usage": "30/40"}
+- 超限后条目未变: ["用户偏好：回答先给结论", "常用 Python；BOM汇总表"]
+- usage 仍为: 30/40
+
+== 5. USER.md：用户画像独立上限，互不挤占 ==
+- add user: {"message": "已添加条目（13/40）", "success": true, "target": "user", "usage": "13/40"}
+- user 超限拒绝: {"error": "超限：写入后 43 字符 > 上限 40；请先 remove/patch 或改写得更短（本次写入未生效，原内容完整保留）", "failure_class": "over_limit", "success": false, "target": "user", "usage": "13/40"}
+
+== 6. memory 工具封装：模型只见到 JSON 结果，没有 read 动作 ==
+- tool add: {"success": true, "target": "user", "message": "已添加条目（24/40）", "usage": "24/40"}
+- tool patch user: {"success": true, "target": "user", "message": "已在条目 #0 内替换子串（22/40）", "usage": "22/40"}
+- 未知动作: {"success": false, "error": "未知 action: fly（可用：add / replace / patch / remove）"}
+
+== 7.  volatile 层快照：系统 prompt 注入的就是这份渲染结果 ==
+- MEMORY.md 快照: "用户偏好：回答先给结论\n§\n常用 Python；BOM汇总表"
+- USER.md 快照: "成本工程师，成本工程部\n§\n关注线束选型口径"
+- 磁盘 MEMORY.md 存在: True
+
+== 8. remove：按唯一子串删除条目 ==
+- remove: {"message": "已删除条目 #1（11/40）", "success": true, "target": "memory", "usage": "11/40"}
+- 删除后条目: ["用户偏好：回答先给结论"]
+
+== 结论 ==
+- 一句话: 两份文件各有字符上限，超限直接拒绝并保留原文；add/replace/patch/remove 都走同一提交校验，记忆内容以会话开始时的快照注入 volatile 层

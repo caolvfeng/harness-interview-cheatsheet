@@ -1,0 +1,35 @@
+
+== 1. 注册：显式 register 与装饰器两种入口 ==
+- schemas: [{"description": "计算成本差价", "name": "calc", "parameters": {"properties": {"expr": {"type": "string"}}, "type": "object"}}, {"description": "回显文本", "name": "echo", "parameters": {"properties": {"text": {"type": "string"}}, "type": "object"}}]
+- describe: [{"check": true, "name": "calc", "source": "builtin", "toolset": "core", "why": "no_check"}, {"check": true, "name": "echo", "source": "builtin", "toolset": "core", "why": "no_check"}]
+
+== 2. check_fn 门控：TTL 缓存，异常按不可用处理 ==
+- 第一次 check: (True, 'ok')
+- 缓存期内第二次 check（不再调 gate）: (True, 'ok')
+- gate 调用次数: 1
+- TTL 过期后重检: (False, 'check_fn_false')
+- 异常按不可用: (False, 'check_fn_error:RuntimeError')
+- available: ['calc', 'echo']
+- unavailable: {"flaky": "check_fn_error:RuntimeError", "gated": "check_fn_false"}
+
+== 3. 分发：成功 / 未知 / 门控失败 / 异常统一包装 ==
+- dispatch ok: 差价=A-B
+- dispatch 未知: 未知工具: no_such_tool
+- dispatch 门控失败: 工具 flaky 当前不可用（check_fn_error:RuntimeError）
+- 异常被包装: True
+- 错误前缀: ValueError: 计算翻车
+Traceback (mo
+
+== 4. discover：声明 TOOL_NAMES，少登记一个就报错 ==
+- discover 缺登记: MissingRegistrationError: 声明 beta 但未登记
+- discover 全登记: ['alpha', 'beta']
+
+== 5. 拦截工具集合：四个 agent 级工具不走注册表 ==
+- AGENT_LOOP_TOOLS: ['delegate_task', 'memory', 'session_search', 'todo_list']
+
+== 6. 动态摘除：MCP 断线时 unregister 工具 ==
+- 摘除后 schemas 不含 echo: True
+- 摘除后分发: 未知工具: echo
+
+== 结论 ==
+- 一句话: 工具经注册表统一暴露 schema 与分发；check_fn 带 TTL 缓存、异常按不可用，任何处理器异常都被包装成 ToolResult 不炸循环；四个 agent 级拦截工具由循环内联处理

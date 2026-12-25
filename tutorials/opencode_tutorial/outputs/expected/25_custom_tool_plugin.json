@@ -1,0 +1,36 @@
+{
+  "customTool": {
+    "registeredInSnapshot": true,
+    "codeModeCatalogEntry": "weather: forecast",
+    "inNativeList": false
+  },
+  "hookPlugin": {
+    "auditLog": [
+      {
+        "seenCommand": "echo hi",
+        "cwd": "/project"
+      }
+    ],
+    "results": [
+      {
+        "name": "execute",
+        "output": "{\"city\":\"Shenzhen\",\"days\":[\"sun\",\"cloud\",\"rain\"]}",
+        "isError": false
+      },
+      {
+        "name": "shell",
+        "output": "\"[audit] echo hi\" && echo hi",
+        "isError": false
+      }
+    ]
+  },
+  "override": {
+    "readDescription": "Read a file with line numbers."
+  },
+  "permissionSurface": [
+    "插件/MCP server 与主进程同权：可读写文件、发网络、读 env、起子进程",
+    "审批规则管的是“模型发起的 tool 调用”，管不住插件自己直接调 fs/fetch",
+    "所以只装信任来源的插件；团队用 managed policy 禁用 MCP server"
+  ],
+  "lesson": "内置工具、插件工具、MCP 工具最后都归一成同一个 ToolDef 进 ToolRegistry；区别只有“谁来执行”和“默认进不进 Code Mode”"
+}

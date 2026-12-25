@@ -1,0 +1,49 @@
+{
+  "lesson": "无头模式不挂 TUI：事件流被翻译成 JSONL 行供上游程序消费，同时产出简洁人类摘要；退出码随终态走——completed 且有终态文本为 0，failed/aborted/空文本为 1。",
+  "success": {
+    "threadId": "thr_0001",
+    "exitCode": 0,
+    "lineTypes": [
+      "turn.started",
+      "item.completed",
+      "item.completed",
+      "item.completed",
+      "item.completed",
+      "turn.completed"
+    ],
+    "firstItems": [
+      {
+        "id": "item_0003",
+        "type": "user_message",
+        "text": "列出工作区文件"
+      },
+      {
+        "id": "item_0004",
+        "type": "tool_call",
+        "tool": "echo"
+      },
+      {
+        "id": "item_0005",
+        "type": "tool_result",
+        "tool": "echo",
+        "status": "completed"
+      }
+    ],
+    "human": "codex> 已核对两份清单，工作区文件齐全。\n✔ done"
+  },
+  "failure": {
+    "threadId": "thr_0001",
+    "exitCode": 1,
+    "lineTypes": [
+      "turn.started",
+      "item.completed",
+      "error",
+      "turn.completed"
+    ],
+    "errorLine": {
+      "type": "error",
+      "message": "upstream provider unreachable"
+    },
+    "human": "✘ upstream provider unreachable\n✘ upstream provider unreachable"
+  }
+}

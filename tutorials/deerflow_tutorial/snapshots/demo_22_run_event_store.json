@@ -1,0 +1,93 @@
+{
+  "demo": "demo_22_run_event_store",
+  "payload": {
+    "count": 8,
+    "events": [
+      {
+        "namespace": "root",
+        "seq": 1,
+        "type": "run.created"
+      },
+      {
+        "namespace": "root",
+        "seq": 2,
+        "type": "run.started"
+      },
+      {
+        "namespace": "root",
+        "seq": 3,
+        "type": "message.delta"
+      },
+      {
+        "namespace": "subagent:sa-1",
+        "seq": 4,
+        "type": "subagent.started"
+      },
+      {
+        "namespace": "root",
+        "seq": 5,
+        "type": "tool.started"
+      },
+      {
+        "namespace": "subagent:sa-1",
+        "seq": 6,
+        "type": "subagent.finished"
+      },
+      {
+        "namespace": "root",
+        "seq": 7,
+        "type": "message.delta"
+      },
+      {
+        "namespace": "root",
+        "seq": 8,
+        "type": "run.finished"
+      }
+    ],
+    "gap_error": "ValueError: 事件 seq 必须连续：期望 2，得到 3",
+    "replay_after_2": [
+      {
+        "namespace": "root",
+        "seq": 3,
+        "type": "message.delta"
+      },
+      {
+        "namespace": "subagent:sa-1",
+        "seq": 4,
+        "type": "subagent.started"
+      },
+      {
+        "namespace": "root",
+        "seq": 5,
+        "type": "tool.started"
+      },
+      {
+        "namespace": "subagent:sa-1",
+        "seq": 6,
+        "type": "subagent.finished"
+      },
+      {
+        "namespace": "root",
+        "seq": 7,
+        "type": "message.delta"
+      },
+      {
+        "namespace": "root",
+        "seq": 8,
+        "type": "run.finished"
+      }
+    ],
+    "run_status": "completed",
+    "types": [
+      "run.created",
+      "run.started",
+      "message.delta",
+      "subagent.started",
+      "tool.started",
+      "subagent.finished",
+      "message.delta",
+      "run.finished"
+    ]
+  },
+  "schema": "deerflow-snapshot/v1"
+}

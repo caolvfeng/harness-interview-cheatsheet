@@ -1,0 +1,39 @@
+
+== 1. 建会话并逐条追加消息（user / assistant 交替落库） ==
+- parent 会话消息数: 4
+- 回放角色序列: ['user', 'assistant', 'user', 'assistant']
+- 回放首条正文: 汇总华东区 BOM wire cost
+
+== 2. FTS5 检索：只索引有文本的 user/assistant/tool 消息 ==
+- 命中条数: 4
+- 命中 [s_demo_parent:1]: 汇总华东区 [BOM] wire cost
+- 命中 [s_demo_parent:3]: 再看华南区 [BOM] wire cost
+- 命中 [s_demo_parent:2]: 华东区线束合计 12.4 万元（[BOM] wire）
+- 命中 [s_demo_parent:4]: 华南区线束合计 9.8 万元（[BOM] wire）
+- 检索标题: 成本汇总
+
+== 3. 压缩产生子会话：父子靠 parent_id 串联，父会话完整保留 ==
+- child 会话 id: s_<ID>
+- parent 消息数（未被删改）: 4
+- child 消息数: 1
+- 血缘 chain: ["s_demo_parent", "s_<ID>"]
+- root: s_demo_parent
+- depth: 1
+- parent 的 children: ["s_<ID>"]
+
+== 4. SessionSearch 工具：召回 → 片段 → 带出处摘要，可排除当前会话 ==
+- 命中条数: 4
+- truncated: False
+- 摘要: 关于「wire」共命中 4 条历史记录：
+- [s_demo_parent:1] 汇总华东区 BOM [wire] cost
+- [s_demo_parent:3] 再看华南区 BOM [wire] cost
+- [s_demo_parent:2] 华东区线束合计 12.4 万元（BOM [wire]）
+- [s_demo_parent:4] 华南区线束合计 9.8 万元（BOM [wire]）
+- 排除当前会话后 child 自身不命中: True
+
+== 5. 跨会话检索：子会话摘要也可被后续问题召回 ==
+- “BOM”命中会话数: 2
+- 命中 citation: ["[s_demo_parent:1]", "[s_demo_parent:3]", "[s_demo_parent:2]", "[s_demo_parent:4]", "[s_<ID>:1]"]
+
+== 结论 ==
+- 一句话: 消息按 session_id + seq 落 SQLite，FTS5 只索引有文本的内容；压缩不删历史而是另起子会话，血缘沿 parent_id 回溯，检索结果带会话与序号出处可回溯

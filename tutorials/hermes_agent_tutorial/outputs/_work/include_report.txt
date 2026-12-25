@@ -1,0 +1,707 @@
+[00a_p0.md:50] include real:AGENTS.md#L1-L18  (18 行)
+  前文: 各目录的职责一句话：`agent/` 是“想一轮”的循环与状态；`tools/` 是“动手”的工具注册、分发与执行环境；`gateway/` 是“被谁叫起来”的常驻入口；`pers / **先看仓库自带的开发约定。** 根目录 `AGENTS.md` 是真实工程的设计与评审准则，其中“per-conversation prompt caching is sacre
+  代码首行: # Hermes Agent - Development Guide
+  代码末行: - **Per-conversation prompt caching is sacred.** Mutating past context, swapping toolsets,
+  后文: **门面类长什么样。** `run_agent.py` 是入口门面，`class AIAgent` 通过继承一组 mixin 拼装出流式、中 / {{include:real:run_agent.py#L216-L230}}
+
+[00a_p0.md:54] include real:run_agent.py#L216-L230  (15 行)
+  前文: **门面类长什么样。** `run_agent.py` 是入口门面，`class AIAgent` 通过继承一组 mixin 拼装出流式、中断、持久化、压缩、回调等能力；真实工程把
+  代码首行: class AIAgent(
+  代码末行: return self._base_url
+  后文: **为什么是“真实 Python 选段 + 无依赖 mini 镜像”。** 真实工程为了流式输出、20+ 回调形参、多平台并发，循环被拆进上 / **先文档后代码的读法。** 建议每个小节先读正文结论与术语卡，再进 `mini_hermes` 对应模块看数据结构与分支，最后回到 `{{
+
+[00a_p0.md:117] include real:agent/system_prompt.py#L1-L12  (12 行)
+  前文: ### 三、真实源码逐段讲解 / **三层 prompt 与会话内冻结。** 真实工程的 `agent/system_prompt.py` 文件头注释写得很明确：系统 prompt 每个会话构建一次、跨轮复用，只有
+  代码首行: """System-prompt assembly for :class:`AIAgent`.
+  代码末行: 
+  后文: **教学镜像里的冻结快照。** `FrozenPrompt` 把三层渲染结果固化成只读文本，`build_count` 记录构建次数；记忆通 / {{include:mini_hermes/prompt.py#L66-L83}}
+
+[00a_p0.md:121] include mini_hermes/prompt.py#L66-L83  (18 行)
+  前文: **教学镜像里的冻结快照。** `FrozenPrompt` 把三层渲染结果固化成只读文本，`build_count` 记录构建次数；记忆通过 `render_target` 以会
+  代码首行: class FrozenPrompt:
+  代码末行: return cls(PromptBuilder.build(**kwargs))
+  后文: **同步主循环与后台线程分工。** 真实工程与教学镜像都用同步写法：主流程在主线程跑 `run_conversation`，真正的 HTTP / {{include:mini_hermes/loop.py#L207-L227}}
+
+[00a_p0.md:125] include mini_hermes/loop.py#L207-L227  (21 行)
+  前文: **同步主循环与后台线程分工。** 真实工程与教学镜像都用同步写法：主流程在主线程跑 `run_conversation`，真正的 HTTP 请求在子线程执行；主线程循环等待中断信
+  代码首行: def _interruptible_api_call(self, api_messages: list[dict[str, Any]], tools: list[dict[str
+  代码末行: return box["resp"]
+  后文: 这里的分工要点：子线程只负责“把请求发出去、把结果收回来”，不触碰历史；主线程持有消息列表与预算，决定继续、中断还是落盘。为什么中断后不能把 / **消息历史就是纯 list of dict。** 内部历史是一个普通的 `list[dict]`，每条消息带 `role`、`conten
+
+[00a_p0.md:189] include real:tools/calls.py#L69-L80  (12 行)
+  前文: **内部消息模型。** AIAgent 全程使用 OpenAI 风格的 `list[dict]`：`system`/`user`/`assistant`/`tool` 四种角色；a / **四个 agent 级拦截工具。** 真实工程里有四个工具需要访问 agent 级状态（会话、记忆、检索、委派），不走普通注册表分发，而是由循环内拦截；这组名单在 `tools/
+  代码首行: 
+  代码末行: def _tool_result_observer_fields(tool_name: str, result: Any) -> tuple[str, Optional[str],
+  后文: **严格交替规则。** 教学镜像的 `validate_alternation` 把约束写成可执行校验，规则编号 R1–R6： / - R1：`system` 只能出现一次且必须在最前；
+
+[00a_p0.md:200] include mini_hermes/message.py#L74-L95  (22 行)
+  前文: - R4：不允许出现没有对应 tool_call 的孤立 tool 消息； / - R5：不允许连续两条 user，也不允许连续两条纯文本 assistant； / - R6：最后一条必须是 assistant 的纯文本答复，才构成完整回合。
+  代码首行: def validate_alternation(messages: list[dict[str, Any]]) -> list[str]:
+  代码末行: 
+  后文: **tool pair 区间。** `tool_pairs` 返回每个“assistant(tool_calls) 下标 → 最后一个对应  / {{include:mini_hermes/message.py#L149-L163}}
+
+[00a_p0.md:204] include mini_hermes/message.py#L149-L163  (15 行)
+  前文: **tool pair 区间。** `tool_pairs` 返回每个“assistant(tool_calls) 下标 → 最后一个对应 tool 下标”的闭区间；第 11 章压
+  代码首行: def tool_pairs(messages: list[dict[str, Any]]) -> list[tuple[int, int]]:
+  代码末行: i += 1
+  后文: 这里的设计代价要说清：严格交替是一种强约束，好处是回放、压缩、轨迹导出都能靠相邻关系配对，不需要额外索引；代价是任何往历史里塞消息的代码（重 / **推理内容为什么单列。** `reasoning` 不混进 `content`，是因为不同 provider 对思考链的策略不同：有的端点
+
+[00a_p0.md:282] include real:gateway/run.py#L3073-L3089  (17 行)
+  前文: | 持久化与画像 | `persistence/sqlite/`、`SOUL.md`、`AGENTS.md`、`.hermes.md` | `session.py`、`person / | 可观测 | 按职责归并的 8 类回调、usage 统计 | `callbacks.py` | demo_27 | / **链路一：Gateway 收到消息 → 授权 → 会话键 → 带历史 AIAgent → 工具循环 → 回传平台。** 真实工程 `gateway/run.py` 的 `Gate
+  代码首行: class GatewayRunner(
+  代码末行: _busy_input_mode: str = "interrupt"
+  后文: 教学镜像里，`handle` 方法按顺序完成 hooks、授权、会话键、斜杠命令、互斥锁、取/建 agent、跑一轮、回传与镜像： / {{include:mini_hermes/gateway.py#L102-L130}}
+
+[00a_p0.md:286] include mini_hermes/gateway.py#L102-L130  (29 行)
+  前文: 教学镜像里，`handle` 方法按顺序完成 hooks、授权、会话键、斜杠命令、互斥锁、取/建 agent、跑一轮、回传与镜像：
+  代码首行: def handle(self, ev: MessageEvent) -> GatewayReply:
+  代码末行: return GatewayReply("denied", reply="该群未授权，消息已忽略")
+  后文: 整条链路的文字视图： / ```text
+
+[00a_p0.md:305] include mini_hermes/cron.py#L161-L182  (22 行)
+  前文: → 适配器回传答复；按 mirror_to 镜像到其他平台 / ``` / **链路二：Cron 触发 → 新建无历史 AIAgent → 注入技能 → 执行 → 投递。** 定时任务与 Gateway 链路不同：每次触发都是一个全新、无历史的 agent
+  代码首行: def fire(self, job: CronJob, now: float | None = None) -> CronFire:
+  代码末行: return fire
+  后文: 文字视图： / ```text
+
+[01_p1.md:34] include real:run_agent.py#L216-L237  (22 行)
+  前文: ### 三、真实源码逐段讲解 / **结论先行：真实工程的入口数量比五个还多（CLI、Gateway、ACP、cron、子代理、API 库等），但它们共享同一个 `AIAgent` 类；差异只体现在“谁构造它、传哪
+  代码首行: class AIAgent(
+  代码末行: 
+  后文: 这段里能看到三件事：第一，`class AIAgent(...)` 继承链挂着 `ClientLifecycleMixin`、`Stream / 门面方法在 `TurnFacadeMixin` 上。`run_conversation()` 接收用户消息、可选历史与一批持久化/元数据参数
+
+[01_p1.md:40] include real:agent/turn_facade.py#L45-L58  (14 行)
+  前文: 这段里能看到三件事：第一，`class AIAgent(...)` 继承链挂着 `ClientLifecycleMixin`、`StreamDeliveryMixin`、`Inte / 门面方法在 `TurnFacadeMixin` 上。`run_conversation()` 接收用户消息、可选历史与一批持久化/元数据参数，最终把完整回合的结构化结果交回调用方；
+  代码首行: def run_conversation(
+  代码末行: ) -> dict[str, Any]:
+  后文: 对照真实源码末尾的 `chat()`（L263-L265）：`return self.run_conversation(message, s / 教学镜像把五种入口压到一个文件里。下面这段覆盖库入口与 CLI 入口：库入口直接 new 一个 agent 后跑一轮；CLI 入口在同一个 
+
+[01_p1.md:46] include mini_hermes/entries.py#L35-L59  (25 行)
+  前文: 对照真实源码末尾的 `chat()`（L263-L265）：`return self.run_conversation(message, stream_callback=strea / 教学镜像把五种入口压到一个文件里。下面这段覆盖库入口与 CLI 入口：库入口直接 new 一个 agent 后跑一轮；CLI 入口在同一个 agent 上循环读行，直到 `/exi
+  代码首行: def run_library(make_agent: Callable[[], Any], text: str) -> EntryResult:
+  代码末行: return EntryResult("cli", final, agent.session_id, len(agent.messages), all_events, output
+  后文: 逐项对照：`run_library` 调 `agent.run_conversation(text)`，从返回值取 `final_text` / 剩下三个入口在 `entries.py` 里的分工同样清楚：`run_gateway` 构造 `GatewayRunner` 投一条 `Me
+
+[01_p1.md:128] include real:gateway/platforms/event.py#L103-L122  (20 行)
+  前文: ### 三、真实源码逐段讲解 / **先看归一化事件。** 真实工程里每个平台适配器（Telegram、Discord、Slack、邮件、企业微信等）都把自己的原生消息翻译成同一个 `MessageEvent`，内
+  代码首行: @dataclass
+  代码末行: ledger_message_id: Optional[str] = None
+  后文: 事件字段里，`text` 是归一化正文，`user_id / user_name` 标记作者，`source` 携带完整会话来源（平台、会话 / **再看主入口。** 真实入站处理 `_handle_message` 的 docstring 就把链路写死了：auth → command
+
+[01_p1.md:134] include real:gateway/run_inbound.py#L1374-L1399  (26 行)
+  前文: 事件字段里，`text` 是归一化正文，`user_id / user_name` 标记作者，`source` 携带完整会话来源（平台、会话类型、chat_id、线程等），`raw / **再看主入口。** 真实入站处理 `_handle_message` 的 docstring 就把链路写死了：auth → command check → running-age
+  代码首行: async def _handle_message(self, event: MessageEvent) -> Optional[str]:
+  代码末行: _answered, _reply = await self._hm_pre_turn_intercepts(event, source, _quick_key, is_inter
+  后文: 这段顺序对应镜像 `GatewayRunner.handle()` 的分支：先做事件准入（admission）与急停闸门，再算会话键，接着做 / 授权在真实工程里是多层并集：可信上游委派、群聊白名单、平台角色授权、配对存储、环境变量/配置白名单依次判定。锁定源码口径下，配对存储（pai
+
+[01_p1.md:142] include mini_hermes/gateway.py#L117-L160  (44 行)
+  前文: 授权在真实工程里是多层并集：可信上游委派、群聊白名单、平台角色授权、配对存储、环境变量/配置白名单依次判定。锁定源码口径下，配对存储（pairing store）是“只能由操作员批 / 镜像主入口把 hook、授权、会话键、命令、锁、agent 缓存与回传串在一段里，便于对照真实链路：
+  代码首行: # 2) 授权：白名单/已配对放行；陌生 DM 走配对握手；陌生群聊直接拒绝
+  代码末行: detail={"history_len": len(agent.messages)})
+  后文: 逐段拆：① 授权失败时，DM 登记配对码并回握手文案，群聊回“该群未授权，消息已忽略”；② 授权通过后用 `profile`、平台、会话类型 / 斜杠命令的处理在 `_handle_command`（`gateway.py` L165-L184）：`/new`、`/reset` 清掉缓
+
+[01_p1.md:226] include mini_hermes/session.py#L20-L43  (24 行)
+  前文: ### 三、真实源码逐段讲解 / **先看表结构。** 镜像的 `SCHEMA` 与真实 `persistence/sqlite/` 的表职责一一对应：`sessions` 管会话元数据与血缘，`messages`
+  代码首行: SCHEMA = """
+  代码末行: """
+  后文: 要点：`messages` 的主键是自增 `id`，会话内顺序由 `seq` 保证；`idx_messages_session` 在 `(s / **消息写入与 FTS 时机。** `append()` 先算 `seq`，再写 `messages` 表，最后才决定是否写 FTS 虚表：
+
+[01_p1.md:232] include mini_hermes/session.py#L128-L143  (16 行)
+  前文: 要点：`messages` 的主键是自增 `id`，会话内顺序由 `seq` 保证；`idx_messages_session` 在 `(session_id, seq)` 上建索 / **消息写入与 FTS 时机。** `append()` 先算 `seq`，再写 `messages` 表，最后才决定是否写 FTS 虚表：
+  代码首行: @_locked
+  代码末行: return seq
+  后文: 规则是“只有有文本内容、且角色属于 `user/assistant/tool` 的消息才进 FTS”；工具调用 JSON、空内容、纯 rea / **压缩血缘。** 压缩发生时，内核先把较早消息摘要成要点，保留尾部若干条，再为摘要另起子会话。真实工程的压缩子会话发布在 `publish
+
+[01_p1.md:238] include real:persistence/sqlite/conversation/lineage.py#L43-L66  (24 行)
+  前文: 规则是“只有有文本内容、且角色属于 `user/assistant/tool` 的消息才进 FTS”；工具调用 JSON、空内容、纯 reasoning 不参与检索。这样索引体积可 / **压缩血缘。** 压缩发生时，内核先把较早消息摘要成要点，保留尾部若干条，再为摘要另起子会话。真实工程的压缩子会话发布在 `publish_compression_child`：
+  代码首行: def publish_compression_child(
+  代码末行: excluded_tail_uids=tuple(str(u) for u in excluded_tail_uids) if excluded_tail_uids else No
+  后文: 这段把父会话 ID、子会话记录、移交消息、模型配置、system prompt、cwd、profile 等一整套上下文打包发布；`Integ / **检索沿血缘解析到根。** 真实 `session_search` 工具在排除当前会话时，会把当前 ID 及其血缘根一起排除，避免压缩链上
+
+[01_p1.md:244] include real:tools/session_search_tool.py#L143-L156  (14 行)
+  前文: 这段把父会话 ID、子会话记录、移交消息、模型配置、system prompt、cwd、profile 等一整套上下文打包发布；`IntegrityError` 命中 `sessi / **检索沿血缘解析到根。** 真实 `session_search` 工具在排除当前会话时，会把当前 ID 及其血缘根一起排除，避免压缩链上的子会话把父链上下文反复召回；`_res
+  代码首行: def _resolve_to_parent(persistence, session_id: str) -> tuple[str, bool]:
+  代码末行: return cur, has_compression
+  后文: 镜像 `SessionSearch.search()` 的 `exclude_session` 直接排除当前会话（`session.py`  / **并发串行化细节。** 镜像 `SessionStore.__init__` 打开一条 `check_same_thread=False`
+
+[01_p1.md:330] include real:hermes_cli/plugins.py#L288-L319  (32 行)
+  前文: ### 三、真实源码逐段讲解 / **先看真实插件管理器的构造。** 真实 `PluginManager` 在初始化时固化 home 作用域，记录“这个目录是否存在过”，并用一把可重入锁保护发现过程：
+  代码首行: class PluginManager(PluginLoaderMixin, PluginDispatchMixin, PluginLedgerMixin):
+  代码末行: self._gateway_message_injector: tuple[object, Callable] | None = None
+  后文: 类 docstring 点明职责：“Central manager that discovers, loads, and invokes p / **真实插件来源。** `hermes_cli/plugins.py` 头部 docstring 写明四类来源（L3-L8）：bundled
+
+[01_p1.md:340] include mini_hermes/config.py#L46-L79  (34 行)
+  前文: **配置与 home 路径派生。** 镜像 `HermesConfig` 是一次运行的全部可调参数（预算、压缩阈值、记忆上限、模型与回退、技能/Curator、无人值守、子代理预算 / `HermesHome` 把所有落盘路径集中派生：
+  代码首行: class HermesHome:
+  代码末行: def archive_dir(self) -> Path:
+  后文: 逐项看：`memories_dir` 下挂 `MEMORY.md`/`USER.md`；`sessions_db` 是会话库；`skills / **插件加载与隔离。** 镜像 `discover` 只收集清单（来源、名字、路径），`load` 才真正按来源导入模块、取 `regist
+
+[01_p1.md:346] include mini_hermes/plugins.py#L89-L132  (44 行)
+  前文: 逐项看：`memories_dir` 下挂 `MEMORY.md`/`USER.md`；`sessions_db` 是会话库；`skills_dir` 下挂 Curator 备份目 / **插件加载与隔离。** 镜像 `discover` 只收集清单（来源、名字、路径），`load` 才真正按来源导入模块、取 `register(ctx)` 并执行注册；任何一步失
+  代码首行: def discover(self, *, project_dir: Path | str | None = None, entry_points: list[tuple[str,
+  代码末行: return list(self.records.values())
+  后文: `PluginContext` 的注册面是收窄过的：`register_tool` 进工具注册表并打上 `plugin:<name>` 工具 / 真实路径解析比镜像多几层：`hermes_constants.py` 负责把 `HERMES_HOME`、环境变量、符号 profile 与
+
+[01_p1.md:430] include real:acp_adapter/gateway_server.py#L171-L180  (10 行)
+  前文: ### 三、真实源码逐段讲解 / **ACP 握手第一棒：`initialize`。** 真实编辑器连上 agent 进程后先发 `initialize`，服务端回协议版本、agent 实现信息与能力声明（是否支持
+  代码首行: async def initialize(self, **kwargs):
+  代码末行: auth_methods=build_auth_methods())
+  后文: `InitializeResponse` 带 `protocol_version`、`agent_info`（name/version）、` / **第二棒：`session/new`。** 真实实现里，`new_session` 先向内部网关侧查运行时描述与策略，再申请创建会话、采纳
+
+[01_p1.md:436] include real:acp_adapter/gateway_server.py#L334-L357  (24 行)
+  前文: `InitializeResponse` 带 `protocol_version`、`agent_info`（name/version）、`agent_capabilities`（ / **第二棒：`session/new`。** 真实实现里，`new_session` 先向内部网关侧查运行时描述与策略，再申请创建会话、采纳快照、登记编辑器 MCP 服务器，最后返
+  代码首行: async def new_session(self, cwd, mcp_servers=None, **kwargs):
+  代码末行: return NewSessionResponse(session_id=session_id, **await self._session_fields(session_id, 
+  后文: 要点：会话创建在内部网关侧完成，ACP 适配器只做参数翻译与快照采纳；编辑器传入的 `cwd` 经 `_translate_acp_cwd` / **第三棒：`session/prompt`。** 真实 `prompt` 先校验会话快照存在、处理未知恢复态与斜杠命令，再把内容装配后提交
+
+[01_p1.md:444] include mini_hermes/entries.py#L131-L146  (16 行)
+  前文: **第三棒：`session/prompt`。** 真实 `prompt` 先校验会话快照存在、处理未知恢复态与斜杠命令，再把内容装配后提交回合；返回 `PromptRespons / **线路层 `serve()`。** 真实 ACP 以 stdio 为传输：一行一帧 JSON-RPC。镜像 `serve()` 按行读入，`json.loads` 失败回 `-3
+  代码首行: def serve(self, instream: io.TextIOBase, outstream: io.TextIOBase) -> int:
+  代码末行: return count
+  后文: 这段与真实 `acp_adapter/entry.py` 的 `serve()` 协程同构：真实入口在 `main()` 里装配网关与适配器 / **Batch Runner。** 真实批处理入口管理数据集、批次、检查点与统计，每个任务在独立上下文里跑一轮，工具统计、推理统计与错误计数
+
+[01_p1.md:450] include real:batch_runner.py#L431-L457  (27 行)
+  前文: 这段与真实 `acp_adapter/entry.py` 的 `serve()` 协程同构：真实入口在 `main()` 里装配网关与适配器后进入事件循环，逐帧收发；镜像用 `io / **Batch Runner。** 真实批处理入口管理数据集、批次、检查点与统计，每个任务在独立上下文里跑一轮，工具统计、推理统计与错误计数归集后落 JSONL 轨迹：
+  代码首行: class BatchRunner:
+  代码末行: ):
+  后文: `BatchRunner.__init__` 收数据集文件、批次大小、运行名、分发策略、迭代上限、模型与 provider 白名单等；`ep / **库入口与回调注入。** 回到最底层：Python 程序直接 `new AIAgent(...)` 后调 `run_conversatio
+
+[02_p2.md:33] include real:agent/turn_facade.py#L45-L59  (15 行)
+  前文: ### 三、真实源码逐段讲解 / **门面层：`chat` 只是 `run_conversation` 的薄包装。** 真实工程里 `AIAgent` 由一组 mixin 拼出来（见 `run_agent.py:2
+  代码首行: def run_conversation(
+  代码末行: """Forwarder — see ``agent.conversation_loop.run_conversation``."""
+  后文: > `chat` 方法本体在 `agent/turn_facade.py:263-265`，只取 `run_conversation` 结果 / **循环层：一轮的入口在 `conversation_loop.run_conversation`。** 真实工程的 `run_conver
+
+[02_p2.md:39] include real:agent/conversation_loop.py#L805-L830  (26 行)
+  前文: > `chat` 方法本体在 `agent/turn_facade.py:263-265`，只取 `run_conversation` 结果的 `final_response` 字 / **循环层：一轮的入口在 `conversation_loop.run_conversation`。** 真实工程的 `run_conversation`（`agent/conve
+  代码首行: def _restore_or_build_system_prompt(agent, system_message, conversation_history):
+  代码末行: stored_prompt = raw_prompt or None
+  后文: **mini 内核的九步对照。** `mini_hermes/loop.py` 把上述拆薄后的流程压成一个顺序可读的 `run_conver / {{include:mini_hermes/loop.py#L307-L331}}
+
+[02_p2.md:43] include mini_hermes/loop.py#L307-L331  (25 行)
+  前文: **mini 内核的九步对照。** `mini_hermes/loop.py` 把上述拆薄后的流程压成一个顺序可读的 `run_conversation`：第 1 步追加用户消息并
+  代码首行: def run_conversation(self, user_text: str) -> AgentResult:
+  代码末行: self._apply_compaction(res)
+  后文: 逐步对照如下： / 1. **追加用户消息并持久化**：`M.user(user_text)` 入 `self.messages`，再 `_persist` 追
+
+[02_p2.md:132] include mini_hermes/loop.py#L207-L227  (21 行)
+  前文: ### 三、真实源码逐段讲解 / **可中断调用：后台线程发请求，主线程轮询信号。** 真实工程的中断控制分散在 `agent/interrupt_control.py`、`interrupt_scope.py`、
+  代码首行: def _interruptible_api_call(self, api_messages: list[dict[str, Any]], tools: list[dict[str
+  代码末行: return box["resp"]
+  后文: 这里有一条硬契约：**中断后丢弃部分响应，绝不污染历史。** 模型在被打断前可能已经产出半段文本或半截工具调用，如果把它写进 `self.m / **工具并发：线程池并发，future 顺序保序回填。** 真实工程的工具回合在 `agent/turn_tool_round.py`、`t
+
+[02_p2.md:138] include mini_hermes/loop.py#L274-L288  (15 行)
+  前文: 这里有一条硬契约：**中断后丢弃部分响应，绝不污染历史。** 模型在被打断前可能已经产出半段文本或半截工具调用，如果把它写进 `self.messages`，历史就会出现孤立的 a / **工具并发：线程池并发，future 顺序保序回填。** 真实工程的工具回合在 `agent/turn_tool_round.py`、`tool_dispatch_helpers
+  代码首行: def _run_tools(self, tool_calls: list[dict[str, Any]]) -> list[dict[str, Any]]:
+  代码末行: return out
+  后文: 保序回填不是锦上添花，而是消息协议的硬要求：assistant 消息里的多个 tool_call 各带 `id`，紧随其后的 tool 消息 / **迭代预算：线程安全计数，父子各自一份。** 真实源码 `agent/iteration_budget.py:26` 的 `Iterati
+
+[02_p2.md:144] include real:agent/iteration_budget.py#L26-L57  (32 行)
+  前文: 保序回填不是锦上添花，而是消息协议的硬要求：assistant 消息里的多个 tool_call 各带 `id`，紧随其后的 tool 消息必须按同一 `id` 顺序逐条应答（消息 / **迭代预算：线程安全计数，父子各自一份。** 真实源码 `agent/iteration_budget.py:26` 的 `IterationBudget` 与 mini 版同构
+  代码首行: class IterationBudget:
+  代码末行: return max(0, self.max_total - self._used)
+  后文: 父子代理预算模型有个关键点：**父代理与子代理各持一份独立预算**，父的上限是 `max_turns`，子代理的上限是 `delegatio / 口径说明：文档/`AGENTS.md` 常写“`max_turns` 默认 500”；锁定源码 `hermes_cli/config.py`
+
+[02_p2.md:228] include mini_hermes/provider.py#L99-L129  (31 行)
+  前文: ### 三、真实源码逐段讲解 / **三种模式的消息结构。** `chat_completions` 是最接近内部格式的形态：请求体保留 `messages` 数组，assistant 的 `tool_calls`
+  代码首行: def to_wire(mode: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None 
+  代码末行: return {"input": items, "tools": [{"type": "function", "name": t["name"], "parameters": t.
+  后文: **模式解析的四级优先级。** 真实工程的解析在 `agent/agent_init.py:281` 的 `_resolve_api_mod / {{include:real:agent/agent_init.py#L281-L315}}
+
+[02_p2.md:232] include real:agent/agent_init.py#L281-L315  (35 行)
+  前文: **模式解析的四级优先级。** 真实工程的解析在 `agent/agent_init.py:281` 的 `_resolve_api_mode`，是一条“先匹配先胜”的阶梯：先看是
+  代码首行: def _resolve_api_mode(agent, api_mode, provider_name, base_url):
+  代码末行: else:
+  后文: mini 版把这条阶梯压缩成 `resolve_api_mode`，返回 `(mode, basis)`，`basis` 标明依据来自哪一级 / {{include:mini_hermes/provider.py#L234-L255}}
+
+[02_p2.md:236] include mini_hermes/provider.py#L234-L255  (22 行)
+  前文: mini 版把这条阶梯压缩成 `resolve_api_mode`，返回 `(mode, basis)`，`basis` 标明依据来自哪一级，便于测试与排障：
+  代码首行: def resolve_api_mode(
+  代码末行: return DEFAULT_MODE, "default"
+  后文: **双向转换：`to_wire` 出去，`from_wire` 回来。** 内部消息格式保持稳定，是多 provider 适配的支点：`to / **Provider 解析与凭据池复用。** 真实工程在入口初始化阶段解析运行期 provider：provider 别名、模型、base_
+
+[02_p2.md:324] include real:agent/agent_init_fallback.py#L13-L42  (30 行)
+  前文: ### 三、真实源码逐段讲解 / **回退链的初始化与条目归一化。** 真实工程在 `agent/agent_init_fallback.py` 把 legacy 单字典 `fallback_model` 与列表 
+  代码首行: def _fallback_entries(fallback_model) -> list[dict[str, Any]]:
+  代码末行: print(f"🔄 Fallback chain ({len(chain)} providers): " + " → ".join(labels))
+  后文: **错误分类决定处置动作。** mini 版定义三类异常：`RateLimitError`（429/限流）、`ServerError`（5x / {{include:mini_hermes/provider.py#L330-L365}}
+
+[02_p2.md:328] include mini_hermes/provider.py#L330-L365  (36 行)
+  前文: **错误分类决定处置动作。** mini 版定义三类异常：`RateLimitError`（429/限流）、`ServerError`（5xx 服务端错误）、`AuthError`
+  代码首行: def __init__(self, primary: RuntimeProvider, fallbacks: list[RuntimeProvider] | None = Non
+  代码末行: raise LLMError("所有 provider 都失败：回退链耗尽")
+  后文: **401/403 与 429/5xx 的处置差别是设计重点。** 鉴权失败往往是单把 key 过期或被限流，换一把同 provider 的 / **成功后沿原对话继续。** 切换 provider 不需要重问用户：`attempts` 留痕之外，请求携带的仍是同一份内部消息历史，新 
+
+[02_p2.md:336] include real:agent/auxiliary_fallback_recovery.py#L1-L8  (8 行)
+  前文: **成功后沿原对话继续。** 切换 provider 不需要重问用户：`attempts` 留痕之外，请求携带的仍是同一份内部消息历史，新 provider 从 `messages / **辅助任务独立回退链。** 真实工程里主对话、视觉分析、上下文压缩、标题生成、审批分类、review 子代理等辅助任务各有自己的 provider 与回退配置；辅助路径还有独立的
+  代码首行: """Parameter-rejection recovery for auxiliary fallback candidates.
+  代码末行: """
+  后文: **耗尽路径。** 所有 provider 都失败后，`FallbackChain` 抛出统一 `LLMError("所有 provider / **错误分类的来源。** 真实工程的错误分类在 `agent/error_classifier.py` 一带按 HTTP 状态码与 SDK 
+
+[02_p2.md:418] include real:agent/system_prompt.py#L1-L9  (9 行)
+  前文: ### 三、真实源码逐段讲解 / **三层划分写在真实文件头注释里。** `agent/system_prompt.py` 文件头明确：system prompt 每会话构建一次、跨轮复用，只有上下文压缩才触发重建
+  代码首行: """System-prompt assembly for :class:`AIAgent`.
+  代码末行: """
+  后文: **各层装配顺序。** `build_system_prompt_parts`（`agent/system_prompt.py:850`）先 / {{include:real:agent/system_prompt.py#L850-L876}}
+
+[02_p2.md:422] include real:agent/system_prompt.py#L850-L876  (27 行)
+  前文: **各层装配顺序。** `build_system_prompt_parts`（`agent/system_prompt.py:850`）先装 stable：身份与 SOUL、技能
+  代码首行: def build_system_prompt_parts(agent: Any, system_message: Optional[str] = None) -> dict[st
+  代码末行: stable_parts.extend(_auto_load_parts(agent))
+  后文: **mini 内核的分层构建。** `PromptBuilder.build` 把各路来源归位：身份、SOUL.md、工具指引、技能索引进  / {{include:mini_hermes/prompt.py#L36-L63}}
+
+[02_p2.md:426] include mini_hermes/prompt.py#L36-L63  (28 行)
+  前文: **mini 内核的分层构建。** `PromptBuilder.build` 把各路来源归位：身份、SOUL.md、工具指引、技能索引进 stable；上下文文件按 `# 文件名
+  代码首行: @staticmethod
+  代码末行: return PromptTiers(stable=stable, context=context, volatile=volatile)
+  后文: **冻结快照：会话内不改写本轮 prompt。** `FrozenPrompt.from_sources` 在会话开始时从记忆仓库取 `ME / {{include:mini_hermes/prompt.py#L78-L103}}
+
+[02_p2.md:430] include mini_hermes/prompt.py#L78-L103  (26 行)
+  前文: **冻结快照：会话内不改写本轮 prompt。** `FrozenPrompt.from_sources` 在会话开始时从记忆仓库取 `MEMORY.md`/`USER.md` 快
+  代码首行: @classmethod
+  代码末行: return self
+  后文: **五份“会变的文件”的边界。** `persona.py` 的 `FILE_BOUNDARIES` 表把文件归属讲清：`SOUL.md`  / **临时层与缓存断点。** `VolatileLayer.notices` 只在 `applied` 时拼到本轮最后一条 user 消息，原
+
+[02_p2.md:513] include real:hermes_cli/config_defaults.py#L566-L575  (10 行)
+  前文: ### 三、真实源码逐段讲解 / **两个触发阈值。** 真实工程压缩阈值在 `hermes_cli/config_defaults.py:569` 配置为 `threshold: 0.50`：上下文用量超过该比例
+  代码首行: # threshold: compress when context usage exceeds this ratio. Models with windows below 512
+  代码末行: "target_ratio": 0.20,         # fraction of threshold to preserve as recent tail
+  后文: **真实压缩器的尾部保护与工具对清理。** `agent/context_compressor.py`（4931 行）的压缩器初始化参数里  / {{include:real:agent/context_compressor.py#L2537-L2562}}
+
+[02_p2.md:517] include real:agent/context_compressor.py#L2537-L2562  (26 行)
+  前文: **真实压缩器的尾部保护与工具对清理。** `agent/context_compressor.py`（4931 行）的压缩器初始化参数里 `protect_first_n=3`、
+  代码首行: self, model: str, threshold_percent: float = 0.50, protect_first_n: int = 3, protect_last_
+  代码末行: self.protect_first_n, self.protect_last_n = protect_first_n, protect_last_n
+  后文: **mini 切点规则。** `choose_boundary` 先按“保留最后 `keep_last` 条”在 body 里算切点，再换算 / {{include:mini_hermes/compaction.py#L82-L97}}
+
+[02_p2.md:521] include mini_hermes/compaction.py#L82-L97  (16 行)
+  前文: **mini 切点规则。** `choose_boundary` 先按“保留最后 `keep_last` 条”在 body 里算切点，再换算回含 system 的下标；若切点落在某
+  代码首行: def choose_boundary(self, messages: list[dict[str, Any]]) -> int:
+  代码末行: return cut
+  后文: **压缩流程与摘要回退。** `compress` 先判断是否达阈值（hygiene 走 85%，其余走预检）；未达阈值返回 `skippe / {{include:mini_hermes/compaction.py#L100-L159}}
+
+[02_p2.md:525] include mini_hermes/compaction.py#L100-L159  (60 行)
+  前文: **压缩流程与摘要回退。** `compress` 先判断是否达阈值（hygiene 走 85%，其余走预检）；未达阈值返回 `skipped`。触发后先调 `on_pre_com
+  代码首行: def compress(
+  代码末行: "pressure_before": round(self.pressure(messages), 3)})
+  后文: **父子会话血缘。** 压缩不是把早段消息丢掉：`session_store.create_child_session(parent_id, / **摘要失败的兜底。** 真实工程摘要由辅助模型生成，失败有冷却与静态摘要兜底（`_build_static_fallback_summar
+
+[03_p3.md:34] include real:tools/memory_tool_store.py#L269-L287  (19 行)
+  前文: **结论先行**：Hermes 的长期记忆不是数据库，而是两份人可读、agent 可写的 Markdown 文件；模型在每轮开始时通过系统 prompt 看到这两份文件的冻结快照， / 锁定源码里，`MemoryStore` 是每个 AIAgent 实例一份的有界记忆存储，构造参数就是两个字符上限，并且同时持有一份加载时冻结的 prompt 快照：
+  代码首行: class MemoryStore:
+  代码末行: self._consolidation_failures = 0  # per turn; reset by reset_consolidation_failures()
+  后文: 逐段看：`memory_entries / user_entries` 是两份活的列表，是本轮所有改写的目标；`memory_char_li / **动作口径**：文档常把记忆工具描述为 add / replace / remove 三动作；锁定源码口径下，`tools/memory_
+
+[03_p3.md:40] include real:tools/memory_tool.py#L108-L119  (12 行)
+  前文: 逐段看：`memory_entries / user_entries` 是两份活的列表，是本轮所有改写的目标；`memory_char_limit / user_char_limi / **动作口径**：文档常把记忆工具描述为 add / replace / remove 三动作；锁定源码口径下，`tools/memory_tool.py` 的 `_STORE_A
+  代码首行: _STORE_ACTIONS = {
+  代码末行: "(rest of the entry is kept)"))}
+  后文: 逐段看：`add` 直接追加内容；`replace` 按 `old_text` 命中整条条目后整条换成 `content`；`remove` / mini 教学内核把"先校验、再提交"收敛成 `_commit` 一个关口：四个动作各自先在候选列表上改，最后统一交给 `_commit` 
+
+[03_p3.md:46] include mini_hermes/memory.py#L89-L114  (26 行)
+  前文: 逐段看：`add` 直接追加内容；`replace` 按 `old_text` 命中整条条目后整条换成 `content`；`remove` 删除命中条目；`patch` 只替换条 / mini 教学内核把"先校验、再提交"收敛成 `_commit` 一个关口：四个动作各自先在候选列表上改，最后统一交给 `_commit` 算字符数；超限就返回 `over_lim
+  代码首行: def _commit(self, target: str, entries: list[str], action: str) -> dict[str, Any] | None:
+  代码末行: return self._ok(target, f"已添加条目（{self.usage(target)}）")
+  后文: 逐段看：`_commit` 把候选条目用 `§` 重新拼成完整文本，长度超过 `limits[target]` 时直接返回失败字典，失败类别 / **写动作的重试与终态**：真实工程一轮之内允许有限次整理尝试（默认 3 次），超限返回终态失败并提示模型停止重试记忆调用、先回答用户；失败
+
+[03_p3.md:119] include real:tools/session_search_tool.py#L143-L156  (14 行)
+  前文: **结论先行**：记忆文件装的是"每次都要带在身上的事实"；会话库装的是"用完先存着、需要再翻"的全部历史。`session_search` 是一个 agent 级工具：模型在当前 / 血缘回溯是检索里容易做错的一环。压缩会把父会话折叠成摘要、产生子会话；委派也可能产生子会话。检索一个会话时，需要沿 `parent_session_id` 走到根，同时区分"压缩分
+  代码首行: def _resolve_to_parent(persistence, session_id: str) -> tuple[str, bool]:
+  代码末行: return cur, has_compression
+  后文: 逐段看：`_resolve_to_parent` 沿着父会话链向上走，`visited` 集合防止环引用死循环；`has_compressi / 底层检索在持久化层完成。`persistence/sqlite/conversation/search.py` 把查询、过滤、分页交给存储层
+
+[03_p3.md:125] include real:persistence/sqlite/conversation/search.py#L70-L86  (17 行)
+  前文: 逐段看：`_resolve_to_parent` 沿着父会话链向上走，`visited` 集合防止环引用死循环；`has_compression` 标记沿途是否遇到过 `end_r / 底层检索在持久化层完成。`persistence/sqlite/conversation/search.py` 把查询、过滤、分页交给存储层，返回的是规整后的命中记录元组：
+  代码首行: def search_messages(
+  代码末行: return tuple(_hit(match) for match in matches)
+  后文: 逐段看：`search_messages` 支持来源/角色过滤、时间边界、会话白名单、相关性排序与分页；`_hit` 再把存储层的 dict / 召回之后是"进上下文"这一步。mini 的 `SessionSearch` 先调存储层拿命中，再交给摘要函数拼文本，最后按字符数截断：
+
+[03_p3.md:131] include mini_hermes/session.py#L236-L244  (9 行)
+  前文: 逐段看：`search_messages` 支持来源/角色过滤、时间边界、会话白名单、相关性排序与分页；`_hit` 再把存储层的 dict 投影成 `SearchHit`（含 s / 召回之后是"进上下文"这一步。mini 的 `SessionSearch` 先调存储层拿命中，再交给摘要函数拼文本，最后按字符数截断：
+  代码首行: def search(self, query: str, *, limit: int = 5, exclude_session: str | None = None) -> dic
+  代码末行: return result
+  后文: 逐段看：`search` 接收 `query`、`limit`、`exclude_session`（排除当前会话自己的历史）；`summar / **并发连接的串行化**：`SessionStore` 持有一条 `check_same_thread=False` 的 SQLite 连接
+
+[03_p3.md:206] include real:tools/skill_linter.py#L209-L220  (12 行)
+  前文: **结论先行**：技能是 agent 在运行时自己写、自己改的流程知识。与记忆条目不同，技能正文不常驻上下文：系统 prompt 里只有一张"名称 + 描述"的索引，模型判断哪个技 / linter 的定位在源码注释里写得很明确：硬性校验（frontmatter 不可缺项、名称合法性）由独立校验器拦截；`lint_content` 是建议性同伴，编码 CONTRI
+  代码首行: def lint_content(content: str, *, skill_dir: Optional[Path] = None) -> list[LintFinding]:
+  代码末行: return findings
+  后文: 逐段看：`lint_content` 先解析 frontmatter，依次跑 `_check_frontmatter`（名称格式、名称与目录 / `skill_manage` 是分发入口：动作分发、批量操作、后台复盘预检、审批网关、名称校验、互斥锁与审计账本都在这一条调用链上：
+
+[03_p3.md:212] include real:tools/skill_manager_tool.py#L896-L917  (22 行)
+  前文: 逐段看：`lint_content` 先解析 frontmatter，依次跑 `_check_frontmatter`（名称格式、名称与目录名一致、描述长度、营销词、元数据、平台值 / `skill_manage` 是分发入口：动作分发、批量操作、后台复盘预检、审批网关、名称校验、互斥锁与审计账本都在这一条调用链上：
+  代码首行: def skill_manage(
+  代码末行: return gate_result
+  后文: 逐段看：`skill_manage` 优先接收 `operations` 批量单元；`_background_review_prefligh / mini 版把这条链路简化为 `_stage_or_write`：先看 linter 有没有 error 级问题，有则不落盘；没有则按 `w
+
+[03_p3.md:218] include mini_hermes/skills.py#L197-L219  (23 行)
+  前文: 逐段看：`skill_manage` 优先接收 `operations` 批量单元；`_background_review_preflight` 处理后台复盘语境；`_apply_ / mini 版把这条链路简化为 `_stage_or_write`：先看 linter 有没有 error 级问题，有则不落盘；没有则按 `write_approval` 决定是挂起
+  代码首行: def _stage_or_write(self, action: str, name: str, text: str, issues: list[dict[str, str]])
+  代码末行: 
+  后文: 逐段看：`errors` 只取 error 级问题，存在则返回 `lint_failed`；`write_approval=True` 时生 / **硬性校验与建议性检查的分工**：真实工程把不可缺项（frontmatter、名称合法性、目录名一致）放在独立校验器，先于锁与审批网关执行
+
+[03_p3.md:293] include real:agent/curator.py#L210-L234  (25 行)
+  前文: **结论先行**：第 14 章留下的问题是"自写技能会退化"。Curator 的应对不是删除，而是分层处置：先按活动时间标记 stale，再超龄归档；重叠的合并；全过程跳过 pin / 自动状态迁移在 `apply_automatic_transitions` 里完成。它取当前时间，算出 stale 与 archive 两个截止时间，逐技能判断：
+  代码首行: def apply_automatic_transitions(now: Optional[datetime] = None) -> dict[str, int]:
+  代码末行: continue
+  后文: 逐段看：`protected` 收集被 cron 任务引用的技能（任务只在触发时 bump 用量，暂停的低频任务会被误判老化，视同 pinn / 迁移之后的合并与备份在源码侧有独立模块。备份是巡检的前置动作，不是事后补救：
+
+[03_p3.md:299] include real:agent/curator_backup.py#L183-L223  (41 行)
+  前文: 逐段看：`protected` 收集被 cron 任务引用的技能（任务只在触发时 bump 用量，暂停的低频任务会被误判老化，视同 pinned）；pinned、cron 受保护、 / 迁移之后的合并与备份在源码侧有独立模块。备份是巡检的前置动作，不是事后补救：
+  代码首行: def snapshot_skills(reason: str = "manual", *, protect_ids: Optional[set[str]] = None) -> 
+  代码末行: return dest
+  后文: 逐段看：`snapshot_skills` 在备份被配置关闭、技能目录缺失或 IO 出错时返回 None，且不让备份失败中断巡检；快照目录用 / mini 版把状态迁移与合并压进 `Curator.run` 的两段循环：
+
+[03_p3.md:305] include mini_hermes/curator.py#L108-L126  (19 行)
+  前文: 逐段看：`snapshot_skills` 在备份被配置关闭、技能目录缺失或 IO 出错时返回 None，且不让备份失败中断巡检；快照目录用 UTC 时间戳命名，同秒冲突加 `-N / mini 版把状态迁移与合并压进 `Curator.run` 的两段循环：
+  代码首行: # 1) 自动状态迁移：active → stale → archived（跳过 pinned / locked / 非 agent 自写）
+  代码末行: report.archived.append(name)
+  后文: 逐段看：第一段跳过 `source != "agent"` 的不可变技能（bundled/hub），再跳过 pinned、locked；`a / **审查依据是真实活动而非印象**：迁移锚点取 `last_activity_at`，缺失时回退 `created_at`，再缺才锚到当前时
+
+[03_p3.md:382] include real:agent/memory_provider.py#L131-L150  (20 行)
+  前文: **结论先行**：内置记忆回答"这个 agent 随身带着什么事实"；外部提供者回答"外部系统里还存了什么相关内容、用户画像有什么更新"。两者在 volatile 层并行注入，提供 / `MemoryProvider` 是抽象基类，源码 docstring 写清了多路复用契约：提供者必须每次加载交出新实例，绑定只在 `initialize()` 的 hermes_
+  代码首行: class MemoryProvider(ABC):
+  代码末行: """
+  后文: 逐段看：`name` 是短标识（builtin/honcho/hindsight 等）；`is_available` 只查配置与依赖、不发网 / 管理器侧的口径很简洁：内置提供者永远第一，外部最多一个，一个提供者的失败不拖垮另一个：
+
+[03_p3.md:388] include real:agent/memory_manager.py#L205-L210  (6 行)
+  前文: 逐段看：`name` 是短标识（builtin/honcho/hindsight 等）；`is_available` 只查配置与依赖、不发网络请求；`initialize` 在 a / 管理器侧的口径很简洁：内置提供者永远第一，外部最多一个，一个提供者的失败不拖垮另一个：
+  代码首行: class MemoryManager:
+  代码末行: """
+  后文: 逐段看：`MemoryManager` 注释明确"Builtin provider (always first) plus at most  / mini 版把单选约束落在 `add_provider`：不可用直接拒绝；已有提供者再注册就抛 `ProviderConflictError
+
+[03_p3.md:394] include mini_hermes/memory.py#L251-L259  (9 行)
+  前文: 逐段看：`MemoryManager` 注释明确"Builtin provider (always first) plus at most one external provide / mini 版把单选约束落在 `add_provider`：不可用直接拒绝；已有提供者再注册就抛 `ProviderConflictError`，消息里点明内置记忆仍并行工作：
+  代码首行: def add_provider(self, provider: MemoryProvider) -> None:
+  代码末行: self.providers.append(provider)
+  后文: 逐段看：`is_available` 为假先拒；`self.providers` 非空再 add 抛冲突，列出已有提供者名称与被拒名称；内置 / **多 profile 复用契约**：一个网关进程可服务多个 profile，每个 MemoryManager 持有自己的提供者实例；提供者
+
+[03_p3.md:469] include real:agent/trajectory.py#L57-L65  (9 行)
+  前文: **结论先行**：前面十五章的机制都在"让 agent 越用越好"，轨迹导出回答最后一问：用过的会话怎样变成可复盘、可评测、可训练的数据。轨迹在持久化边界统一脱敏，结构按 Shar / 脱敏递归作用在任意轨迹值上。字符串走文本脱敏，list/dict 递归进入，保证打码标记不会破坏 JSON 语法：
+  代码首行: def redact_trajectory_value(value: Any) -> Any:
+  代码末行: return value
+  后文: 逐段看：`redact_trajectory_value` 对 str 调 `_redact_text`，list 逐项递归，dict 逐键 / 落盘是追加写 JSONL，完成/失败分文件，写前再脱一遍敏：
+
+[03_p3.md:475] include real:agent/trajectory.py#L93-L113  (21 行)
+  前文: 逐段看：`redact_trajectory_value` 对 str 调 `_redact_text`，list 逐项递归，dict 逐键递归；非字符串原值返回。`_redact / 落盘是追加写 JSONL，完成/失败分文件，写前再脱一遍敏：
+  代码首行: def save_trajectory(trajectory: list[dict[str, Any]], model: str, completed: bool, filenam
+  代码末行: logger.info("Trajectory saved to %s", filename)
+  后文: 逐段看：`save_trajectory` 默认按 `completed` 选 `trajectory_samples.jsonl` 或 ` / mini 版把折叠与校验压成两个函数。`to_sharegpt` 按内部角色映射：user→human，assistant→gpt（推理放 
+
+[03_p3.md:481] include mini_hermes/trajectory.py#L34-L57  (24 行)
+  前文: 逐段看：`save_trajectory` 默认按 `completed` 选 `trajectory_samples.jsonl` 或 `failed_trajectories. / mini 版把折叠与校验压成两个函数。`to_sharegpt` 按内部角色映射：user→human，assistant→gpt（推理放 `<think>` 块、工具调用折成 `
+  代码首行: def to_sharegpt(messages: list[dict[str, Any]], *, system: str | None = None, redact_enabl
+  代码末行: return {"conversations": conv, "meta": {"format": "sharegpt", "turns": sum(1 for c in conv
+  后文: 逐段看：system 单独一条；assistant 回合把 reasoning、正文、tool_calls 拼成一个 gpt 文本块；too / **哪些字段进轨迹**：用户文本、助手正文与推理（scratchpad 转 `<think>`）、工具调用名与参数、工具结果；元数据带模型、
+
+[04_p4.md:33] include real:tools/registry.py#L49-L63  (15 行)
+  前文: **1. 注册表是无依赖的中枢，导入链不形成环。** 真实 `tools/registry.py` 的模块头注释把设计意图写得很直白：每个工具文件在 import 时调用 `reg / **2. 错误体有界，上限 2048 字符。** 真实工程把回填给模型上下文的工具错误体压在固定上限内：静态消息本身很短，只有“插值进异常文本的长串”才需要截断；日志里保留更长前缀
+  代码首行: # Cap on a tool error body; only trims runaway interpolated exceptions (static msgs are ~1
+  代码末行: return text[:_MAX_TOOL_ERROR_CHARS] + _TOOL_ERROR_TRUNCATION_MARKER
+  后文: `_MAX_TOOL_ERROR_CHARS = 2048` 对应 `mini_hermes/registry.py` 的 `MAX_TOO / **3. 发现流程按固定清单导入，单模块失败不拖垮其余。** `discover_builtin_tools()` 遍历一份按导入顺序固定好
+
+[04_p4.md:39] include real:tools/registry.py#L129-L148  (20 行)
+  前文: `_MAX_TOOL_ERROR_CHARS = 2048` 对应 `mini_hermes/registry.py` 的 `MAX_TOOL_ERROR_CHARS = 2048 / **3. 发现流程按固定清单导入，单模块失败不拖垮其余。** `discover_builtin_tools()` 遍历一份按导入顺序固定好的 `_TOOL_MODULES` 元组
+  代码首行: def discover_builtin_tools() -> list[str]:
+  代码末行: return imported
+  后文: 对照 `mini_hermes/registry.py` 的 `discover()`：教学镜像让每个工具模块暴露 `TOOL_NAMES` / **4. 可用性门控：check_fn 带缓存，异常按不可用处理。** 可选子系统（浏览器、Docker 后端、远端 MCP 服务）不一定就
+
+[04_p4.md:45] include mini_hermes/registry.py#L94-L118  (25 行)
+  前文: 对照 `mini_hermes/registry.py` 的 `discover()`：教学镜像让每个工具模块暴露 `TOOL_NAMES` 与 `register(registr / **4. 可用性门控：check_fn 带缓存，异常按不可用处理。** 可选子系统（浏览器、Docker 后端、远端 MCP 服务）不一定就绪，因此每条工具记录可挂一个 `chec
+  代码首行: def check_status(self, name: str) -> tuple[bool, str]:
+  代码末行: return {n: self.check_status(n)[1] for n in self._tools if not self.check_status(n)[0]}
+  后文: 这里要注意 mini 版与真实工程的两处加厚（mini 版简化）：真实工程的 TTL 是 30 秒（`_CHECK_FN_TTL_SECON / **5. 分发边界：任何 handler 异常都被包装成 ToolResult，不炸循环。** 分发时先查工具是否存在、再过门控；存在且可用
+
+[04_p4.md:51] include mini_hermes/registry.py#L128-L151  (24 行)
+  前文: 这里要注意 mini 版与真实工程的两处加厚（mini 版简化）：真实工程的 TTL 是 30 秒（`_CHECK_FN_TTL_SECONDS`），并且带一个 60 秒“抖动宽限 / **5. 分发边界：任何 handler 异常都被包装成 ToolResult，不炸循环。** 分发时先查工具是否存在、再过门控；存在且可用才调用 handler；`TypeErr
+  代码首行: def dispatch(self, name: str, arguments: dict[str, Any] | None = None) -> ToolResult:
+  代码末行: return text[:MAX_TOOL_ERROR_CHARS - 14] + "… [truncated]"
+  后文: 真实工程的 `dispatch()` 在此之外还做了参数校验（`arg_validation`）、异步 handler 经 `run_asy / **6. 四个 agent 级拦截工具为什么不进注册表。** 注册表分发的是“外部动作”：读文件、跑命令、查网页。但 `todo_list`
+
+[04_p4.md:57] include real:tools/calls.py#L70-L79  (10 行)
+  前文: 真实工程的 `dispatch()` 在此之外还做了参数校验（`arg_validation`）、异步 handler 经 `run_async()` 桥接、hosted 作用域的 / **6. 四个 agent 级拦截工具为什么不进注册表。** 注册表分发的是“外部动作”：读文件、跑命令、查网页。但 `todo_list`、`memory`、`session_s
+  代码首行: # Intercepted by the agent loop (need agent-level state); dispatch returns a stub error.
+  代码末行: 
+  后文: `mini_hermes/loop.py` 的 `_exec_one_tool` 与 `_run_agent_loop_tool` 复刻了这 / **为什么这样设计 / 代价是什么。** 把注册表做成无依赖中枢、工具文件自登记，换来的是工具可以按模块自由拆分、插件与 MCP 工具也能走
+
+[04_p4.md:125] include real:tools/terminal_tool.py#L1-L13  (13 行)
+  前文: ### 三、真实源码逐段讲解 / **1. 终端工具是编排层，后端差异全部下沉到后端实现。** 真实 `tools/terminal_tool.py` 的模块头说明：后端由配置项 `TERMINAL_ENV` 选择
+  代码首行: #!/usr/bin/env python3
+  代码末行: Companion modules (re-exported here, so ``tools.terminal_tool.<name>`` stays the
+  后文: 这里要讲清一条口径差异（文档口径 vs 锁定源码口径）：大纲与文档常并列七种后端 local、docker、ssh、daytona、moda / {{include:mini_hermes/execution.py#L18-L35}}
+
+[04_p4.md:129] include mini_hermes/execution.py#L18-L35  (18 行)
+  前文: 这里要讲清一条口径差异（文档口径 vs 锁定源码口径）：大纲与文档常并列七种后端 local、docker、ssh、daytona、modal、singularity、vercel
+  代码首行: BACKENDS = ("local", "docker", "ssh", "daytona", "modal", "singularity", "vercel_sandbox")
+  代码末行: return f"[{self.backend}] exit={self.exit_code} cwd={self.cwd} out={out!r}"
+  后文: `ExecResult` 是后端结果的统一信封：命令、后端名、退出码、stdout/stderr、工作目录、耗时、是否截断、透传的环境变量键 / **2. 本地后端无隔离，安全兜底靠审批与工具策略。** `LocalBackend` 直接在本机进程树里跑命令：工作目录可配置，环境变量以
+
+[04_p4.md:139] include mini_hermes/execution.py#L111-L136  (26 行)
+  前文: **3. 容器后端：固定工作目录、白名单环境透传、挂载受控。** mini 的 `FakeContainerBackend` 刻画了容器后端的三条边界：工作目录固定在 `/work / **4. 编排层：选后端、截断、留痕，未配置后端返回 127 而不是抛异常。** `TerminalTool.run()` 先查后端是否已配置；没配置直接返回退出码 127 与 s
+  代码首行: class TerminalTool:
+  代码末行: return res
+  后文: 截断比例 60% 头 + 尾是 mini 版简化；真实工程的输出截取在 `terminal_backends/environment_out / **5. 环境变量与凭据按需透传。** 真实工程的凭据文件（`credential_files.py`、`terminal_backends
+
+[04_p4.md:213] include real:tools/builtin/files/tool.py#L1-L15  (15 行)
+  前文: ### 三、真实源码逐段讲解 / **1. 文件工具：在授权根目录内读写，路径先归一化再比对。** 真实文件工具包在 `tools/builtin/files/` 下：`tool.py` 是工具入口，路径解析在 `
+  代码首行: #!/usr/bin/env python3
+  代码末行: import re
+  后文: 案例里的 `FileTool` 复刻了最核心的守卫：给定根目录后，把目标路径 `resolve()` 归一化，再判断是否仍在根目录内；不在根 / {{include:demos/demo_20_web_browser.py#L21-L43}}
+
+[04_p4.md:217] include demos/demo_20_web_browser.py#L21-L43  (23 行)
+  前文: 案例里的 `FileTool` 复刻了最核心的守卫：给定根目录后，把目标路径 `resolve()` 归一化，再判断是否仍在根目录内；不在根目录就抛 `PermissionErro
+  代码首行: class FileTool:
+  代码末行: return {"ok": False, "name": rel, "error": str(exc)}
+  后文: 为什么要先 `resolve()` 再比对，而不是直接字符串前缀匹配？因为 `../` 穿越、符号链接、大小写与短路径都会让朴素前缀判断漏判 / **2. Web 工具：搜索与正文抽取是两条独立链路。** 真实 `tools/web_tools.py` 提供搜索与正文抽取：搜索返回标题
+
+[04_p4.md:233] include mini_hermes/execution.py#L72-L108  (37 行)
+  前文: 案例替身 `CodeExecutionTool` 借容器后端的 `run()` 刻画 stdout/exit/stderr 契约：脚本在隔离后端执行，返回退出码与标准输出；真实工程 / **5. 三类工具挂在同一套执行编排层之后。** 案例里文件、代码执行、浏览器三类工具最终都经过 `TerminalTool` 同款后端选择与截断：`max_output_char
+  代码首行: class FakeContainerBackend(ExecutionBackend):
+  代码末行: cwd=workdir, duration_ms=1, env_keys=sorted(passed))
+  后文: **为什么这样设计 / 代价是什么。** 把浏览器、文件、代码执行各自做成带守卫的独立工具，而不是给模型一个“随便跑命令”的万能后端，换来的 / ### 四、动手验证
+
+[04_p4.md:299] include real:approval/gate.py#L1-L12  (12 行)
+  前文: ### 三、真实源码逐段讲解 / **1. 审批门面是薄壳，真正流程在 gate 包。** 锁定源码口径：`tools/approval.py` 是一个 35 行左右的转发门面（shim），把 `tools.app
+  代码首行: """Dangerous command approval -- the gate flow and per-session state.
+  代码末行: """
+  后文: `gate.py` 头注释把职责拆得很清楚：它持有会话状态（审批记录、yolo、网关队列、拒绝熔断），守卫入口包括命令守卫、代码执行守卫、` / **2. 规则分类：每条命令命中哪些高危模式，先列出来再决定问不问。** mini 规则表覆盖八类：递归删根、递归删通配/家目录、提权 `s
+
+[04_p4.md:305] include mini_hermes/approval.py#L24-L37  (14 行)
+  前文: `gate.py` 头注释把职责拆得很清楚：它持有会话状态（审批记录、yolo、网关队列、拒绝熔断），守卫入口包括命令守卫、代码执行守卫、`request_tool_approva / **2. 规则分类：每条命令命中哪些高危模式，先列出来再决定问不问。** mini 规则表覆盖八类：递归删根、递归删通配/家目录、提权 `sudo`、下载管道直执行、`chmod 
+  代码首行: DANGER_RULES: tuple[DangerRule, ...] = (
+  代码末行: return [rule for rule in DANGER_RULES if rule.pattern.search(command or "")]
+  后文: 真实工程的检测分层更细：硬线规则（hardline）直接拦截，危险模式走审批询问，永久允许列表（allowlist）与用户拒绝规则在门控前置 / **3. 审批决策：有规则才问，无人可问默认拒绝。** `ApprovalPolicy.check` 按优先级归出五种结局：无规则直接放行（
+
+[04_p4.md:315] include mini_hermes/approval.py#L112-L146  (35 行)
+  前文: 这里的关键取舍是 fail-closed：无人值守路径（cron、网关后台、子代理线程）没有人能回答“是否放行”，此时默认拒绝比默认放行安全；拒绝结果是一条可恢复的错误工具结果，模 / **4. 管线顺序：pre hooks → 审批 → 分发 → post hooks。** `ToolPipeline.call` 先顺序跑 pre hook：每个 hook 返回
+  代码首行: def call(self, name: str, arguments: dict[str, Any] | None = None) -> ToolResult:
+  代码末行: return result
+  后文: 对照真实 `tools/calls.py`：`_emit_on_tool_start_hook` 在授权后发射非阻塞观察钩子，失败 fail / **5. 审批拒绝时，结果仍按序回填。** 拒绝不是“调用消失”：无论被 hook 拒绝、被审批拒绝还是分发后异常，都产出一条结构化 `To
+
+[04_p4.md:389] include real:tools/mcp/manager.py#L1-L18  (18 行)
+  前文: ### 三、真实源码逐段讲解 / **1. MCP 管理器按 profile 维护服务端发现、状态、探测与注册。** 真实 `tools/mcp/manager.py` 的 `MCPManager` 按 profi
+  代码首行: """Per-profile ``MCPManager`` and MCP server discovery, status, probe, and registration.""
+  代码末行: from agent.runtime_scope import bind_profile_scope
+  后文: 握手后的流程与案例替身一致：连接服务端 → 列出 `(tool_name, description, schema)` → 登记进注册表 → / **2. 动态摘除：断线只摘远端工具，本地工具不受影响。** mini 注册表的 `unregister` 先清掉该工具的 check_fn
+
+[04_p4.md:395] include mini_hermes/registry.py#L73-L91  (19 行)
+  前文: 握手后的流程与案例替身一致：连接服务端 → 列出 `(tool_name, description, schema)` → 登记进注册表 → 调用时经桥接转发到远端 → 断线/重连 / **2. 动态摘除：断线只摘远端工具，本地工具不受影响。** mini 注册表的 `unregister` 先清掉该工具的 check_fn 缓存，再从工具表移除；`discove
+  代码首行: def unregister(self, name: str) -> bool:
+  代码末行: return registered
+  后文: 真实工程的摘除更细：`deregister` 检查调用方归属，插件只能摘除自己作用域内的工具；跨 profile 的插件模块不能摘除全局工具 / **3. 插件工具经上下文 API 登记，生命周期与内置工具不同。** 真实插件加载后拿到的是上下文 API，而不是 agent 内部对象：
+
+[04_p4.md:401] include mini_hermes/plugins.py#L36-L56  (21 行)
+  前文: 真实工程的摘除更细：`deregister` 检查调用方归属，插件只能摘除自己作用域内的工具；跨 profile 的插件模块不能摘除全局工具；`mcp-*` 工具集豁免归属检查。断 / **3. 插件工具经上下文 API 登记，生命周期与内置工具不同。** 真实插件加载后拿到的是上下文 API，而不是 agent 内部对象：可登记工具、钩子、斜杠命令，可选择记忆提
+  代码首行: class PluginContext:
+  代码末行: self.manager.records[self.name].hooks.append(event)
+  后文: 生命周期差异对照：内置工具在导入期随 `discover_builtin_tools` 固定登记；插件工具在插件加载期登记，可按启用集合开关 / **4. 名冲突策略：不静默覆盖，覆盖内置工具需要显式 opt-in。** mini 注册表对重复名直接抛 `ValueError`。真实工
+
+[04_p4.md:478] include real:agent/subagents/config.py#L24-L39  (16 行)
+  前文: **1. 子代理是全新会话，目标与上下文作为第一条用户回合。** 真实 `agent/subagents/spawn.py` 头注释写明：派生的子代理拥有全新对话、自己的 `tas / **2. 深度默认 1，子代理不能再委派。** 真实配置里 `MAX_DEPTH = 1` 是扁平默认：父（0）→ 子（1），更深层需要显式配置 `max_spawn_depth`
+  代码首行: MAX_DEPTH = 1  # flat by default: parent (0) -> child (1); deeper needs max_spawn_depth
+  代码末行: def _subagent_auto_deny(command: str, description: str, **kwargs) -> str:
+  后文: mini 版的 `spawn_child` 复刻了这条边界：新建 `AIAgent` 时 `depth=self.depth + 1`，`c / **3. 独立预算：父子各一份迭代预算，不共享计数。** `spawn_child` 给子代理传入自己的 `max_turns`（mini 
+
+[04_p4.md:484] include mini_hermes/loop.py#L447-L459  (13 行)
+  前文: mini 版的 `spawn_child` 复刻了这条边界：新建 `AIAgent` 时 `depth=self.depth + 1`，`can_delegate = depth  / **3. 独立预算：父子各一份迭代预算，不共享计数。** `spawn_child` 给子代理传入自己的 `max_turns`（mini 对应 `delegation_max_i
+  代码首行: def spawn_child(self, task: str, *, max_iterations: int | None = None, label: str = "") ->
+  代码末行: return child
+  后文: 子代理的超时监控是另一条加厚件：真实工程默认不给子代理挂墙钟硬超时（合法重任务——深度评审、研究扇出、慢推理模型——不该中途被杀），卡住的子 / **4. 委派调用：任务文本 → 子代理 → 一条结果回填。** `delegate_task` 先生成 `task_id`，调 `spaw
+
+[04_p4.md:490] include mini_hermes/subagent.py#L31-L55  (25 行)
+  前文: 子代理的超时监控是另一条加厚件：真实工程默认不给子代理挂墙钟硬超时（合法重任务——深度评审、研究扇出、慢推理模型——不该中途被杀），卡住的子代理由心跳 stale 监控发现；`de / **4. 委派调用：任务文本 → 子代理 → 一条结果回填。** `delegate_task` 先生成 `task_id`，调 `spawn_child` 起子代理，让子代理跑完
+  代码首行: def delegate_task(parent: Any, task: str, *, max_iterations: int | None = None, label: str
+  代码末行: return [f.result() for f in futures]
+  后文: `delegate_tasks` 批量委派：单任务或串行配置下逐个跑；多任务用线程池并发，但返回值按 future 列表顺序收集——futu / **5. 子代理的工具集与审批边界。** 子代理继承父代理工具集减去禁用工具；审批回调不跨线程继承——子代理 worker 线程默认拿不到 
+
+[05_p5.md:33] include real:cron/job_definition.py#L22-L28  (7 行)
+  前文: **1. 任务是声明式记录：作者字段与调度器推进字段分开。** / 真实源码把“人在创建任务时写的字段”和“调度器自己推进的状态字段”严格分开。`cron/job_definition.py` 用一个冻结集合列出所有“作者字段”，合并外部导入的任务
+  代码首行: JOB_DEFINITION_FIELDS = frozenset({
+  代码末行: })
+  后文: 这套划分的意义在于：任务定义可以从 profile 分发包、外部配置或手工 JSON 合并进来，合并过程不会把调度器正在跑的运行状态冲掉。真 / 对照 mini 版：`CronJob` 只保留教学必需的 `id / name / schedule / prompt / skills /
+
+[05_p5.md:45] include mini_hermes/cron.py#L42-L60  (19 行)
+  前文: **2. 调度解析：相对间隔与 5 段 cron，mini 不支持 `d` 单位。** / mini 的 `next_run()` 先尝试相对间隔正则，匹配失败再按 5 段 cron（分 时 日 月 周）逐分钟扫描未来一年内的第一个匹配点。
+  代码首行: def next_run(schedule: str, after: float) -> float:
+  代码末行: raise ValueError(f"调度表达式一年内无解: {schedule!r}")
+  后文: 这里有一条必须写清的口径差异：**mini 解析器只支持 `s / m / h` 三个间隔单位，不支持天（`d`）**——正则 `^ever / **3. 触发与执行：tick → fire → 全新 agent → 投递 → 回写状态。**
+
+[05_p5.md:53] include mini_hermes/cron.py#L161-L182  (22 行)
+  前文: **3. 触发与执行：tick → fire → 全新 agent → 投递 → 回写状态。** / `CronScheduler.tick()` 遍历已启用任务，凡是 `next_run <= now` 的就交给 `fire()`。`fire()` 内部先通过注入的 `make_
+  代码首行: def fire(self, job: CronJob, now: float | None = None) -> CronFire:
+  代码末行: return fire
+  后文: 逐段看这段代码的机制要点： / - **全新实例、新会话**：`agent = self.make_agent(job=job)` 每次都是新对象，`agent.sessi
+
+[05_p5.md:66] include real:gateway/cron_fire.py#L132-L157  (26 行)
+  前文: **4. 为什么 cron 跑的不是 shell 命令。** / 系统 shell 定时只负责“到点起一个进程”，进程内做什么、用什么上下文、结果去哪，shell 一概不知。Hermes 的 cron 到点跑的是一次**完整 agent 回合**
+  代码首行: def _admit(runner: Any, loop: Any, params: dict, profile: Optional[str], received_at: floa
+  代码末行: from agent.estop import check_paused
+  后文: `_admit()` 这段的安全顺序值得记住：先判定会话只读模式（sessions-only 网关拒收定时 fire），预留一条在飞计数；等 / **5. 设计代价：无历史是隔离，也是跨轮失忆。**
+
+[05_p5.md:150] include mini_hermes/approval.py#L52-L77  (26 行)
+  前文: **1. 无人值守的审批缺口：三态策略与决策顺序。** / 交互路径上，危险命令可以弹给终端前的人确认；cron、gateway 回调、子代理这三条路径上没有人可问。mini 的 `ApprovalPolicy` 把策略压成三个构造参数：`
+  代码首行: class ApprovalPolicy:
+  代码末行: return d
+  后文: `Decision.status` 一共六态：`no_rule`（无规则）、`approved`（审批人放行）、`denied`（审批人拒绝 / **2. `--yolo` 的代价：撤掉兜底，换执行连续性。**
+
+[05_p5.md:162] include real:approval/write_approval.py#L2-L13  (12 行)
+  前文: **3. 技能写入闸：write_approval 挂起，不直接落盘。** / 第二条防线是针对“agent 自己改自己技能/记忆”的写入闸。真实 `approval/write_approval.py` 把写入按子系统分两类：memory（`MEMORY.m
+  代码首行: """Write-approval gate + pending store for memory and skill writes.
+  代码末行: """
+  后文: mini 侧对应 `SkillManager._stage_or_write()`：`write_approval=True` 时写入进入  / **4. 技能锁：locked 对所有写入路径拒绝，无人值守也绕不过。**
+
+[05_p5.md:170] include real:tools/skill_lock.py#L1-L13  (13 行)
+  前文: **4. 技能锁：locked 对所有写入路径拒绝，无人值守也绕不过。** / 第三条防线是技能内容锁。真实 `tools/skill_lock.py` 的文档把覆盖范围写得很死：技能被 lock 之后，`skill_manage` 拒绝一切变更动作，`wri
+  代码首行: """User skill locks, enforced on every agent write path.
+  代码末行: """
+  后文: mini 侧 `_check_lock()` 在 `create / patch` 入口抛 `SkillLockError`，错误消息明确写 / **5. 入口授权：allowlist 与 DM 配对挡住陌生人。**
+
+[05_p5.md:178] include real:gateway/authz_mixin.py#L1013-L1018  (6 行)
+  前文: **5. 入口授权：allowlist 与 DM 配对挡住陌生人。** / 第四条防线在消息入口。真实 `gateway/authz_mixin.py` 按 `dm_policy / group_policy` 分 `open / allowlist / 
+  代码首行: def _get_unauthorized_dm_behavior(self, platform: Optional[Platform], *, profile: Optional
+  代码末行: configured allowlist → "ignore" (spamming unknown contacts with codes is noisy and leaks);
+  后文: mini 的 `GatewayRunner` 把这套简化成：白名单按 `platform:user_id` 或 `platform:chat / **6. 审批、锁定、沙箱各管什么。**
+
+[05_p5.md:273] include mini_hermes/persona.py#L16-L22  (7 行)
+  前文: **1. 五份文件的边界：谁写、何时变、进哪一层。** / mini 的 `FILE_BOUNDARIES` 把五份文件压成一张表，关键字段是 `writer`（谁写）、`changes`（何时变）、`tier`（进哪一层）、`note`（
+  代码首行: FILE_BOUNDARIES: list[dict[str, str]] = [
+  代码末行: ]
+  后文: 逐层看这张表： / - **`SOUL.md` → stable**：用户手写、很少变，描述身份与个性。stable 层在会话期字节稳定，是上游前缀缓存的命中基
+
+[05_p5.md:287] include real:agent/prompt_builder.py#L138-L142  (5 行)
+  前文: **2. 上下文文件收集：向上到 git 根，`.hermes.md` 优先。** / mini 的 `load_context_files()` 从 cwd 向上走到 git 根，逐层收集；每个目录下 `.hermes.md` 存在就选它，否则选 `AGENTS.m
+  代码首行: def _find_git_root(start: Path) -> Optional[Path]:
+  代码末行: return next((p for p in (current, *current.parents) if _exists_or_denied(p / ".git")), Non
+  后文: 真实候选链比 mini 宽：`AGENTS.md` 方向上每目录按 `AGENTS.override.md → AGENTS.md → ag / {{include:real:agent/prompt_builder.py#L1830-L1846}}
+
+[05_p5.md:291] include real:agent/prompt_builder.py#L1830-L1846  (17 行)
+  前文: 真实候选链比 mini 宽：`AGENTS.md` 方向上每目录按 `AGENTS.override.md → AGENTS.md → agents.md` 取首个非空；类型优先级
+  代码首行: def _agents_md_candidates(cwd_path: Path) -> list[_ContextCandidate]:
+  代码末行: return found
+  后文: `_agents_md_candidates()` 从 git 根到 cwd 逐层列出目录，每个目录内文件名按优先级取首个非空文件；外层在前 / 真实源码在收集之外还做了两道处理：一是上下文文件注入前先过注入扫描（`_scan_context_content`），命中可疑 prompt
+
+[05_p5.md:301] include mini_hermes/persona.py#L61-L74  (14 行)
+  前文: **3. PersonaBundle：soul 进 stable，上下文文件进 context。** / `PersonaBundle.apply()` 把人格包落到 `PromptTiers`：soul 插在 stable 第二位（紧跟身份句之后），上下文文件逐个追加到 contex
+  代码首行: @dataclass
+  代码末行: return tiers
+  后文: 对照 `PromptTiers` 的三层结构：`stable` 放身份、soul、工具指引、技能索引；`context` 放上下文文件；`v / 缓存断点与这三层是配套的：真实源码 `prompt_caching.py` 在 stable 尾、context 尾各打一个缓存标记，vol
+
+[05_p5.md:311] include real:agent/display.py#L1-L12  (12 行)
+  前文: **4. 多平台表达：同一事件，两套渲染；内核不感知平台。** / 第 2 章讲过入口侧：每个平台实现同一个 `PlatformAdapter` 抽象（收消息成 `MessageEvent`，发消息走 `send`）。展示侧同理，真实源码 `age
+  代码首行: """CLI presentation -- spinner, kawaii faces, tool preview formatting.
+  代码末行: from dataclasses import dataclass, field, replace
+  后文: CLI 收到一个 `tool_progress` 事件可以渲染成带 spinner 与 emoji 的单行进度；聊天平台同一事件只能发一条平 / 再往细处看，平台之间的差异不止“好不好看”：不同消息平台对单条消息长度、Markdown 子集、富媒体（卡片、按钮、@人）、流式增量是否可用
+
+[05_p5.md:395] include real:run_agent.py#L253-L266  (14 行)
+  前文: **1. 真实形参：20+ 回调，按职责归并 8 类。** / 真实 `run_agent.py` 的 `AIAgent.__init__` 形参表里，回调一长串：工具进度、工具开始/完成、思考、推理、澄清、终端读取、预览、连接、主题、步进、流
+  代码首行: tool_progress_callback: Callable[..., Any] | None = None, tool_start_callback: Callable[..
+  代码末行: reaction_callback: Optional[Callable[[str], None]] = None,
+  后文: 口径对照：常见说法是“8 类回调”，锁定源码实际是 20+ 个回调形参（见 `docs/source_map.md` 口径表）。教程按职责归 / **2. 8 类回调在循环里的触发点。**
+
+[05_p5.md:403] include mini_hermes/callbacks.py#L12-L21  (10 行)
+  前文: **2. 8 类回调在循环里的触发点。** / mini 的 `CALLBACK_KINDS` 把八类固定下来，每类标注了语义：
+  代码首行: CALLBACK_KINDS = (
+  代码末行: )
+  后文: 对照 `loop.py` 的实际发射点，一轮回合里的顺序是： / - **step**：每轮迭代开始，`iteration_budget.used` 记为步号，emit 一次。
+
+[05_p5.md:418] include mini_hermes/loop.py#L363-L405  (43 行)
+  前文: - **clarify**：交互类工具（向用户提问）触发，mini 在工具名集合里识别 `clarify / ask_user`，强制串行；这类工具不允许和别的工具并发，因为它的返 / - **status**：会话级状态走这条通道——中断、预算耗尽、压缩、回退等。 / 补充两点口径：真实源码的工具侧回调其实分得更细，`tool_start_callback`（工具开始）、`tool_complete_callback`（工具完成）与 `tool_
+  代码首行: # 7) 可中断 API 调用
+  代码末行: break
+  后文: 这段循环里能看到完整发射链：先 emit `thinking`，可中断 API 调用返回后，若有 `reasoning` 走 reasoni / **3. CallbackBus：分发 + 录制 + 回放。**
+
+[06_p6.md:34] include demos/demo_28_learning_loop_capstone.py#L26-L41  (16 行)
+  前文: demo_28 把一条业务场景（“每周汇总三区成本周报”）拆成五个可回放步骤，对应快照里的五段输出。先看案例脚本的前两段：上周会话先在会话库里埋事实，本轮再把稳定偏好写进有界记忆。 / 在真实部署链路里，这条任务的入口是 Gateway：消息事件先过授权与配对、按 session key 取会话级锁，再带上历史建 AIAgent；命令与代码动作由可插拔执行后端承担
+  代码首行: section("1. 上周会话埋事实：新会话不靠记忆，靠 session_search 找回出处")
+  代码末行: chain.append("memory 工具写入 MEMORY.md")
+  后文: 第一步不写记忆、先检索：上周“线束 单价 方案 A 方案 B 对比”的对话已经沉到历史会话里，新会话不靠背诵，而是用 `session_se / 真实工程里，检索沿会话血缘回溯：压缩产生的子会话要能被找回，`session_search` 会沿 `parent_session_id` 
+
+[06_p6.md:40] include real:tools/session_search_tool.py#L143-L156  (14 行)
+  前文: 第一步不写记忆、先检索：上周“线束 单价 方案 A 方案 B 对比”的对话已经沉到历史会话里，新会话不靠背诵，而是用 `session_search` 按 FTS5 全文召回。快照 / 真实工程里，检索沿会话血缘回溯：压缩产生的子会话要能被找回，`session_search` 会沿 `parent_session_id` 走到根会话，并标记是否经过压缩分裂。
+  代码首行: def _resolve_to_parent(persistence, session_id: str) -> tuple[str, bool]:
+  代码末行: return cur, has_compression
+  后文: 这段 `_resolve_to_parent` 做两件事：一是沿父会话链走到根（root），二是沿途记录 `has_compression` / #### 3.2 有界记忆的写入：超限拒绝，不静默丢数据
+
+[06_p6.md:48] include mini_hermes/memory.py#L89-L114  (26 行)
+  前文: #### 3.2 有界记忆的写入：超限拒绝，不静默丢数据 / 记忆写入走 `MemoryStore.add`，候选条目先拼好再整体算字符数，超限时返回失败并保留原内容。
+  代码首行: def _commit(self, target: str, entries: list[str], action: str) -> dict[str, Any] | None:
+  代码末行: return self._ok(target, f"已添加条目（{self.usage(target)}）")
+  后文: `_commit` 先把候选条目用分隔符拼成 `candidate`，长度超过 `self.limits[target]` 就走 `_fai / #### 3.3 从成功对话起草 SKILL.md，审批通过后落盘
+
+[06_p6.md:56] include real:agent/learn_prompt.py#L148-L172  (25 行)
+  前文: #### 3.3 从成功对话起草 SKILL.md，审批通过后落盘 / 第三步把一次成功对话（对比方案 A/B 线束单价、工具算出差价 12.5、给出结论）起草成技能 `weekly-report`。mini 版 `draft_skill_from_t
+  代码首行: def build_learn_prompt(user_request: str) -> str:
+  代码末行: "1. Inventory every source the user named, using the tools you already "
+  后文: `build_learn_prompt` 把用户请求拆成“要采集的来源（目录、URL、刚做完的事、粘贴笔记）”和“约束要求（聚焦什么、略去什 / ```text
+
+[06_p6.md:70] include real:agent/curator.py#L210-L234  (25 行)
+  前文: #### 3.4 Curator 先备份再巡检：旧版进 tar.gz，从不自动删除 / 第四步是 Curator 巡检。真实工程里 Curator 是后台编排器：闲置且距上次运行超过间隔时自动迁移生命周期（active → stale → archived），可 fo
+  代码首行: def apply_automatic_transitions(now: Optional[datetime] = None) -> dict[str, int]:
+  代码末行: continue
+  后文: `apply_automatic_transitions` 按 `stale_after_days`、`archive_after_days / #### 3.5 下周 Cron：无历史触发，索引命中技能，结果投递到平台
+
+[06_p6.md:78] include mini_hermes/cron.py#L161-L182  (22 行)
+  前文: #### 3.5 下周 Cron：无历史触发，索引命中技能，结果投递到平台 / 第五步把时间快进一周。Cron 任务存 `jobs.json`，每次触发新建一个无历史的 AIAgent，技能按名字注入，结果投递到 `job.deliver` 指定的平台。
+  代码首行: def fire(self, job: CronJob, now: float | None = None) -> CronFire:
+  代码末行: return fire
+  后文: `fire` 里 `agent = self.make_agent(job=job)` 是全新实例、新会话、无历史；`agent.chat( / #### 3.6 最终技能/记忆快照断言项
+
+[06_p6.md:171] include real:tools/memory_tool_store.py#L432-L443  (12 行)
+  前文: **代价**：写满时新信息进不来；超长条目压缩也救不回来；记忆里只留“关键事实”，过程细节必须回到历史会话里找。 / **工程出路**：超限不静默丢数据，而是把当前条目清单回给模型，让它在一次批量 `operations` 里删旧/改短再加新条目；丢出去的细节靠 FTS5 跨会话检索补位，关键事实
+  代码首行: def _add_overflow(self, target: str, content: str, limit: int) -> dict[str, Any]:
+  代码末行: f"{over:,} chars AND adds this entry — the limit is checked only on the batch result."))
+  后文: `_add_overflow` 计算“再加这条超多少字符”，若单条本身比整个 store 还长就给缩短或转技能的建议；否则要求模型用一次批量 / 这里要分清两种“丢信息”：一种是容量写满导致的新信息进不来，出路是检索补位；另一种是条目写得过长，压缩与摘要都救不回来，出路是把流程性沉淀转
+
+[06_p6.md:187] include real:agent/curator_backup.py#L183-L217  (35 行)
+  前文: **代价**：草稿会过时（业务口径变了）、会重叠（两个技能描述只差几个字）、会冲突（新旧口径打架）；自动修剪本身可能误判；自写技能还可能带进密钥、来路不明的指令。 / **工程出路**：四道防线叠加。第一道是备份——巡检前快照整目录，回滚有依据：
+  代码首行: def snapshot_skills(reason: str = "manual", *, protect_ids: Optional[set[str]] = None) -> 
+  代码末行: return None
+  后文: `snapshot_skills` 把 `skills/` 打成 tar.gz，记录文件清单与 Cron 任务备份；同秒多次运行用 `-NN / 补充一点一致性边界：Curator fork 出来的辅助模型用的是独立辅助客户端，不碰主会话的 prompt 缓存；被 Cron 引用的技能
+
+[06_p6.md:205] include mini_hermes/gateway.py#L141-L162  (22 行)
+  前文: **代价**：并发消息会交错历史；同一用户多会话、群聊与 DM、线程与主会话之间状态要分清；进程重启后内存里的 agent 实例要能恢复；多 profile 共用一个安装目录时爆炸 / **工程出路**：会话键隔离 + 会话级互斥锁 + 独立会话库 + profile 目录隔离。mini 版网关主入口的锁段：
+  代码首行: # 4) 会话级互斥锁：同一会话同时只跑一轮，避免历史交错
+  代码末行: lock.release()
+  后文: 锁按 session key 取，`acquire(blocking=False)` 抢不到就回 `busy` 文案“上一条还在处理中，请稍 / 会话键的组成是 `agent:profile:platform:chat_type:chat_id`，有线程再追加 `:thread:<id
+
+[06_p6.md:221] include mini_hermes/prompt.py#L89-L103  (15 行)
+  前文: **代价**：会话中途学到的新偏好，本轮 prompt 看不到；“随时注入新知识”和“冻结稳定前缀”是直接冲突的，不能两头都占。 / **工程出路**：区分“持久知识”与“临时通知”。持久知识改完等下一会话或压缩边界重建快照；临时信息（预算警告、上下文压力、本轮提醒）走 volatile notices，不进 s
+  代码首行: def rebuild_after_compaction(self, memory_store=None) -> "FrozenPrompt":
+  代码末行: return self
+  后文: `rebuild_after_compaction` 深拷贝 tiers，只替换 volatile 里的 MEMORY/USER 快照，st / #### 取舍 e：无人值守时审批缺口 → write_approval + lock + allowlist + 可插拔后端
+
+[06_p6.md:235] include real:tools/skill_manager_tool.py#L911-L927  (17 行)
+  前文: **代价**：交互模式下“弹个审批框等人确认”的做法在无人路径上失效；本地后端没有沙箱，命令一旦放行就直接落在本机；模型自写技能可能携带风险内容。 / **工程出路**：把审批、锁定、隔离三件事拆开。审批层挡危险命令与敏感写操作；技能 lock 拒绝任何写入；`skills.write_approval` 把写入挂起待审；allo
+  代码首行: # Approval gate: skills are too large to review inline, so they always stage regardless
+  代码末行: with _skill_mutation_lock(name):
+  后文: `_apply_skill_write_gate` 是审批门：技能体量大、不适合内联审，所以无论来源都先暂存，重放已批准的暂存写才放行；`_ / 三条无人路径要分别说清：Cron 每次触发是全新无历史回合，不继承上轮上下文；Gateway 入口先过 allowlist/DM 配对，陌生
+
+[06_p6.md:363] include mini_hermes/loop.py#L82-L116  (35 行)
+  前文: #### 3.6 同一任务在 mini 内核里的能力清单 / 案例第二段用 mini 内核跑“整理本周成本数据并推送到群”，逐项核对能力。先看 AIAgent 门面在初始化时装配的部件：
+  代码首行: class AIAgent:
+  代码末行: self.session_id = session_id or self.session_store.create_session(title=title, platform=pl
+  后文: `__init__` 里挂会话库、记忆管理器、技能注册表、工具注册表、回调总线、压缩器、迭代预算、session_search；这些部件就是 / {{include:demos/demo_30_compare_harnesses.py#L66-L80}}
+
+[06_p6.md:367] include demos/demo_30_compare_harnesses.py#L66-L80  (15 行)
+  前文: `__init__` 里挂会话库、记忆管理器、技能注册表、工具注册表、回调总线、压缩器、迭代预算、session_search；这些部件就是能力清单的来源。案例脚本逐项断言：
+  代码首行: section("2. 用 mini 内核跑同一任务：能力清单逐项核对")
+  代码末行: kv(name, has)
+  后文: 快照对应：`- 最终答复: 本周三区成本已汇总，已推送到群。`，随后六条能力全部 True：持久记忆（跨回合保留偏好）、可复用技能（SKIL / 真实工程侧，Gateway 长驻状态与调度按 session key 落到 SQLite，进程重启后可恢复；下面这段失败计数注释能看出长驻进
+
+[06_p6.md:373] include real:gateway/run.py#L121-L134  (14 行)
+  前文: 快照对应：`- 最终答复: 本周三区成本已汇总，已推送到群。`，随后六条能力全部 True：持久记忆（跨回合保留偏好）、可复用技能（SKILL.md 索引）、定时触发（Cron 声 / 真实工程侧，Gateway 长驻状态与调度按 session key 落到 SQLite，进程重启后可恢复；下面这段失败计数注释能看出长驻进程为什么要把状态外存：
+  代码首行: def _hygiene_cooldown_for_failure(gateway, session_key: str, base_cooldown_seconds: float)
+  代码末行: """
+  后文: Hygiene 每轮用全新 AIAgent，内存里的失败计数会被清零，所以 streak 必须镜像到按 session key 持久化的 S / #### 3.7 差异清单怎么讲给面试官
+
+[06_p6.md:481] include demos/demo_28_learning_loop_capstone.py#L66-L89  (24 行)
+  前文: 5. **Cron 无历史复用技能**：快进一周，全新会话 `history_len=2`，索引命中技能，正文投递到 `platform:chat_100`。快照 `- 触发状态: / 6. **事后可追溯**：会话库与轨迹是事后证据，检索带出处、轨迹可脱敏导出；闭环每一环都落盘，不是内存里的临时状态。 / Cron 触发段在案例脚本里的位置：
+  代码首行: section("5. 下周 Cron 无历史触发：新 agent 索引命中技能，结果投递到平台")
+  代码末行: chain.append("Cron 无历史触发，索引命中 weekly-report 并投递")
+  后文: #### 3.3 技能写入的两道闸：linter 与 write_approval / 被追问“linter 和审批各自防什么”时，先讲分工：linter 是建议性静态检查，查 frontmatter 缺失、name/目录不一致
+
+[06_p6.md:487] include mini_hermes/skills.py#L197-L219  (23 行)
+  前文: #### 3.3 技能写入的两道闸：linter 与 write_approval / 被追问“linter 和审批各自防什么”时，先讲分工：linter 是建议性静态检查，查 frontmatter 缺失、name/目录不一致、描述过长、正文超 300 行、疑似密钥
+  代码首行: def _stage_or_write(self, action: str, name: str, text: str, issues: list[dict[str, str]])
+  代码末行: 
+  后文: `_stage_or_write` 先过滤 error 级 lint；开启 `write_approval` 时把文本、issues 与时间 / 技能退化具体有三种形态，面试时可以分开讲：一是**过时**，业务口径或工具用法变了，旧技能还按旧流程走；二是**重叠**，两次对话起草出两个

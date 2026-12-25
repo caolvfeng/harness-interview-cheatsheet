@@ -1,0 +1,58 @@
+{
+  "file": {
+    "path": "rollout_demo05/thr_0001.jsonl",
+    "totalLines": 30,
+    "typeCounts": {
+      "session_meta": 1,
+      "event": 19,
+      "turn": 4,
+      "item": 6
+    },
+    "badLinesGood": 0
+  },
+  "resumed": {
+    "turnCount": 2,
+    "itemCount": 6,
+    "lastAssistantText": "second-answer",
+    "turnStatuses": [
+      "completed",
+      "completed"
+    ]
+  },
+  "replay": {
+    "eventCount": 19,
+    "eventTypes": [
+      "turn_started",
+      "item_started",
+      "item_completed",
+      "token_count",
+      "agent_message_delta",
+      "turn_completed",
+      "thread_idle"
+    ],
+    "badLines": 0
+  },
+  "fork": {
+    "newThreadId": "thr_0010",
+    "parentThreadId": "thr_0001",
+    "label": "branch-05",
+    "copiedTurns": 2,
+    "copiedItems": 6
+  },
+  "brokenFile": {
+    "badLinesAfterAppend": 1,
+    "stillParsedLines": 30
+  },
+  "outcomes": {
+    "turn1": {
+      "status": "completed",
+      "text": "first-answer",
+      "toolCalls": 1
+    },
+    "turn2": {
+      "status": "completed",
+      "text": "second-answer"
+    }
+  },
+  "lesson": "Rollout 把会话轨迹写成只追加的 JSONL：session_meta 复原身份，turn/item 复原历史，event 复原事件流；读取容错跳过坏行，fork 复制历史但线程身份独立、parentThreadId 指回父线程"
+}

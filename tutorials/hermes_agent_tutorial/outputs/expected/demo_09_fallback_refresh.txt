@@ -1,0 +1,23 @@
+
+== 1. 主模型限流（429）→ 按顺序切到备用 provider 成功 ==
+- 最终答复: 备用模型答复
+- 最终 provider: fallback
+- 切换次数: 1
+- 尝试记录: [{"error": "429 限流", "outcome": "rate_limit", "provider": "primary"}, {"credential": "fallback#1", "outcome": "ok", "provider": "fallback"}]
+
+== 2. 鉴权失败（401）：先在凭据池轮换一把 key，同 provider 再试一次 ==
+- 最终答复: 刷新后成功的答复
+- 最终 provider: auth
+- 尝试记录: [{"credential": "auth#2", "error": "401 凭据过期", "outcome": "auth", "provider": "auth", "refreshed": true}, {"credential": "auth#2", "outcome": "ok", "provider": "auth"}]
+- 当前凭据标签: auth#2
+
+== 3. 全部失败：主模型服务端错误，备用模型也限流，回退链耗尽抛 LLMError ==
+- 捕获异常: LLMError: 所有 provider 都失败：回退链耗尽
+- 尝试记录: [{"error": "503 不可用", "outcome": "server", "provider": "down-primary"}, {"error": "429 限流", "outcome": "rate_limit", "provider": "down-fallback"}]
+- 尝试次数: 2
+
+== 4. 错误分类：rate_limit / server / auth 三类各自决定是否切换 ==
+- 三类 kind: {"auth": "auth", "rate_limit": "rate_limit", "server": "server"}
+
+== 结论 ==
+- 一句话: 回退链按 provider 顺序尝试：限流与服务端错误直接切下一个，鉴权失败先轮换凭据同 provider 重试一次；所有 provider 都失败才抛出统一 LLMError，尝试过程逐条留痕便于观测

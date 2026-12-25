@@ -1,0 +1,37 @@
+
+== 1. create：linter 建议性报错，error 级问题不落盘 ==
+- create: {"issues": [], "name": "bom-summary", "path": "<WORK>/demo_14_skill_authoring/home/skills/bom-summary/SKILL.md", "status": "written", "success": true}
+- 索引第一层（name + description）: <available_skills>
+- bom-summary: 汇总线束 BOM 成本
+</available_skills>
+- 正文第二层按需加载: ## When to use
+需要汇总线束 BOM 成本时。
+
+## Steps
+
+== 2. linter 直接演示：缺 frontmatter / name 不一致 / 疑似密钥 ==
+- 缺 frontmatter: [{'level': 'error', 'code': 'E001', 'message': '缺少 frontmatter（--- 开头）'}]
+- name 不一致: [{'level': 'error', 'code': 'E003', 'message': 'name=other 与目录名 bom-summary 不一致'}, {'level': 'warn', 'code': 'W105', 'message': '建议保留 “## When to use” 小节，写明触发场景'}]
+- 疑似密钥: [{'level': 'error', 'code': 'W103', 'message': '疑似包含密钥/口令，写入前必须脱敏'}, {'level': 'warn', 'code': 'W105', 'message': '建议保留 “## When to use” 小节，写明触发场景'}]
+
+== 3. write_approval：写入先挂起，人工批准后落盘 ==
+- pending: {"issues": [], "message": "skills.write_approval=True：写入已挂起，等待人工批准", "pending_id": "pend_001", "status": "pending", "success": true}
+- 挂起未落盘故索引不可见: True
+- approve: {"issues": [], "name": "vendor-quote", "path": "<WORK>/demo_14_skill_authoring/home/skills/vendor-quote/SKILL.md", "status": "written", "success": true}
+- reject: {"pending_id": "pend_002", "status": "rejected", "success": true}
+- 审计: [{"action": "create", "id": "pend_001", "name": "vendor-quote", "result": "pending"}, {"action": "create", "name": "vendor-quote", "result": "written"}, {"action": "create", "id": "pend_002", "name": "rejected-one", "result": "pending"}, {"action": "create", "name": "rejected-one", "result": "rejected:口径不清"}]
+
+== 4. patch：正文子串替换，未命中 / 多义都拒绝 ==
+- patch ok: {"issues": [], "name": "bom-summary", "path": "<WORK>/demo_14_skill_authoring/home/skills/bom-summary/SKILL.md", "status": "written", "success": true}
+- patch miss: {"message": "patch 的 old_text 在正文中未找到", "status": "not_found", "success": false}
+
+== 5. lock：锁定技能任何写入都拒绝 ==
+- 锁定写入被拒: SkillLockError: 技能 frozen-skill 已 lock：任何写入都拒绝（含 --yolo、
+
+== 6. /learn：从成功对话起草 SKILL.md ==
+- draft front: {"description": "对比线束方案单价", "name": "price-compare"}
+- draft body 首行: ## When to use
+- draft 含工具调用步骤: True
+
+== 结论 ==
+- 一句话: 技能索引只暴露 name+description（渐进披露第一层），正文按需加载；skill_manage 走 lint → 审批 → 落盘，locked 技能对任何写入一律拒绝

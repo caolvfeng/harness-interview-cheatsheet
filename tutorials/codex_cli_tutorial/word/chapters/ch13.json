@@ -1,0 +1,39 @@
+{
+  "part": "第三篇 工具系统与执行环境",
+  "title": "13 工具路由、并行执行与结果回传",
+  "demo": "demo_13_tool_router_parallel.mjs",
+  "refs": [
+    ["tool_router.ts", ["ToolRouter", "registerBuiltinTools"]]
+  ],
+  "points": [
+    "本章目标：讲清模型返回的工具调用如何被分派到注册表处理器、loop 主链路按什么顺序执行工具调用、批量并发入口如何工作；前置承接第 12 章注册表与规格，本章补上路由层的分派、并发与轨迹留痕。",
+    "单调用主干：先按名取处理器，再解析参数 JSON，然后调用处理器；未知工具、参数损坏、处理器抛错三类失败分别收敛成可理解的工具错误，不把异常抛回循环。",
+    "批量并发入口：executeBatch 是独立导出能力，当前未接入 loop；它用 Promise.all 同时派发，结果数组按调用序号对齐，轨迹记录调用号、工具名、成败、耗时、批次序号与截断备注，完成顺序不等于调用顺序。",
+    "loop 顺序执行语义：主链路对同一轮模型返回的多个 tool_call 用 for 循环逐个 await，不是并发；某个调用挂起在审批 Promise 上未决，会阻塞同轮后续工具调用；快照 loop 段的调用次序与编号就来自这条顺序链路。",
+    "真实并发对照与输出截断：真实实现每个调用由 tokio 任务派发，按工具是否支持并行取共享读锁或排他写锁，外层编排器协调审批、沙箱与失败重试；路由层对超长输出头尾保留截断并附加标记，教学版用 Promise.all 表达并发，不做读写互斥。"
+  ],
+  "terms": [
+    ["工具路由（ToolRouter）", "模型调用到注册表处理器之间的分派层：按名取处理器、解析参数、捕获异常、截断输出并记录轨迹；教学版对应 tool_router.ts 的 ToolRouter。"],
+    ["顺序执行链路（loop await）", "loop 主链路对一轮内多个工具调用按 for 循环逐个 await 执行；前一个调用未返回前后续调用不会派发，审批 Promise 未决会阻塞同轮后续调用。"],
+    ["并行支持与读写锁", "工具声明是否可与其他调用并行；可并行的取共享读锁，有状态或写操作的取排他写锁，对应 parallel.rs 的 supports_parallel 判定。"],
+    ["调用轨迹（trace）", "每次调用的留痕记录：调用号、工具名、成败、耗时、批次序号与备注；用于复盘并发顺序、截断与失败原因。"]
+  ],
+  "real": "真实源码对应：codex-rs/core/src/tools/router.rs:106（ToolRouter：注册表加模型可见规格加工具模式）、:303（build_tool_call：模型响应项转 ToolCall）、:419（dispatch_tool_call_with_state 分发入口）；codex-rs/core/src/tools/parallel.rs:138（handle_tool_call 单次包装）、:220（supports_parallel 判定）、:325（tokio::spawn 派发）、:347（共享读锁与排他写锁分支）、:439（select! 取消与超时回收）；codex-rs/core/src/tools/orchestrator.rs:45（ToolOrchestrator）、:57（run_attempt 单次尝试）、:113（run 编排入口）。",
+  "realRefs": [
+    ["codex-rs/core/src/tools/router.rs", 105, 114, "ToolRouter：注册表、模型可见规格、工具模式与代码模式工具名"],
+    ["codex-rs/core/src/tools/parallel.rs", 325, 359, "tokio::spawn 派发；supports_parallel 为真取共享读锁，否则取排他写锁"],
+    ["codex-rs/core/src/tools/orchestrator.rs", 57, 96, "run_attempt：网络准入、单次工具执行并返回结果与 deferred 审批"]
+  ],
+  "explain": [
+    "先看教学内核的批量并发与顺序对齐。快照 13_tool_router_parallel.json 的 batch.ordered 三条结果：序号 0 成功，输出 echo: hello router；序号 1 失败，提示未知工具 does_not_exist；序号 2 失败，提示参数 JSON 损坏。结果顺序与传入调用一一对应，即使完成顺序不同也不错位。轨迹数组里能看到完成先后：call_002 记序号 0、call_003 记序号 1、call_001 记序号 2，最后单独一次 call_004 带截断备注。executeBatch 内部用 Promise.all 同时派发每个调用，再用调用时的序号回填轨迹；返回结果按映射后的序号重排，所以轨迹反映就绪顺序，结果数组反映调用顺序，两者不要混为一谈。需要明确：executeBatch 是路由层独立导出的并发能力，当前并没有接入 loop；loop 主链路只调用单调用入口 execute。它的序号回填按 Promise 就绪顺序与索引假设处理，与真实 codex parallel.rs 按输出顺序回填不同，属于教学版简化。快照 batch 段是直接驱动 executeBatch 的结果，不要据此以为 loop 已经并发派发。",
+    "单调用主干在 execute 里定型。先按名取处理器：取不到就返回未知工具错误；取到后解析参数 JSON，解析不出对象返回参数非法错误；进入处理器后用 try/catch 包住，抛错时把异常消息转成工具错误。输出超长时，路由层用头尾保留截断，末尾追加截断标记，轨迹里记下 output truncated 备注。快照 longOutput 段：二百字符输出被截到八十字符预算加标记，最终长度八十九，truncated 为真，头部仍是二十个 x。教学版轨迹耗时固定为十毫秒阶梯，不读真实时钟，保证快照稳定；四个内置工具由 registerBuiltinTools 统一绑定到 shell、补丁、计划与图片查看处理器。补丁处理器在调用前后发射开始与结束事件，计划处理器把步骤摘要成计划项，图片查看在教学环境只返回路径元信息，这些处理器都通过注册表返回统一结果结构，路由层不区分内置与外部工具的调用方式。再看 loop 主链路：loop.ts:256 对一轮模型返回的 toolCalls 用 for 循环逐个 await executeToolCall，前一个调用回填结果后才派发下一个，链路是顺序的；若某个处理器停在审批 Promise 上等待用户决定，同轮后续工具调用都会被阻塞在这一步。快照 loop 段两条 note 调用依次回填为 call_001_1、call_001_2，结果顺序与调用顺序一致，正是这条顺序链路的表现，不是并发回收的结果。",
+    "对照真实 codex 的并发模型。真实路由入口在 router.rs:419 的 dispatch_tool_call_with_state，模型响应项先经 build_tool_call（:303）规整成 ToolCall；单次包装在 parallel.rs:138 的 handle_tool_call，:220 查询工具是否支持并行。:325 为每个调用起 tokio 任务派发，:347 按 supports_parallel 分支：可并行取共享读锁，不可并行取排他写锁，保证有状态工具不会被并发踩踏；:439 用 select! 同时等待任务完成与取消信号，取消时按处理器是否自行发布终态决定中止还是回收结果。编排层 orchestrator.rs:57 的 run_attempt 先做网络准入再执行单次尝试，:113 的 run 在外层协调审批、沙箱选择与被拒后的重试，路由层本身不做这些治理。",
+    "教学版与真实实现的差异和失败路径要讲清。教学版并发用 Promise.all 表达，没有读写互斥，也没有任务取消与超时回收；轨迹序号是事后回填，完成顺序由事件循环决定。还要强调：批量并发入口 executeBatch 当前未接入 loop，主链路仍是逐个 await 的顺序执行，读者不要把演示用的并发批次当成生产链路的并发行为；其序号回填基于就绪顺序与索引假设，真实实现按输出顺序回填结果。失败路径有四类：一是未知工具与坏参数在取处理器、解析阶段就拦截，不会进到处理器；二是处理器内部抛错被 catch 收敛，循环看到的是工具错误而不是未处理异常；三是超长输出被截断，模型看不到完整结果，需要备注留痕；四是并发下有状态工具互斥缺失，教学版靠处理器自身保持简单，真实实现靠读写锁保证串行。编排层还要区分失败性质：审批拒绝、沙箱拒绝与工具内部错误走不同的后续策略，有的可以在提权后重试，有的必须让模型改方案。面试时要能说清：顺序对齐是结果层契约，并发互斥是执行层约束，轨迹留痕是观测层兜底，三层各管一段，路由层只负责分派与收敛，不越权处理审批和沙箱治理。"
+  ],
+  "verify": "在仓库根目录执行 `node scripts/snapshot_one.mjs demos/demo_13_tool_router_parallel.mjs`，观察 batch.ordered 三条成败依次为真、假、假，轨迹按就绪顺序回填序号，longOutput.truncated 为真、长度 89；loop 段两轮工具调用顺序执行，结果对应 noted: first 与 noted: second。把路由器的 maxOutputChars 从 60 调到 400，超长输出不再截断，轨迹里 call_004 的 note 消失，longOutput 长度回到二百左右。",
+  "quiz": [
+    ["executeBatch 的结果数组为什么能和调用顺序对齐？它接进 loop 了吗？", "并发派发后每个调用附带自己的序号，Promise.all 等全部就绪后，结果按序号回填到对应位置，而不是按就绪先后摆放。教学版轨迹里就绪顺序与调用序号不同，正是因为轨迹记录的是完成时刻，结果数组服务的是调用顺序契约。注意 executeBatch 是独立导出的并发能力，当前没有接入 loop，主链路只走单调用 execute；其序号回填基于就绪顺序与索引假设，真实实现按 ToolCall 标识对齐结果、按输出顺序回填。"],
+    ["loop 一轮返回多个工具调用，是并发还是顺序执行？审批挂起会有什么影响？", "顺序执行。loop 主链路对 toolCalls 用 for 循环逐个 await，前一个调用回填结果后才派发下一个，快照里两条 note 调用依次回填、结果顺序与调用顺序一致。如果某个处理器停在审批 Promise 上等待用户决定，同轮后续工具调用都会被阻塞，直到审批给出结果。这与批量并发入口不同：executeBatch 用 Promise.all 同时派发，但它当前只是独立演示能力，没有替换 loop 的顺序链路。"],
+    ["真实 codex 怎么决定工具能否并行？路由层为什么要捕获处理器异常？", "parallel.rs:220 先查工具 supports_parallel 标记：为真取共享读锁可同时跑，为假取排他写锁同一时刻只跑一个，依据是工具是否有内部状态或改共享资源。异常方面，循环不能因单个工具抛异常就中断：路由层把未知工具、坏参数、处理器异常统一转成失败结果，附带可理解文本，模型据此重试、改命令或换工具；代价是堆栈被折叠，调试靠轨迹与事件补全，真实编排层还区分审批拒绝、沙箱拒绝与工具内部错误决定是否重试。"]
+  ]
+}

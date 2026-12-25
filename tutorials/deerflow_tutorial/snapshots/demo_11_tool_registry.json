@@ -1,0 +1,37 @@
+{
+  "demo": "demo_11_tool_registry",
+  "payload": {
+    "all_names": [
+      "calculator",
+      "echo",
+      "notes_writer",
+      "search_notes"
+    ],
+    "by_source": {
+      "builtin": [
+        "calculator",
+        "echo",
+        "search_notes"
+      ],
+      "configured": [
+        "notes_writer"
+      ]
+    },
+    "default_names": [
+      "calculator",
+      "echo",
+      "notes_writer"
+    ],
+    "deferred_search": [
+      {
+        "description": "按关键词检索历史笔记（延迟发现，默认不暴露给模型）",
+        "name": "search_notes",
+        "score": 1
+      }
+    ],
+    "hash_a": "06097e760be7",
+    "hash_b": "06097e760be7",
+    "hash_equal": true
+  },
+  "schema": "deerflow-snapshot/v1"
+}

@@ -1,0 +1,38 @@
+{
+  "registrySize": 18,
+  "registryNames": [
+    "edit",
+    "execute",
+    "glob",
+    "grep",
+    "patch",
+    "question",
+    "read",
+    "session_rename",
+    "shell",
+    "skill",
+    "subagent",
+    "todo",
+    "webfetch",
+    "websearch",
+    "worktree_create",
+    "worktree_list",
+    "worktree_remove",
+    "write"
+  ],
+  "gptSnapshot": {
+    "count": 16,
+    "hasPatch": true,
+    "hasEdit": false,
+    "hasWrite": false
+  },
+  "claudeSnapshot": {
+    "count": 17,
+    "hasPatch": false,
+    "hasEdit": true,
+    "hasWrite": true
+  },
+  "overriddenDescription": "OVERRIDDEN read tool",
+  "deniedShellVisibleInSnapshot": false,
+  "lesson": "内置清单 bash/read/write/edit/glob/grep/webfetch/websearch/question/skill/subagent/todo；快照 = 权限过滤 + managed policy + per-model 过滤"
+}

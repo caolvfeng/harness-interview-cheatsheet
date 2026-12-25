@@ -1,0 +1,39 @@
+== prompt("2+3 等于几？") ==
+[event] agent_start
+[event] turn_start
+[event] message_start  user "2+3 等于几？"
+[event] message_end    user "2+3 等于几？"
+[event] message_start  assistant[stop]
+[event] message_update thinking "先算 2"
+[event] message_update thinking "+3"
+[event] message_update text     "我先调用"
+[event] message_update text     "工具计算"
+[event] message_update text     "。"
+[event] message_end    assistant[stop] text="我先调用工具计算。" toolCalls=[add({"a":2,"b":3})]
+[event] tool_execution_start add {"a":2,"b":3}
+[event] tool_execution_end   add isError=false result="5"
+[event] message_start  toolResult(add, isError=false) "5"
+[event] message_end    toolResult(add, isError=false) "5"
+[event] turn_end        stopReason=stop toolResults=1
+[event] turn_start
+[event] message_start  assistant[stop]
+[event] message_update text     "计算结果"
+[event] message_update text     "是 5。"
+[event] message_end    assistant[stop] text="计算结果是 5。"
+[event] turn_end        stopReason=stop toolResults=0
+[event] agent_end
+[event] agent_settled
+
+prompt 结果: status=completed
+模型调用次数: 2
+消息流(5 条):
+  1. system
+  2. user "2+3 等于几？"
+  3. assistant[stop] text="我先调用工具计算。" toolCalls=[add({"a":2,"b":3})]
+  4. toolResult(add, isError=false) "5"
+  5. assistant[stop] text="计算结果是 5。"
+最终回答: 计算结果是 5。
+
+每次模型请求看到的角色序列:
+  第 1 次请求: system → user；声明工具=[add]
+  第 2 次请求: system → user → assistant → toolResult；声明工具=[add]

@@ -1,0 +1,38 @@
+{
+  "part": "第五篇 协议、前端与交付形态",
+  "title": "28 TUI 与多前端：同一线程的事件投影",
+  "demo": "demo_28_tui_projection.mjs",
+  "refs": [["tui_projection.ts", ["TranscriptProjection", "renderStatic", "createProjectionPair", "TranscriptEntry"]]],
+  "points": [
+    "本章目标：在第 27 章无头出口之后，讲清交互式前端 TUI 是如何只消费事件日志做状态投影的——前端不直接读写内核可变状态，而是持有自己的游标，把 EventMsg 增量翻译成聊天视图条目。前置章：第 26 章（app-server 前端协议）、第 1 章（Op/Event 协议与 EventLog）、第 27 章（无头与人类出口）。",
+    "游标模型是投影的核心：TranscriptProjection 持有 events（EventLog）、threadId、cursor（消费游标）与 entries（当前视图条目）。sync() 取出 seq 大于 cursor 的增量事件逐条投影并推进游标；syncFrom(afterSeq) 把游标回拨、清空视图与记账状态后从该 seq 重放，等价于断线重连后补拉增量。多个前端各持一份投影，互不干扰。",
+    "流式累积与落地收尾：agent_message_delta 先追加进 assistantBuffer，并在视图挂一条 provisional 临时助手条目；item_completed(agent_message) 落地时就地把该条目标记 settled、回填最终文本，不新增第二条；reasoning 走同一套 reasoningBuffer 与临时条目流程。upsertProvisional 负责增量就地更新，finalizeProvisional 负责落地收尾。",
+    "视图条目类型与记账：user（用户消息）、assistant（助手回复）、tool（工具条目：命令写成 $ cmd → exit N、补丁写成 patched N files: 路径、MCP 写成 mcp <tool> ok）、reasoning、system（轮次开始/结束/审批请求）、error。approval_requested 写入 pendingApproval（requestId/kind/summary），token_count 累加输入输出 token，statusLine 在空闲时输出 idle，运行中输出 working: turn <id>, N tools, T tokens。条目 meta 上的 settled/provisional 标记同时服务于快照比对与重连重建，便于断言视图状态。",
+    "真实对照与教学取舍：真实 TUI 由 app_server_session 的 next_event 持续取 AppServerEvent，chatwidget/protocol.rs 按通知类型分派到对应状态处理，transcript.rs 用 active_streamed_agent_message 记录正在流式输出的助手消息 turn/item 身份。教学版投影只保证事件到条目的确定性映射与游标重放语义，不做 Markdown 渲染、历史单元格布局缓存与云消息回放。"
+  ],
+  "terms": [
+    ["投影（projection）", "把不可变的事件日志推导成前端视图状态的纯函数式过程；mini_codex 中由 tui_projection.ts 的 TranscriptProjection 完成，同一事件日志可投影出多份独立视图。"],
+    ["游标（cursor）", "前端记录自己已消费到哪条事件的序号；sync() 消费 seq 大于 cursor 的增量，syncFrom(afterSeq) 回拨游标重放，对应 EventLog.since(afterSeq, threadId)。"],
+    ["provisional 临时条目", "流式输出期间先挂出的占位视图条目，meta.provisional=true；item 落地后就地转为 settled，避免每条 delta 都新增一条消息造成闪烁重复。"],
+    ["断线重连（reconnect）", "前端连接中断后重新从某个 seq 拉取事件重建视图的过程；教学版用 syncFrom(midpointSeq) 重放，真实 TUI 先拉线程快照再补收增量通知。"]
+  ],
+  "real": "真实源码对应：codex-rs/tui/src/app_server_session.rs:1397（next_event：会话层持续从连接取下一个 AppServerEvent，断线与空增量做过滤后再分派）、codex-rs/tui/src/chatwidget/protocol.rs:273（AgentMessageDelta 分派：按 turn_id/item_id 定位助手消息就地累积 delta）、codex-rs/tui/src/chatwidget/transcript.rs:80（active_streamed_agent_message：记录当前流式助手消息的 turn/item 身份）、codex-rs/tui/src/chatwidget/transcript.rs:172（reset_turn_flags：一轮结束清空流式身份与计划标记）。",
+  "realRefs": [
+    ["codex-rs/tui/src/chatwidget/transcript.rs", 79, 80, "active_streamed_agent_message：当前正在提供流式 delta 的助手消息 turn/item 身份，对应教学版 assistantBuffer 与 provisional 临时条目"],
+    ["codex-rs/tui/src/chatwidget/transcript.rs", 172, 179, "reset_turn_flags：一轮结束后清空已完成助手消息、流式身份、文件环境与计划标记，对应教学版 turn 完成后清缓冲与临时状态"],
+    ["codex-rs/tui/src/chatwidget/protocol.rs", 273, 290, "AgentMessageDelta 分派：按 turn_id/item_id 判断是否回放文本后调用 on_keyed_agent_message_delta 就地累积，对应教学版 delta 进 buffer 并更新临时条目"]
+  ],
+  "explain": [
+    "先读快照 outputs/expected/28_tui_projection.json。transcript 一共 10 条：system ● turn started、user 看看工作区、tool $ ls -la → exit 0、assistant 工作区包含 a.txt 与 b.txt。、system ✔ turn completed、system approval requested: 允许执行 npm test、第二轮 system ● turn started、user 再确认依赖、assistant 第二轮补充：依赖目录已就位。、system ✔ turn completed。第一轮 turnOneEntries 正好 5 条，与 sync() 后拿到的增量一致。状态记账上，statusLine 为 idle，tokenUsage 是 inputTokens=265、outputTokens=16、totalTokens=281，pendingSummary 为允许执行 npm test。整个流程是：submit 提交用户输入后，前端调用 viewA.sync()，投影层从 EventLog 拉取游标之后的新事件，逐条转成 TranscriptEntry 推进视图；视图本身不发起任何 Op，只读事件流。",
+    "流式累积与落地收尾是 TUI 投影最容易讲错的部分。模型回复是逐字到达的，delta 事件如果每来一条就新增一个条目，屏幕上会出现一堆半截消息不断闪烁；教学版用 upsertProvisional 处理：第一条增量先插一条 meta.provisional=true 的临时条目，后续增量就地改写同一条的文本；等 item_completed(agent_message) 到达，finalizeProvisional 把临时条目标成 provisional=false、settled=true 并回填最终文本，返回 true 表示就地收尾成功，调用方不再新建条目。reasoning 复用同样的 buffer 与临时条目路径。这对应真实 transcript.rs 的 active_streamed_agent_message：在 delta 期间持有助手消息的 turn/item 身份，item 落地后由 reset_turn_flags 清掉身份，教学版把这套状态收敛成 assistantBuffer/provisionalAssistantSeq 两个字段。",
+    "多前端与断线重连体现了“事件日志是唯一契约”的设计。createProjectionPair 给同一线程生成 tui 与 exec 两份独立投影，各自持有游标，互不影响；demo 里前端 A 实时累积，前端 B 在中点 midpointSeq=12 断线，用 syncFrom(12) 重放之后的事件。快照 reconnect 记录：aEntriesAfterMidpoint=5，bEntries 5 条（approval requested、● turn started、user 再确认依赖、assistant 第二轮补充、✔ turn completed），replayedCount=5，consistent=true，即 B 重放得到的条目与 A 在该 seq 之后的条目逐字节一致。真实 TUI 重连时先拉线程快照再补收增量通知，教学版等价为从指定 seq 重放投影。设计取舍在于：投影层是纯函数式的、不持有内核可变状态，所以同一份事件可以被任意多个前端重复投影；代价是投影层不负责 Markdown 渲染、布局缓存与云消息回放，这些属于视图增强，不在机制主干里。",
+    "从失败路径角度看，投影层对事件类型是宽容的：未识别的事件落到 default 分支不产生条目，token_count 只记账不出条目，approval_requested 除了写一条 system 条目还把摘要存进 pendingApproval 供状态行与审批弹窗读取；轮次被中断时 turn_aborted 把 working 置回 false 并输出 ✘ turn aborted。对照真实 TUI 的分层：app_server_session 负责连接与事件搬运，protocol.rs 负责通知类型到状态处理的分派，transcript.rs 负责消息身份与历史记账，教学版把这三层压进一个类的 project 方法，便于面试时讲清“内核事件流 → 通知分派 → 视图条目”这条时序链。需要记住的边界是：投影只翻译已经发生的事件，不重试、不补发；上游事件丢失或游标跳变，视图只能从可回放的区间重建，这也是 EventLog 追加写、seq 单增的意义所在。"
+  ],
+  "verify": "在 codex_cli_tutorial 目录执行 node scripts/snapshot_one.mjs demos/demo_28_tui_projection.mjs（或 node demos/run_all.mjs --check），预期与 outputs/expected/28_tui_projection.json 一致：statusLine=idle、tokenUsage.totalTokens=281、pendingSummary=允许执行 npm test、reconnect.midpointSeq=12、reconnect.consistent=true、reconnect.replayedCount=5。源码对照：TranscriptProjection 在 tui_projection.ts 第 46 行，sync() 在第 74 行，syncFrom() 在第 87 行，upsertProvisional 在第 197 行，finalizeProvisional 在第 210 行，两条流式收尾路径都在这两个函数里完成。改动验证：把第二轮 ScriptedModel 的文本回复去掉只保留工具调用，重新生成快照，可观察到对应 assistant 条目缺失、临时条目被清空。",
+  "quiz": [
+    ["为什么 TUI 前端不直接持有和修改内核可变状态，而要从事件日志做投影？",
+     "根本原因是契约边界与多前端复用。内核的线程、轮次、工具计数、审批挂起状态属于后端真相，前端如果直接持有可变副本，就要面对内核状态何时同步、多份副本何时过期、并发写入谁覆盖谁的问题；投影模式把前端降级为事件日志的消费者：内核只通过 EventLog 追加 EventMsg，前端持游标增量推导视图，同一事件日志可以同时长出 TUI、回放侧、无头出口等多份独立视图，重连时还能从指定 seq 重放恢复。教学版 TranscriptProjection 的 entries、pendingApproval、tokenUsage 都是投影派生状态，丢失后可以由事件流重建。边界是：投影层只保证事件到条目的确定性映射，不保证渲染效果；Markdown、布局缓存、滚动位置这些视图增强不在投影契约内，由具体前端自己实现。"],
+    ["断线重连后前端如何保证聊天视图与内核一致？syncFrom 重放时临时条目怎么重建？",
+     "教学版用 syncFrom(afterSeq) 完成：先把游标回拨到 afterSeq，清空 entries、pendingApproval、tokenUsage 与流式 buffer、临时条目身份等全部投影状态，再从该 seq 之后逐条 sync 重放。因为事件日志只追加、seq 单增，重放得到的条目序列与在线时累积的序列逐字节一致，快照里 reconnect.consistent=true、bEntries 与 A 在中点之后的条目完全相同就是证据。临时条目的重建依赖事件本身：delta 事件重新进 buffer、重新挂 provisional 条目，item 落地事件再就地收尾成 settled；如果重放区间内没有 delta、直接从 item_completed 开始，投影会用 item 自带文本新建落地条目，finalizeProvisional 找不到临时条目就返回 false。真实 TUI 的做法是先拉线程快照、再补收增量通知，教学版把这两步等价成从指定 seq 重放。边界要注意：重放只恢复聊天视图，光标位置、选中态、未显示的历史分页不自动恢复。"]
+  ]
+}

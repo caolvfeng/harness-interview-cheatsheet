@@ -1,0 +1,67 @@
+{
+  "thread": {
+    "id": "thr_0001",
+    "cwd": "/workspace",
+    "model": "codex-mini",
+    "status": "idle",
+    "turnCount": 2
+  },
+  "turns": [
+    {
+      "id": "turn_0002",
+      "index": 1,
+      "status": "completed",
+      "itemTypes": [
+        "user_message",
+        "reasoning",
+        "tool_call",
+        "command_execution",
+        "agent_message"
+      ]
+    },
+    {
+      "id": "turn_0007",
+      "index": 2,
+      "status": "completed",
+      "itemTypes": [
+        "user_message",
+        "plan",
+        "error"
+      ]
+    }
+  ],
+  "counts": {
+    "user_message": 2,
+    "reasoning": 1,
+    "tool_call": 1,
+    "command_execution": 1,
+    "agent_message": 1,
+    "plan": 1,
+    "error": 1
+  },
+  "projectionTypes": [
+    "message",
+    "reasoning",
+    "function_call",
+    "function_call_output",
+    "message",
+    "message"
+  ],
+  "projectionPreview": [
+    "user:list files",
+    "reasoning",
+    "call:shell",
+    "output:call_001_1",
+    "assistant:there are a.txt and b.txt",
+    "user:now patch it"
+  ],
+  "skippedByProjection": [
+    "plan",
+    "error"
+  ],
+  "snapshotIsClone": true,
+  "vfsSample": [
+    "/a.txt"
+  ],
+  "lesson": "Thread 装 Turn、Turn 装 Item；Item 是事实记录（含计划/错误/压缩摘要），但发给模型的只是投影：消息 + 工具调用 + 工具结果"
+}

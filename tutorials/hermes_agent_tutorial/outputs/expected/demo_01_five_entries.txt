@@ -1,0 +1,29 @@
+
+== ① Python 库：直接 new AIAgent → chat() ==
+- signature: library: session=s_<ID> msgs=2 iters=1 out='收到：已记录本周成本数据。'
+- events: ['prompt_frozen', 'prompt_ready', 'step', 'request', 'api_call', 'final']
+
+== ② CLI：逐行读入，同一 agent 多轮，/exit 退出 ==
+- signature: cli: session=s_<ID> msgs=4 iters=3 out='(exit)'
+- outputs: ['收到：已记录本周成本数据。', '线束清单已收到。', '(exit)']
+
+== ③ Gateway：一条 MessageEvent 走授权 → 会话键 → AIAgent → 回传 ==
+- signature: gateway: session=s_<ID> msgs=2 iters=1 out='收到：已记录本周成本数据。'
+- status / session_key: {"session_key": "agent:main:telegram:dm:chat_100", "status": "reply"}
+
+== ④ ACP：JSON-RPC 2.0 的 initialize → session/new → session/prompt ==
+- signature: acp: session=acp_<ID> msgs=2 iters=1 out='收到：已记录本周成本数据。'
+- methods: ['initialize', 'session/new', 'session/prompt']
+- stdio 线路回显行数: 3
+
+== ⑤ Batch Runner：同一工厂批量跑 3 条任务，每条一个全新会话 ==
+- tasks: 3
+- task0: batch: session=s_<ID> msgs=2 iters=1 out='收到：已记录本周成本数据。'
+- task1: batch: session=s_<ID> msgs=2 iters=1 out='收到：已记录本周成本数据。'
+- task2: batch: session=s_<ID> msgs=2 iters=1 out='收到：已记录本周成本数据。'
+
+== 对照：五种入口共用同一个内核 ==
+- 入口数: 5
+- 库/CLI/Gateway/ACP 的最终答复一致: True
+- 每个入口都产出相同的事件骨架（step → request → api_call → final）: True
+- 库入口历史条数（1 user + 1 assistant）: 2

@@ -1,0 +1,10 @@
+write: /docs/a.md
+write: /docs/b.md
+read: '# Alpha\nhello deepagents\n'
+ls: ['/docs/a.md', '/docs/b.md']
+glob: [{'path': '/docs/a.md', 'is_dir': False, 'size': 25, 'modified_at': '<TS>'}, {'path': '/docs/b.md', 'is_dir': False, 'size': 19, 'modified_at': '<TS>'}]
+grep: [('/docs/b.md', 2)]
+edit: None
+after edit contains filesystem: True
+delete: None
+final ls: ['/docs/a.md']

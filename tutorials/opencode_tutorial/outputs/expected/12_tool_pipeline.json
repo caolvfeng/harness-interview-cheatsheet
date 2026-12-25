@@ -1,0 +1,48 @@
+{
+  "results": [
+    {
+      "name": "read",
+      "isError": true,
+      "output": "工具不在本次快照中：read",
+      "stage": "snapshot",
+      "traced": false
+    },
+    {
+      "name": "shell",
+      "isError": false,
+      "output": "ok",
+      "traced": true
+    },
+    {
+      "name": "webfetch",
+      "isError": true,
+      "output": "权限拒绝：webfetch https://example.com",
+      "stage": "permission",
+      "traced": false
+    }
+  ],
+  "shellSucceededWhileOthersFailed": true,
+  "permissionRequested": 0,
+  "hookCalls": [
+    "session.context",
+    "tool.execute.before",
+    "shell.create.before",
+    "tool.execute.after",
+    "session.context"
+  ],
+  "requestTools": [
+    "write",
+    "edit",
+    "glob",
+    "grep",
+    "shell",
+    "webfetch",
+    "websearch",
+    "question",
+    "skill",
+    "todo",
+    "subagent",
+    "execute"
+  ],
+  "lesson": "管线顺序：快照（删掉的工具不可见）→ 权限（deny/ask）→ before（改输入/拒绝）→ execute → after（改输出）→ 写 result part"
+}

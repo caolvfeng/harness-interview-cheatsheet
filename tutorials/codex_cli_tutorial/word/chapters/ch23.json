@@ -1,0 +1,39 @@
+{
+  "part": "第四篇 治理、扩展与多代理",
+  "title": "23 Code Mode：工具即代码、目录与嵌套调用",
+  "demo": "demo_23_codemode.mjs",
+  "refs": [
+    ["codemode.ts", ["CodeModeToolDef", "CodeModeHost", "buildCodeModeSpec"]]
+  ],
+  "points": [
+    "本章目标：在第 12 章工具注册表与第 13 章工具路由的基础上，讲清 Code Mode 这种「工具即代码」的扩展形态：模型不再逐条发起工具调用，而是在隔离沙箱里写一小段代码，用 tools 代理编排多个工具，本章前置章为第 12、13 章。",
+    "理解目录协商机制：Code Mode 可见的工具按 token 预算取舍，放不下的工具进隐藏列表并提示用 search 关键字发现；目录内容相等时复用旧快照，不轻易换 revision。",
+    "掌握沙箱执行边界：node:vm 同进程隔离只注入 tools 代理、search 与空实现 console；同步超时由 vm.Script 超时保护，悬挂的 await 由外层 Promise.race 兜底，跨 realm 异常取 message 兜底。",
+    "理解结果与异常回传：返回值 String 化后按字符上限截断，抛异常、超时、未知工具都转成 ok=false 的错误文本回给模型，而不是崩掉整个 turn；execute 工具幂等注册。",
+    "对照真实 codex 看清取舍：真实 Code Mode 在独立 gRPC 沙箱进程里跑 JS，进程级隔离强度更高；教学版用 vm 同进程隔离，只演示目录编排、边界处理与失败回传，不提供进程级安全保证。"
+  ],
+  "terms": [
+    ["Code Mode", "一种把一批工具打包成可执行代码沙箱的扩展形态：模型在沙箱内通过 tools.<name>(args) 编排工具、用 search 发现遗漏工具；教学实现见 codemode.ts，真实实现见 codex-rs/code-mode/src。"],
+    ["工具目录快照（catalog）", "按会话协商出的可见工具清单：含 revision 版本号、缓存快照与各命名空间指令；内容相等则复用旧快照，见 codex-rs/code-mode/src/tool_catalog.rs:12。"],
+    ["沙箱代理（tools proxy）", "挂在沙箱上下文里的工具访问代理：按名查注册表处理器，调用后只把 outcome 的文本输出还给沙箱代码，调用轨迹记入 calls 供外层观察。"],
+    ["嵌套调用", "沙箱代码内部再调用被目录暴露的工具；与多代理递归派生不同，Code Mode 的嵌套是同一线程内的工具编排，深度由工具调用次数而非代理层级决定。"]
+  ],
+  "real": "真实源码对应：codex-rs/code-mode/src/tool_catalog.rs:12（Catalog 结构：revision + 缓存快照 + namespace 指令）、:26（prepare：按内容相等性决定是否换快照）、:60（accepted：宿主确认后落定新快照）；codex-rs/tools/src/code_mode.rs:43（augment_tool_spec_for_code_mode：给工具声明补 code-mode 调用样本）；codex-rs/code-mode/src/grpc_session/mod.rs:103（HTTP/2 gRPC 会话提供者）、:118（惰性连接 http/https/unix 端点）；codex-rs/code-mode/src/disabled.rs:1（宿主关闭时的不可用 provider）。",
+  "realRefs": [
+    ["codex-rs/code-mode/src/tool_catalog.rs", 11, 16, "Catalog 结构：revision 版本号、缓存的工具快照、按命名空间分组的指令，是会话准入时协商目录的载体。"],
+    ["codex-rs/code-mode/src/tool_catalog.rs", 26, 50, "prepare 准入：工具列表与命名空间指令与缓存逐项相等时复用旧快照，否则递增 revision、清空旧快照并准备替换快照。"],
+    ["codex-rs/tools/src/code_mode.rs", 43, 65, "augment_tool_spec_for_code_mode：按工具类型给描述追加 code-mode 专用执行样本，无法增强的声明原样返回。"]
+  ],
+  "explain": [
+    "demo_23 快照 23_codemode.json 先用 45 个确定性工具（docs_001 到 docs_045，描述长度一致）压测目录预算。host 构造时 budgetTokens 为 1000，按每 token 四个字符折算预算，catalog() 按注册顺序遍历，能放下的进 listed，放不下的进 hidden。快照显示 listedCount 为 31、hiddenCount 为 14、truncated 为 true，前三个可见工具是 docs_001、docs_002、docs_003，隐藏列表前三个是 docs_032、docs_033、docs_034，目录尾部给出用 search 发现更多工具的提示。这说明预算判定是顺序累加：一旦某一行超预算，后续工具全部进隐藏列表，而不是按权重挑选最相关的工具；教学版不做语义检索，只做顺序截断。",
+    "四段沙箱代码对应四类执行结果。正常调用段 `const r = await tools.docs_001({ q: 'x' }); return r;` 返回 ok=true，result 为工具回显文本，calls 轨迹记录 docs_001；search 段返回 docs_040 到 docs_045 六个名字，calls 为空，说明 search 只做名字过滤、不触发工具调用；超长返回段重复五千个字符，结果长度被截到 500、truncated 为 true，头部是二十个 x；抛异常段 ok=false、result 为空、calls 为空、error 为 boom。沙箱上下文只注入 tools 代理、search 与空实现 console，沙箱代码无法直接触碰主进程的标准输出、文件系统或注册表。",
+    "执行边界有两层超时保护。vm.Script 的 timeout 只覆盖同步执行，沙箱里若出现 await 永久悬挂，同步超时不会触发；因此外层再包一个 Promise.race 与定时器，超时统一 reject 成 code mode timeout。跨 realm 的异常拿不到 instanceof Error 判定，处理器统一取 thrown.message 兜底转字符串。未知工具名在代理 get 拦截器里返回一个会抛错的异步函数，处理器缺失时也抛 no handler；这些错误全部汇入 catch，转成 ok=false 的 error 字段回传，工具结果层再包成 code mode error 的失败 outcome，不会让异常冒泡打断父线程的模型循环。install() 幂等：注册表已有 execute 声明就直接返回，快照里 installIdempotent 为 true、工具列表末尾只有 execute。",
+    "对照真实 codex，教学版的隔离强度与目录协商都做了简化。真实 Code Mode 在独立 gRPC 沙箱进程里运行 JS，进程崩溃、越界访问都不影响宿主；grpc_session/mod.rs:103 的会话提供者在 :118 惰性连接 http、https、unix 端点，进程级隔离与连接复用由真实实现负责。tool_catalog.rs:26 的 prepare 在工具与指令逐项相等时复用旧快照、:60 的 accepted 在宿主确认后才落定新快照，避免并发准入互相覆盖；教学版 catalog 是纯函数顺序截断，没有 revision 与确认提交。tools/src/code_mode.rs:43 的增强函数会给工具描述补 code-mode 调用样本，模型在沙箱里知道怎么传参；教学版 buildCodeModeSpec 只在 execute 工具描述里写明 tools 与 search 语法。真实实现还带会话级执行配额、完成信号量与指标采集，教学版仅保留超时、截断与异常兜底主线。"
+  ],
+  "verify": "在 codex_cli_tutorial 目录执行 node demos/demo_23_codemode.mjs，应看到 catalog.totalTools 为 45、listedCount 为 31、hiddenCount 为 14、truncated 为 true，executions.longResult.resultLength 为 500、broken.error 为 boom，install.installIdempotent 为 true；把构造 host 的 budgetTokens 从 1000 调到 2000，listedCount 会增大、hiddenCount 减小，truncated 仍为 true；把沙箱代码改成 `return new Promise(() => {})` 再跑，外层 Promise.race 会在 timeoutMs 后回 code mode timeout。",
+  "quiz": [
+    ["Code Mode 的目录为什么只按顺序做 token 预算截断，而不按相关性挑选工具？这种设计的代价是什么？", "教学版 catalog 是确定性纯函数：按注册顺序累加每行字符，放得下就列出，放不下就进隐藏列表，再由 search 按名字关键字补发现。这样做的好处是目录文本可复现、快照可比对，模型看到的清单稳定，也避免引入语义排序带来的不确定性；代价是与当前任务最相关的工具可能排在预算之外而被隐藏，模型只能靠 search 主动捞回，若关键字选得不准就会漏掉能力。真实实现走会话准入快照：prepare 时比较工具列表与命名空间指令是否逐项相等，相等就复用旧 revision，不等才准备替换快照，accepted 确认后落定；目录内容由宿主协商而非单次截断。生产选型时要明确：纯顺序截断只适合教学与小规模工具集，真实产品需要结合工具搜索、目录缓存与命名空间指令来控制上下文体积。"],
+    ["vm.Script 的 timeout 为什么不能单独保护异步沙箱代码？教学版用什么兜底？", "vm.Script 的 timeout 只在脚本同步执行期间计时，一旦沙箱代码遇到 await 把控制权交回事件循环，同步执行暂停，超时定时器即便挂起也不会被同步检查触发，永久悬挂的 Promise 会一直等待。教学版在 execute 里再包一层 Promise.race：一边是脚本求值结果，一边是 timeoutMs 后 reject 的超时 Promise，定时器在 finally 清理；这样无论是死循环还是 await 悬挂，都会在超时后被判定为 code mode timeout。异常处理上，跨 realm 抛出的对象不经过主 realm 的 Error 构造，instanceof Error 可能为 false，所以 catch 统一取 message 转字符串。真实实现是跨进程 gRPC 沙箱，超时由会话级 deadline 与完成信号量控制，隔离强度远高于 vm 同进程；教学版这套双层超时只演示失败回传路径，不能当作进程级安全边界。"],
+    ["execute 工具为什么必须幂等注册？Code Mode 嵌套调用与第 25 章多代理递归派生有何区别？", "install() 每次被调用都先查注册表是否已有 execute 声明，已有就原样返回，避免同一沙箱执行器被重复注册成多个同名工具；快照里重复 install 后工具列表末尾仍只有一个 execute。若不做幂等，反复挂载 Code Mode 会产生重名工具，注册表顺序与模型可见目录都会被污染。Code Mode 的嵌套调用是同一线程内的工具编排：沙箱代码内部再调用目录暴露的工具，仍受当前线程审批、沙箱与事件链路约束，不存在新线程、新角色与深度计数。第 25 章的多代理递归派生则是派生独立子线程，带 parentThreadId、角色覆盖、深度守卫与消息板，父子之间通过工具面异步通信。两者容易被混为一谈，区别在于编排边界：前者是进程内代码编排工具，后者是线程级代理委派。"]
+  ]
+}

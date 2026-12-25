@@ -1,0 +1,74 @@
+{
+  "registered": {
+    "count": 6,
+    "names": [
+      "shell",
+      "apply_patch",
+      "update_plan",
+      "view_image",
+      "mcp__docs__search",
+      "clock"
+    ]
+  },
+  "snapshot": {
+    "full": [
+      "shell",
+      "apply_patch",
+      "update_plan",
+      "view_image",
+      "mcp__docs__search",
+      "clock"
+    ],
+    "nativeOnly": [
+      "shell",
+      "apply_patch",
+      "update_plan",
+      "view_image",
+      "clock"
+    ],
+    "hiddenByFilter": [
+      "mcp__docs__search"
+    ]
+  },
+  "override": {
+    "sameCount": 6,
+    "description": "OVERRIDDEN shell spec"
+  },
+  "unregister": {
+    "first": true,
+    "second": false,
+    "namesAfter": [
+      "shell",
+      "apply_patch",
+      "update_plan",
+      "mcp__docs__search",
+      "clock"
+    ]
+  },
+  "shellSchema": {
+    "properties": [
+      "command",
+      "workdir",
+      "timeout_ms",
+      "session_id"
+    ],
+    "required": [
+      "command"
+    ],
+    "additionalProperties": false,
+    "patchRequired": [
+      "patch"
+    ]
+  },
+  "parseArguments": {
+    "parsed": {
+      "command": "ls"
+    },
+    "bad": true,
+    "array": true,
+    "empty": "{}"
+  },
+  "missingHandlerIsUndefined": true,
+  "probeOutput": "hit:sandbox",
+  "lesson": "注册表是唯一工具真相：快照决定这一步模型看得见什么，handler 决定调用时做什么；同名覆盖与注销让插件、MCP、动态工具都能走同一入口"
+}

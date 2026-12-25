@@ -1,0 +1,29 @@
+{
+  "conversations": [
+    {
+      "from": "system",
+      "value": "You are Hermes."
+    },
+    {
+      "from": "human",
+      "value": "对比方案 A 与方案 B 线束单价，联系人 ***PHONE***，邮箱 ***@***"
+    },
+    {
+      "from": "gpt",
+      "value": "<tool_call>{\"name\": \"calc\", \"arguments\": {\"expr\": \"A-B\"}}</tool_call>"
+    },
+    {
+      "from": "tool",
+      "value": "[calc] 差价 12.5，凭据 sk-***REDACTED***"
+    },
+    {
+      "from": "gpt",
+      "value": "<think>\n先比单价再看年款口径\n</think>\n方案 B 低 12.5 元/米，password=***REDACTED*** 已核对"
+    }
+  ],
+  "meta": {
+    "format": "sharegpt",
+    "turns": 3,
+    "completed": true
+  }
+}

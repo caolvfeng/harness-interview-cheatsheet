@@ -1,0 +1,135 @@
+{
+  "policies": {
+    "readOnly": {
+      "mode": "read-only",
+      "writableRoots": [],
+      "networkAccess": "none",
+      "allowedAll": false
+    },
+    "workspaceWrite": {
+      "mode": "workspace-write",
+      "writableRoots": [
+        "/workspace",
+        "/tmp"
+      ],
+      "networkAccess": "restricted",
+      "allowedAll": false
+    },
+    "dangerFull": {
+      "mode": "danger-full-access",
+      "writableRoots": [
+        "/"
+      ],
+      "networkAccess": "full",
+      "allowedAll": true
+    }
+  },
+  "writeMatrix": {
+    "readOnly": [
+      {
+        "target": "/workspace/a.txt",
+        "allowed": false,
+        "reason": "read-only sandbox denies writes: /workspace/a.txt"
+      },
+      {
+        "target": "/workspace/../etc/evil",
+        "allowed": false,
+        "reason": "read-only sandbox denies writes: /etc/evil"
+      },
+      {
+        "target": "/tmp/x",
+        "allowed": false,
+        "reason": "read-only sandbox denies writes: /tmp/x"
+      }
+    ],
+    "workspaceWrite": [
+      {
+        "target": "/workspace/a.txt",
+        "allowed": true
+      },
+      {
+        "target": "/workspace/../etc/evil",
+        "allowed": false,
+        "reason": "path outside writable roots: /etc/evil"
+      },
+      {
+        "target": "/tmp/x",
+        "allowed": true
+      }
+    ],
+    "dangerFull": [
+      {
+        "target": "/workspace/a.txt",
+        "allowed": true
+      },
+      {
+        "target": "/workspace/../etc/evil",
+        "allowed": true
+      },
+      {
+        "target": "/tmp/x",
+        "allowed": true
+      }
+    ]
+  },
+  "platformRules": [
+    {
+      "platform": "macos",
+      "mechanism": "seatbelt (SBPL)",
+      "rules": [
+        "(deny default)",
+        "(allow file-read*)",
+        "(allow file-write* (subpath \"/workspace\"))",
+        "(allow file-write* (subpath \"/tmp\"))",
+        "; cwd = /workspace"
+      ]
+    },
+    {
+      "platform": "linux",
+      "mechanism": "bubblewrap + landlock",
+      "rules": [
+        "argv: bwrap --ro-bind / / --dev /dev --bind /workspace /workspace --bind /tmp /tmp",
+        "cwd: /workspace",
+        "landlock: deny write outside writable roots",
+        "network: routed through managed proxy"
+      ]
+    },
+    {
+      "platform": "windows",
+      "mechanism": "restricted token + AppContainer",
+      "rules": [
+        "restricted token: drop privileges, remove unnecessary groups and privileges",
+        "AppContainer: enable low-integrity sandbox container",
+        "ACL: deny write on paths outside writable roots: /workspace, /tmp",
+        "network: allow managed proxy endpoints only"
+      ]
+    }
+  ],
+  "summaries": [
+    {
+      "platform": "macos",
+      "mechanism": "seatbelt (SBPL)"
+    },
+    {
+      "platform": "linux",
+      "mechanism": "bubblewrap + landlock"
+    },
+    {
+      "platform": "windows",
+      "mechanism": "restricted token + AppContainer"
+    }
+  ],
+  "loop": {
+    "status": "completed",
+    "toolCalls": 1,
+    "fileChanges": [
+      {
+        "success": false,
+        "output": "sandbox denied write: /etc/evil.txt (outside workspace)",
+        "changes": []
+      }
+    ],
+    "persistedFiles": {}
+  },
+  "lesson": "沙箱策略先展开成可写根与网络档位，再由各平台后端翻译成 Seatbelt S-表达式、bwrap bind mount/landlock 规则或 Windows ACL；路径判定前先折叠 ..，越权写入在工具准入层就被拒，模型收到的是失败结果而不是半截落盘"
+}

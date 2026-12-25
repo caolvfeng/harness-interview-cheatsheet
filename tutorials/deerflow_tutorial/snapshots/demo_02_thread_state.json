@@ -1,0 +1,54 @@
+{
+  "demo": "demo_02_thread_state",
+  "payload": {
+    "message_roles": [
+      "system",
+      "human",
+      "ai",
+      "tool",
+      "ai"
+    ],
+    "reducer_result": {
+      "contents": [
+        "新回答",
+        "旧问题",
+        "新问题"
+      ],
+      "ids": [
+        "a1",
+        "h1",
+        "h2"
+      ],
+      "roles": [
+        "ai",
+        "human",
+        "human"
+      ]
+    },
+    "state_keys": [
+      "active_skills",
+      "approval_decisions",
+      "artifacts",
+      "goal",
+      "messages",
+      "run_id",
+      "sandbox",
+      "thread_data",
+      "title",
+      "todos",
+      "trace",
+      "uploads",
+      "usage",
+      "user_id",
+      "viewed_images"
+    ],
+    "status": "completed",
+    "title": "请调用 echo 工具回显一句话",
+    "usage": {
+      "input_tokens": 232,
+      "model_calls": 2,
+      "output_tokens": 13
+    }
+  },
+  "schema": "deerflow-snapshot/v1"
+}

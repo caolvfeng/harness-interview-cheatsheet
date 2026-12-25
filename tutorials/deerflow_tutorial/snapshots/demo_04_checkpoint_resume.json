@@ -1,0 +1,56 @@
+{
+  "demo": "demo_04_checkpoint_resume",
+  "payload": {
+    "final_state": {
+      "log": [
+        "prepare",
+        "work",
+        "finish"
+      ],
+      "step": "done"
+    },
+    "forked_checkpoint": {
+      "checkpoint_id": "cp-000008",
+      "metadata": {
+        "forked_from": "t-resume/cp-000002"
+      },
+      "next": "work",
+      "parent_id": "cp-000002"
+    },
+    "history": [
+      {
+        "checkpoint_id": "cp-000001",
+        "next": "prepare",
+        "status": "running",
+        "step": 0
+      },
+      {
+        "checkpoint_id": "cp-000002",
+        "next": "work",
+        "status": "running",
+        "step": 1
+      },
+      {
+        "checkpoint_id": "cp-000003",
+        "next": "finish",
+        "status": "running",
+        "step": 2
+      },
+      {
+        "checkpoint_id": "cp-000004",
+        "next": null,
+        "status": "done",
+        "step": 3
+      }
+    ],
+    "resumed_state": {
+      "log": [
+        "prepare",
+        "work",
+        "finish"
+      ],
+      "step": "done"
+    }
+  },
+  "schema": "deerflow-snapshot/v1"
+}

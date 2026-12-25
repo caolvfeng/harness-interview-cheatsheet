@@ -1,0 +1,70 @@
+{
+  "demo": "demo_17_mcp_session_pool",
+  "payload": {
+    "events": [
+      {
+        "event": "created",
+        "server": "notes",
+        "tick": 0
+      },
+      {
+        "event": "reused",
+        "refcount": 2,
+        "server": "notes",
+        "tick": 0
+      },
+      {
+        "event": "reused",
+        "refcount": 1,
+        "server": "notes",
+        "tick": 0
+      },
+      {
+        "event": "evicted",
+        "server": "notes",
+        "tick": 3
+      },
+      {
+        "event": "created",
+        "server": "notes",
+        "tick": 3
+      },
+      {
+        "event": "reused",
+        "refcount": 2,
+        "server": "notes",
+        "tick": 3
+      }
+    ],
+    "final_sessions": [
+      {
+        "created_tick": 3,
+        "initialized": true,
+        "last_used_tick": 3,
+        "refcount": 1,
+        "server": "notes"
+      }
+    ],
+    "registered_tools": [
+      "mcp__notes__notes_add",
+      "mcp__notes__notes_search",
+      "mcp__notes__notes_summary",
+      "mcp__notes__slow_task"
+    ],
+    "slow_ok": {
+      "content": [
+        {
+          "text": "slow-task-completed",
+          "type": "text"
+        }
+      ],
+      "isError": false
+    },
+    "timeout_result": {
+      "code": "mcp_timeout",
+      "message": "tools/call slow_task 需要 2.0s，超过 timeout=0.5s",
+      "retryable": true
+    }
+  },
+  "schema": "deerflow-snapshot/v1"
+}

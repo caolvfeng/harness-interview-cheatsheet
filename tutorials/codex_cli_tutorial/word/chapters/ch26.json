@@ -1,0 +1,39 @@
+{
+  "part": "第五篇 协议、前端与交付形态",
+  "title": "26 app-server：JSON-RPC 双向协议与 thread/turn 方法",
+  "demo": "demo_26_app_server.mjs",
+  "refs": [
+    ["app_server.ts", ["AppServer", "AppServerClient", "mapEventToNotification"]]
+  ],
+  "points": [
+    "本章目标：在第 1 章 Op/Event 协议与第 4 章 ThreadManager 的基础上，讲清内核如何通过 app-server 把线程与轮次能力暴露给外部前端：JSON-RPC 请求驱动、事件反向映射成通知，覆盖握手、thread/start、turn/start、list、fork、resume、interrupt 与错误码，前置章为第 1、4 章。",
+    "区分双向消息分类：客户端到服务端是带 id、有 result/error 的请求；内核到客户端是无 id、只广播不应答的通知；教学版用内存数组代替出站队列，AppServerClient 内联调用 handle 并自维护递增 id 与通知游标。",
+    "掌握方法面与参数校验：方法面只有 initialize、thread/start、thread/list、thread/resume、thread/fork、turn/start、turn/interrupt、thread/compact；必填参数缺失回 -32602，未知方法回 -32601，错误按响应体原样返回，不在服务端抛异常。",
+    "理解受理语义：turn/start 拿到 submit 返回的 Promise 后立即回 accepted:true，Promise 挂入 pendingTurns，settle 用 Promise.allSettled 等全部受理轮次结束；终态由调用方在通知流读取，对应真实 TurnAdmission 先受理、后台推进的分工。",
+    "对照真实 codex 看清取舍：真实传输层是 stdio 帧或 HTTP 长连接，按连接挂载监听器，方法面远多于教学版；教学版只保留线程与轮次主链路，审批决定不经入站 JSON-RPC 方法，而走内部 ThreadManager.submit(approval_decision) 结算，事件桥先回放历史再订阅后续增量，通知命名沿用 v2 斜杠风格。"
+  ],
+  "terms": [
+    ["JSON-RPC 2.0 请求", "带 jsonrpc、id、method、params 的调用报文，响应体带同 id 的 result 或 error；教学类型见 app_server.ts 的 JsonRpcRequest。"],
+    ["通知（notification）", "内核反向推给前端的报文：有 jsonrpc 与 method、params，没有 id，不需要应答；事件映射见 mapEventToNotification，真实协议对应 app-server-protocol v2 通知。"],
+    ["能力声明（capabilities）", "initialize 响应里 threads/turns/approvals 三个布尔只是能力宣告；教学版方法面没有审批 resolve 之类的入站 JSON-RPC 方法，审批决定走内部 ThreadManager.submit(approval_decision) 结算，approvals=true 不代表存在对应审批回传接口。"],
+    ["事件桥（event bridge）", "把内核 EventLog 事件转成 JSON-RPC 通知的桥梁：先按游标回放历史事件，再订阅后续新事件，断开时取消订阅；教学实现见 AppServer.startEventBridge。"]
+  ],
+  "real": "真实源码对应：codex-rs/app-server/src/message_processor.rs:136（reject_obsolete_request_fields：拒绝过时 permissionProfile 字段）、:161（turn_admission 受理字段）、:179（initialize_processor 处理器字段）、:275（initialize 提交连接会话状态）；codex-rs/app-server/src/request_processors/thread_processor.rs:1820（thread/start）、:6095（thread/fork）；codex-rs/app-server/src/request_processors/turn_processor.rs:829（turn/start）；codex-rs/app-server-protocol/src/protocol/v2/thread.rs:66（ThreadStartParams）、:213（ThreadStartResponse）；codex-rs/app-server-protocol/src/protocol/v2/turn.rs:187（TurnStartParams）。",
+  "realRefs": [
+    ["codex-rs/app-server/src/message_processor.rs", 136, 158, "reject_obsolete_request_fields：对 thread/start、thread/resume、thread/fork、turn/start 中已移除的 permissionProfile 参数直接拒绝，提示改用命名权限档案。"],
+    ["codex-rs/app-server/src/message_processor.rs", 160, 180, "MessageProcessor 字段：turn_admission 受理句柄与各请求处理器（账号、应用、目录、命令执行、配置、环境、Git、初始化等）按连接持有。"],
+    ["codex-rs/app-server-protocol/src/protocol/v2/turn.rs", 187, 195, "TurnStartParams：thread_id 必填，input 为用户输入条目数组，可选客户端消息 id、触发来源与父子轮次归属。"]
+  ],
+  "explain": [
+    "demo_26 快照 26_app_server.json 从握手开始走完整条协议链路。握手阶段 initialize 响应回服务端名 mini-codex-app-server 与版本 0.1.0，能力声明里线程、轮次、审批三项均为 true；要注意 approvals=true 只是能力宣告，教学版方法面并没有审批 resolve 之类的入站方法，不能据此认为前端能直接通过 JSON-RPC 回传审批决定。随后 thread/start 开出编号为 thr_0001 的线程，响应回显工作目录、模型名、审批策略与沙箱模式，这些字段来自线程自身状态而不是前端传入的原值。turn/start 受理后立刻回 accepted 标志为真，并不等待模型跑完。通知流一共 13 条，前 12 条方法依次为线程启动、轮次启动、条目开始、条目完成、token 计数、条目完成、条目完成、助手消息增量、token 计数、条目完成、轮次完成、线程空闲；计数里条目完成四条、token 计数两条、消息增量一条，与一次工具调用再加最终答复的轮次结构吻合。",
+    "方法分派与错误处理在 AppServer.handle 内完成，所有错误都以响应体形式返回，服务端不抛未捕获异常。未知方法 thread/predict 回错误码 -32601，消息写明 method not found；turn/start 只给线程号、缺输入时回 -32602，消息指明缺哪个必填参数。参数校验阶段生成的临时错误响应还看不到请求 id，attachId 再把真实编号贴回响应体。thread/resume 与 thread/fork 先按线程号查线程，查不到同样回 -32602；normalizeInput 把字符串或 content 数组归一化成用户输入条目，空文本直接拒绝。快照里线程列表列出唯一线程 thr_0001、状态空闲、轮次为 1；fork 开出 thr_0007 并回传父线程号；resume 回条目数 4、轮次数 1；interrupt 在空闲线程上受理并回 accepted:true。",
+    "事件桥与通知游标是双向协议区别于普通请求响应的关键。startEventBridge 先取事件日志当前序号，回放该序号之后的历史事件，把可映射的事件推入通知数组，再订阅后续新事件；mapEventToNotification 按事件类型映射成斜杠风格通知，覆盖线程启动、轮次启动、条目开始完成、轮次完成中止、线程空闲、审批请求、token 计数与错误，助手消息增量映射为可选的条目增量通知；其中 approval/requested 只是把审批请求广播出去，教学版没有对应的入站审批决议方法，审批决定仍由内部 ThreadManager.submit(approval_decision) 结算。AppServerClient 维护递增编号与通知游标，inbox 方法返回并清空自上次取走以来的新通知。这套做法等价于内联传输：真实客户端走 stdio 帧或 HTTP 长连接，按连接挂载线程监听器，通知不经过内核注册表，而是沿连接反向投递。",
+    "对照真实 codex，教学版在传输、方法面与载荷上都做了收敛。真实 message_processor.rs:136 先拒绝过时字段，:161 的 turn_admission 负责轮次受理，:179 持有各专用处理器，:275 在 initialize 提交连接会话状态；thread_processor.rs:1820 与 :6095 处理线程创建和派生，turn_processor.rs:829 处理轮次开始；v2 协议 thread.rs:66 声明 ThreadStartParams、:213 声明 ThreadStartResponse，turn.rs:187 声明 TurnStartParams。教学版方法面只保留线程与轮次主链路，省略搜索、文件、MCP、配置、协作等几十个方法，也没有审批决议入站接口：审批请求经通知广播后，决定由内部 ThreadManager.submit(approval_decision) 走审批服务结算，真实 v2 协议则有 ExecApproval、PatchApproval 这类回传请求让前端提交审批结果；通知载荷不带时间戳、usage 与完整内容 token。turn/start 的非阻塞受理与事件桥回放语义则与真实实现一致，这是第 27 章无头出口与第 28 章前端投影的协议基础。"
+  ],
+  "verify": "在 codex_cli_tutorial 目录执行 node demos/demo_26_app_server.mjs，应看到 initialize.capabilities 三项为 true，turnStart.accepted 为 true，notifications.total 为 13，unknownMethod.code 为 -32601，missingParams.code 为 -32602、消息为 missing required parameter: input，fork.parentThreadId 为 thr_0001；把 turn/start 的 input 改成空字符串，normalizeInput 会拒绝并回 -32602；把请求方法改成不存在的名，响应固定为 -32601 且服务端不抛异常。",
+  "quiz": [
+    ["为什么 turn/start 要先受理、立即回 accepted，而不是等一轮模型跑完再返回？", "前端与内核是长连接双向协议：如果 turn/start 同步阻塞到模型结束，前端在这段时间收不到任何进度通知，也无法发 interrupt 或新请求，连接看起来像挂死。教学版 handle 拿到 manager.submit 返回的 Promise 后立即回 accepted:true，把 Promise 挂入 pendingTurns，后台继续推进循环；settle 用 Promise.allSettled 等已受理轮次结束，demo 与测试再从通知流断言终态。真实实现的 turn_admission（message_processor.rs:161）同样先受理、再由后台 turn 任务推进，处理器按连接持有。这种非阻塞分工的代价是响应里不携带轮次结果，调用方必须靠通知流判断成败；好处是进度、审批与中断都能实时推送，前端可以并发管理多个线程。"],
+    ["JSON-RPC 请求与通知在报文结构上有什么区别？为什么内核事件必须用通知而不是请求反向推给前端？", "请求带 jsonrpc、id、method、params，等待同 id 的 result 或 error；通知只有 jsonrpc、method、params，没有 id，不需要应答。内核产生的事件是广播型进度：一条 item/completed 可能被多个前端订阅，若反向发请求并等待应答，内核就要为每个订阅者挂起等待，某一前端不响应就会卡住事件链路。教学版 mapEventToNotification 把 EventLog 事件映射成无 id 通知，AppServerClient 用游标取未读消息；真实 v2 协议同样把事件定义成通知。边界上，请求用于前端驱动内核（创建线程、开始轮次、中断），通知用于内核通报进度，两类消息不能混用；通知丢失或乱序时，真实客户端还可按 seq 游标重放，教学版事件桥先回放历史再订阅增量。"],
+    ["教学版 app-server 省略了真实传输层与大部分方法，保留了哪些与真实一致的协议语义？这些保留如何支撑后续章节？", "教学版保留了四项核心语义：一是请求与通知二分及错误码口径，未知方法 -32601、缺参 -32602，错误按响应体返回不抛异常；二是非阻塞受理，turn/start 回 accepted，后台推进；三是事件桥先回放历史再订阅增量，断开取消订阅；四是 v2 斜杠风格方法名与通知名，参数形状对齐 ThreadStartParams、ThreadStartResponse、TurnStartParams。需要单独标注方法面缺口：capabilities 里 approvals=true 只是能力宣告，教学版没有审批 resolve 入站方法，审批决定走内部 submit(approval_decision)；真实 v2 才有 ExecApproval、PatchApproval 回传请求。这些语义支撑第 27 章无头模式：exec 出口从同一事件流取终态事件生成 JSONL；支撑第 28 章前端投影：多个前端各持游标，从通知流累积视图条目。省略的传输帧、连接会话鉴权、搜索/文件/MCP/协作方法与完整载荷字段，属于生产部署要补齐的部分，教学版不做进程内模拟以外的扩展。需要强调的是，协议语义与传输实现解耦：只要请求方法、参数形状、通知名与错误码保持一致，把内存数组换成 stdio 或 HTTP 长连接，前端与内核两侧都不需要改动业务逻辑，这正是 app-server 作为协议边界的设计价值。"]
+  ]
+}

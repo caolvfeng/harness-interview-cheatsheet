@@ -1,0 +1,18 @@
+[beforeToolCall] 阻断 write_file → /etc/passwd
+[beforeToolCall] 放行 write_file → notes/draft.md
+[afterToolCall] read_file 输出命中密钥，改写为脱敏文本
+
+prompt 结果: status=completed；模型调用次数: 4
+真正执行过的工具调用(2 次): write_file notes/draft.md；read_file notes/draft.md
+虚拟文件里的真实内容: service token: sk-demo-12345
+消息流:
+  1. system
+  2. user "把配置写到 notes/draft.md，然后读回来确认"
+  3. assistant toolCalls=[write_file({"path":"/etc/passwd","content":"hack"})]
+  4. toolResult(write_file, isError=true) "只允许写入工作区内的相对路径，已拒绝：/etc/passwd"
+  5. assistant toolCalls=[write_file({"path":"notes/draft.md","content":"service token: sk-demo-12345"})]
+  6. toolResult(write_file, isError=false) "已写入 notes/draft.md（28 字符）"
+  7. assistant toolCalls=[read_file({"path":"notes/draft.md"})]
+  8. toolResult(read_file, isError=false) "service token: sk-***"
+  9. assistant text="写入并校验完成（敏感信息已脱敏）。"
+最终回答: 写入并校验完成（敏感信息已脱敏）。

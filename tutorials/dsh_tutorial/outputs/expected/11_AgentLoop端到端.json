@@ -1,0 +1,62 @@
+{
+  "result": {
+    "sessionId": "session_0002",
+    "finalText": "任务完成",
+    "response": {
+      "content": "任务完成",
+      "toolCalls": [],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "provider": "scripted",
+      "model": "demo-model"
+    },
+    "iterations": 2,
+    "finish": "stop"
+  },
+  "eventTypes": [
+    "turn/start",
+    "user/message",
+    "system/message",
+    "assistant/message",
+    "tool/call",
+    "tool/result",
+    "assistant/message",
+    "turn/end"
+  ],
+  "messages": [
+    {
+      "role": "user",
+      "content": "执行演示"
+    },
+    {
+      "role": "system",
+      "content": ""
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "toolCalls": [
+        {
+          "id": "tool_call_0001",
+          "name": "echo",
+          "arguments": {
+            "text": "first"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "first",
+      "toolCallId": "tool_call_0001",
+      "toolName": "echo"
+    },
+    {
+      "role": "assistant",
+      "content": "任务完成",
+      "toolCalls": []
+    }
+  ]
+}

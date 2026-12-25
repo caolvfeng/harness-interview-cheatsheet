@@ -1,0 +1,36 @@
+{
+  "part": "第零篇 前置课",
+  "title": "0.1 运行环境、工程结构、学习方法、基线 commit",
+  "demo": null,
+  "refs": [["package.json", []], ["tsconfig.json", []]],
+  "points": [
+    "本章目标：先把教程的运行环境、仓库目录结构、学习方法与真实源码基线交代清楚；本章为后续 0.2、0.3、0.4 三节前置课以及第一篇第 1–3 章的共同前置，不要求读者预先读过 Rust 或 codex 源码。",
+    "运行环境：教学内核 mini_codex 是纯 TypeScript 工程，零第三方依赖，只依赖 Node 22 内置能力；本机不需要执行 npm install，直接用 Node 原生类型剥离（erasableSyntaxOnly）运行 .ts 文件与 .mjs 案例。",
+    "工程结构：仓库分 mini_codex/（教学内核 33 个 TypeScript 模块加 index.ts 统一出口）、demos/（32 个离线案例）、outputs/expected/（32 份快照）、tests/（node:test 断言）、word/chapters/（本讲义数据）、scripts/（快照与工具脚本），真实 Rust 源码只读对照于 _refs/codex，不在本仓库编译。",
+    "基线 commit：真实对照源码锁定 openai/codex 的 6d81c1ff938eb52a6984cbe0e7f5de7938a2c6c2，讲义中凡引用真实源码都写 codex-rs/...:行号，可回溯到该 commit；仓库内 mini 代码、demo 输出与快照三者必须一致，禁止凭印象编造字段或命令。",
+    "学习方法：每节按五段式推进——本章目标与前置、术语卡、真实源码与 mini 源码对照讲解、动手验证、自测题；读源码时先抓数据结构与时序，再看失败路径与设计取舍，不要停留在名词层面。"
+  ],
+  "terms": [
+    ["基线 commit", "锁定的真实 openai/codex 提交哈希 6d81c1ff938eb52a6984cbe0e7f5de7938a2c6c2；本教程所有 codex-rs/...:行号锚点都对应该提交，见 OUTLINE.md §0 与 _refs/codex 仓库。"],
+    ["零依赖", "mini_codex 只使用 node: 内置模块，不引入第三方 npm 包；package.json 中 scripts 只定义 demo、test、snapshot、check 四个入口，运行前无需安装依赖。"],
+    ["可擦除语法", "tsconfig.json 的 erasableSyntaxOnly 选项：TypeScript 类型在编译/运行前被整体擦除，禁止 enum、namespace、参数属性、abstract class 等运行时生成代码的写法；类型导入一律 import type，相对导入必须带 .ts 扩展名。"],
+    ["快照（snapshot）", "demos/run_all.mjs 把每个案例 run() 返回的纯 JSON 序列化为 2 空格缩进加末尾换行，落到 outputs/expected/；--check 模式逐字节比对，保证案例输出在任何机器上可复现、可验收。"]
+  ],
+  "real": "真实源码对应：codex-rs/Cargo.toml:1 是 Rust workspace 的 [workspace] 成员清单起始，列出 core、protocol、tools、exec、tui、app-server、rollout、hooks 等全部 crate；README.md:1 说明 Codex CLI 是 OpenAI 发布的本地编码代理，并给出安装与文档入口。教学侧 package.json 与 tsconfig.json 对应这套工程的运行约定。",
+  "realRefs": [
+    ["codex-rs/Cargo.toml", 1, 15, "workspace 成员清单起始段：aws-auth、analytics、agent-graph-store 等 crate 按字母序列出"],
+    ["README.md", 1, 8, "项目定位与安装入口：Codex CLI 本地运行，并区分 IDE 插件、桌面 app 与 Codex Web"]
+  ],
+  "explain": [
+    "先看教学工程的两个配置文件。package.json 声明 name 为 mini-codex-tutorial、type 为 module，scripts 下有四个入口：demo 跑全部案例、test 跑 node --test、snapshot 用 --write 重写快照、check 用 --check 逐字节比对；engines 要求 node >=22.6.0，license 为 MIT。tsconfig.json 则把 target 设为 ES2023、module 与 moduleResolution 都是 NodeNext、strict 打开、noEmit（只做类型检查不产出文件）、allowImportingTsExtensions 允许带 .ts 扩展名导入、verbatimModuleSyntax 强制类型导入与值导入分开，include 只覆盖 mini_codex/**/*.ts。这两个文件共同定义了本教程的运行契约：纯 ESM、严格类型、零构建步骤，案例 .mjs 直接 import 同仓 .ts 模块即可运行。strict 与 verbatimModuleSyntax 把类型安全和导入边界锁住，noEmit 保证不产生中间编译产物，整个工程只有源码与运行时两层，读者在本机不需要 tsc 打包步骤就能直接跑案例与测试。",
+    "对照真实 codex 仓库：根目录 README.md:1 第一行就说明 Codex CLI 是在本机运行的编码代理，Quickstart 给出 macOS/Linux 的 install.sh、Windows 的 install.ps1 以及 npm 全局包、Homebrew 与 GitHub Release 二进制多种安装路径；codex-rs/Cargo.toml:1 的 [workspace] members 把整个 Rust 工程拆成上百个 crate，core 是会话与循环内核，protocol 是 Op/EventMsg/Item 协议，tools、execpolicy、sandboxing、network-proxy 构成执行与治理，rollout 负责会话落盘，hooks、skills、mcp、agents 是扩展面，app-server、exec、tui 是三类前端。教学版没有复刻上百个 crate，而是把这条主线压缩成 mini_codex 下 33 个 TS 模块，每章对应一组真实 crate，后续章节会逐一回到这张地图。其中 protocol 定义跨进程消息形状，core 持有会话与循环，tools 及执行治理 crate 把关动作，rollout 负责历史持久化，前端 crate 把事件投影成不同界面，这条分层在第零篇 0.4 的总图上再次归纳，读者先记住责任归属再深入单 crate 细节。",
+    "工程约定里两条最容易被忽略但最影响可维护性：一是确定性——案例与测试入口先调用 resetIdCounter()，时间走固定基准时间加固定步长，ID 走前缀加递增序号，文件系统用虚拟对象，不读真实时钟与随机数，这样快照才能跨机器逐字节一致；二是可序列化——对外返回的对象都能 JSON.stringify，不带函数、Map、Set，undefined 字段省略或给 null。真实 codex 走相反路线：ID 用 UUID v7 newtype、时间用系统时钟、持久化走后台 writer 与压缩落盘，代价是实现复杂、并发面大；教学版为了可复现把这些不确定性全部收掉，读者在后面章节看到固定 ID、固定时间戳时，要能区分这是教学取舍而非真实实现的本来面目。",
+    "仓库内还有三条使用约定需要先记住。第一，读代码顺序：每个模块先看导出的类型与数据结构，再看主流程函数，最后看失败分支与注释里提到的真实对照；mini_codex 模块头部注释都标注了对应 codex-rs 文件，是查真实源码的入口。第二，案例与测试分离：demos/ 下每个案例只构造场景、调用内核、返回快照对象，不直接写真实磁盘；tests/ 下用 node:test 与 node:assert/strict 断言行为，覆盖正常路径、边界与错误路径，改内核后必须先跑 --check 再跑测试。第三，目录职责不要越界：mini_codex 只放教学内核，scripts 放工具脚本，outputs 放落盘样例，word 放讲义数据与构建脚本；后续章节的新增案例、测试、快照都要落在对应目录，不能把临时产物塞进内核目录。"
+  ],
+  "verify": "在 codex_cli_tutorial 目录执行 node demos/run_all.mjs --list，预期输出 32 个案例名与对应 .mjs 文件路径，末行打印“共 32 个案例”；把命令换成 node demos/run_all.mjs --check，预期 32/32 快照一致，任一字段被改动都会在首个 diff 行报出。再执行 node -e \"const p=require('./package.json'); console.log(p.scripts)\"，可看到 demo/test/snapshot/check 四个脚本与 engines.node 约束。",
+  "quiz": [
+    ["为什么本教程要求案例输出必须写成可逐字节比对的快照，而不是只打印一段人类可读文本？", "核心原因是验收可复现：Agent 工程教程面向求职与复盘，读者需要在任意机器、任意时间得到同样的结果，才能确认自己跑通了机制而不是碰巧没报错。快照把 run() 返回的纯 JSON 固定下来，--check 逐字节比对，任何字段、顺序、数字变化都会在第一个差异行暴露；这要求教学内核主动消除不确定性：固定时钟、递增 ID、虚拟文件系统、确定性哈希与截断策略。真实 codex 并不这么做——它用 UUID v7、系统时间、后台异步落盘，输出本身就带时间与并发波动；教学版为快照牺牲了这部分真实感，代价是读者看不到真实的并发时序，收益是案例行为可断言、测试可回归。边界要讲清：快照一致性只覆盖教学案例的确定性主干，不能据此推断真实系统也保证相同输出。"],
+    ["tsconfig.json 的 erasableSyntaxOnly 为什么能保证 .ts 文件被 Node 直接运行？", "erasableSyntaxOnly 禁止一切运行时生成代码的类型写法：enum 会在运行时变成对象或数值映射，namespace 会生成闭包对象，参数属性会改写构造函数体，abstract class 会生成校验；这些都不是“可擦除”的。关掉这些写法后，剩下的 interface、type、类型注解、泛型在编译前可以被整体删除，Node 的原生类型剥离按 ESM 直接执行运行时部分，不需要 tsc 产物或打包器。verbatimModuleSyntax 再强制 import type 单独标注，避免运行时把类型导入当成值导入而报错。真实 codex 是 Rust 工程，没有这条约束；教学版选 TS 可擦除语法是为了零构建、零依赖地演示协议与循环机制，读者如果在生产 TS 工程里遇到 enum、namespace，要知道它们属于运行时特性，与本教程的擦除约定不同。"],
+    ["真实 codex 的 workspace 成员很多，教程为什么只保留 33 个 mini 模块？", "取舍标准是 Harness 主线闭环：协议（Op/EventMsg/Item）、线程与循环、模型客户端、工具与路由、上下文与压缩、执行治理、审批、hooks、MCP、多代理、三类前端这几条链必须可运行、可断言；真实仓库里与主线无关的 OAuth、云端同步、遥测、IDE 桥接、实验特性 crate 都被省略。被省略的部分不是不重要，而是本教程的目标是讲清 Harness 组成与字段级契约，不是复刻完整产品；每章在对照真实源码时仍会回到对应 crate 的关键文件与行号，让读者能从 mini 实现反查真实代码。这种“主干压缩、边角省略”的边界必须在阅读时明确：mini 模块的字段名、时序与错误语义对齐真实实现，但覆盖广度不对等，面试时不能把教学简化说成真实架构。"]
+  ]
+}

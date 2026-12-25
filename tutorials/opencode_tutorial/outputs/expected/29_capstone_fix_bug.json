@@ -1,0 +1,59 @@
+{
+  "drain": {
+    "finish": "stop",
+    "steps": 5,
+    "toolCalls": 5,
+    "assistantText": "已修复 add()：把减法改成加法，npm test 通过。"
+  },
+  "toolResults": [
+    {
+      "name": "read",
+      "isError": false,
+      "output": "export function add(a, b) {"
+    },
+    {
+      "name": "grep",
+      "isError": false,
+      "output": "/project/src/math.js:2: return a - b;"
+    },
+    {
+      "name": "edit",
+      "isError": false,
+      "output": "Edited /project/src/math.js: 1 replacement(s)"
+    },
+    {
+      "name": "shell",
+      "isError": false,
+      "output": "PASS"
+    },
+    {
+      "name": "write",
+      "isError": false,
+      "output": "Wrote /project/src/index.js (27 chars)"
+    }
+  ],
+  "bugFixed": true,
+  "lspDiagnosticsRemaining": 0,
+  "entryFileWritten": true,
+  "eventTypes": [
+    "session.created",
+    "inbox.added",
+    "session.busy",
+    "message.added",
+    "session.user",
+    "session.request",
+    "session.assistant",
+    "file.written",
+    "session.idle"
+  ],
+  "replay": {
+    "sessionEvents": 27,
+    "seqsContiguous": true,
+    "lastType": "session.idle"
+  },
+  "tests": {
+    "passed": 1,
+    "failedReading": "/project/src/math.js:2: return a - b;"
+  },
+  "lesson": "Harness 的全部零件在同一条轨迹里咬合：工具快照/管线 → 权限 → 工作区 → LSP 诊断 → 事件流可回放"
+}

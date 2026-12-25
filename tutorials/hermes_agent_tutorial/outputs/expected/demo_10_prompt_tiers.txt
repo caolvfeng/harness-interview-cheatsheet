@@ -1,0 +1,32 @@
+
+== 1. PromptBuilder：把各路来源分到 stable / context / volatile 三层 ==
+- 三层节签名: {"context": ["# BOM.md", "# NOTES.md"], "stable": ["You are Hermes, a general-purpose agent.", "# SOUL.md", "# Tool guidance", "# Skills index"], "volatile": ["# MEMORY.md", "# USER.md", "# Date"]}
+- stable 节数: 4
+- context 节数: 2
+- volatile 节数: 3
+
+== 2. render：按 stable → context → volatile 顺序拼接，层内非空才渲染 ==
+- stable 首段在前: True
+- context 中段在 volatile 前: True
+- render 全文含日期: True
+
+== 3. FrozenPrompt：一个会话只构建一次，记忆以开始时的冻结快照注入 ==
+- build_count: 1
+- stable 不含记忆: True
+- volatile 含记忆快照: True
+
+== 4. 会话中途写盘不改变本轮 prompt；压缩边界重建时 stable 字节不变、volatile 重取快照 ==
+- 写盘后旧文本仍不含新记忆: True
+- stable 字节一致: True
+- build_count: 2
+- volatile 已含新记忆: True
+- 重建后本轮文本已刷新: True
+
+== 5. VolatileLayer：预算警告 / 上下文压力只贴到本轮最后一条 user，不落库不回写 ==
+- 临时层贴到最后一条 user: True
+- 原始 user 消息未被改写: True
+- system 消息不动: True
+- 无通知时原样返回: True
+
+== 结论 ==
+- 一句话: prompt 分三层：stable 会话期字节稳定以保住上游前缀缓存，context 装项目上下文文件，volatile 装记忆/画像/时间；冻结快照保证会话中途改记忆不污染本轮，临时通知只贴在当前请求上、不进历史

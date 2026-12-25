@@ -1,0 +1,4 @@
+MCP 工具列表： ['mcp__mock__weather_lookup', 'mcp__mock__reverse_text']
+绑定工具包含 MCP 工具： True
+工具返回： 深圳: 晴 24C（mock 数据）
+最终回复： 深圳天气已查询：晴，24C。

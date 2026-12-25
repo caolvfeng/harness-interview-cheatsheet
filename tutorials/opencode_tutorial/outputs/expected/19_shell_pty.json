@@ -1,0 +1,44 @@
+{
+  "shellResults": [
+    {
+      "isError": false,
+      "output": "12 passing"
+    },
+    {
+      "isError": true,
+      "output": "timeout after 50ms"
+    },
+    {
+      "isError": true,
+      "output": "exit 127"
+    }
+  ],
+  "hookRewrites": [
+    {
+      "command": "npm test",
+      "timeoutMs": 120
+    },
+    {
+      "command": "sleep 5000",
+      "timeoutMs": 50
+    }
+  ],
+  "timeoutObserved": true,
+  "ctxAsk": {
+    "allowed": true,
+    "approvalRequests": 1
+  },
+  "ptyTranscript": [
+    "$ pwd",
+    "/project",
+    "$ echo hello pty",
+    "hello pty",
+    "$ ls",
+    "a.txt",
+    "$ cat a.txt",
+    "alpha",
+    "$ badcmd",
+    "sh: badcmd: not found"
+  ],
+  "lesson": "shell hook 在命令进入执行器前改 cwd/超时/环境；工具内部的 ask() 与管线级审批共用同一套 ApprovalService"
+}

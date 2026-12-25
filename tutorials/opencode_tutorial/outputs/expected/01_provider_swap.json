@@ -1,0 +1,26 @@
+{
+  "sessions": [
+    {
+      "model": "scripted/a",
+      "providerUsed": "provider-a",
+      "messageRoles": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ],
+      "finalText": "Provider A: README 已读取，内容是 OpenCode demo。"
+    },
+    {
+      "model": "scripted/b",
+      "providerUsed": "provider-b",
+      "messageRoles": [
+        "user",
+        "assistant"
+      ],
+      "finalText": "Provider B: 不需要读文件也能回答。"
+    }
+  ],
+  "loopChanged": false,
+  "lesson": "模型选择顺序：session → agent → config 默认；Loop 只依赖 complete() 这个契约"
+}

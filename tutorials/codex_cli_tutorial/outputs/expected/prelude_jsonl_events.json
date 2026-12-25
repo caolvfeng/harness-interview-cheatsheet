@@ -1,0 +1,37 @@
+{
+  "jsonl": {
+    "totalLines": 5,
+    "parsedRecords": 4,
+    "recordTypes": [
+      "session_meta",
+      "item",
+      "item",
+      "event"
+    ],
+    "badLines": 1
+  },
+  "queue": {
+    "submitted": 2,
+    "drainedOps": [
+      "user_input",
+      "interrupt"
+    ],
+    "remainingAfterDrain": 0
+  },
+  "events": {
+    "seqs": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "frontASeen": 5,
+    "replayedAfterSeq3": [
+      "4:agent_message_delta",
+      "5:turn_completed"
+    ],
+    "deltasJoined": "hello"
+  },
+  "lesson": "JSONL 与事件日志都是只追加：按行/按 seq 消费、坏行跳过计数、断线带游标补拉；这就是 rollout 恢复与多前端一致性的共同基础"
+}

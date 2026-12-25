@@ -1,0 +1,39 @@
+{
+  "part": "第三篇 工具系统与执行环境",
+  "title": "12 工具注册表、ToolSpec 与 JSON Schema",
+  "demo": "demo_12_tool_registry.mjs",
+  "refs": [
+    ["tools.ts", ["ToolRegistry", "builtinSpecs", "ToolSpec", "parseArguments"]]
+  ],
+  "points": [
+    "本章目标：讲清模型能看见哪些工具、调用时由谁执行这两件事分别存在哪里；前置承接第二篇的上下文装配，从本章开始进入第三篇工具系统，注册表是工具路由、并行执行与补丁、Shell 处理器的共同底座。",
+    "ToolSpec 声明契约：名字、描述、参数表（JSON Schema）与工具类别；参数表描述每个字段的类型、含义与必填项，是模型正确填参的依据，处理器实现本身不暴露给模型。",
+    "注册表双表结构：规格表与处理器表按工具名绑定，另存注册顺序保证快照可复现；支持注册、注销、查重、按名取处理器或规格，以及按过滤条件生成当前步骤的工具快照。",
+    "参数解析契约：模型给出的参数是 JSON 字符串，解析失败、传成数组或空串都要收敛成可理解的结果，交给路由层转成工具错误，而不是抛异常打断循环。",
+    "真实设计对照：注册表区分可信工具与外部工具，规格按模型、权限档案、代码模式与暴露策略过滤；同名覆盖、注销与动态注册都是扩展插件、MCP 工具与自定义命令的同一入口。"
+  ],
+  "terms": [
+    ["ToolSpec", "给模型看的工具声明：名字、描述、输入参数表与类别；tools.ts 对应接口 ToolSpec，真实类型为 tools/src/tool_spec.rs 的 ToolSpec 枚举。"],
+    ["JSON Schema", "描述工具参数结构的 JSON 声明：字段类型、描述、必填列表与是否允许额外属性；模型据此生成符合形状的参数对象。"],
+    ["工具注册表（ToolRegistry）", "工具名到规格加处理器的映射表；负责注册、注销、查询与快照生成，是新增工具的唯一入口。"],
+    ["暴露面（exposure）", "工具在当前步骤对模型可见的范围；真实实现区分直接可见、推迟可见、仅模型可见与隐藏，由工具模式与策略决定。"]
+  ],
+  "real": "真实源码对应：codex-rs/tools/src/tool_spec.rs:21（ToolSpec 枚举：Function/Namespace/ToolSearch/WebSearch/Freeform）、:58（name() 取工具名）；codex-rs/core/src/tools/registry.rs:444（RegisteredTool：runtime 加 exposure 加评审策略）、:482（ToolRegistry：IndexMap 名到注册项）；codex-rs/core/src/tools/spec_plan.rs:139（exposure_when_discoverable：按工具模式决定 Direct/Deferred/ModelOnly 暴露）。",
+  "realRefs": [
+    ["codex-rs/tools/src/tool_spec.rs", 17, 55, "ToolSpec 枚举：Function/Namespace/ToolSearch/WebSearch/Freeform，序列化后即 Responses API 的 Tool"],
+    ["codex-rs/core/src/tools/registry.rs", 443, 451, "RegisteredTool：运行时、暴露面、原生评审策略与每步可覆盖的 model_spec"],
+    ["codex-rs/core/src/tools/spec_plan.rs", 138, 148, "exposure_when_discoverable：按执行工具模式与可推迟性决定工具的暴露等级"]
+  ],
+  "explain": [
+    "先看教学内核怎么组织注册表。快照 12_tool_registry.json 里共注册六个工具：四个内置工具 shell、apply_patch、update_plan、view_image，外加一个 MCP 风格工具 mcp__docs__search 和一个自定义 clock；names 数组按注册顺序排列。快照分两路：full 快照六个全列，nativeOnly 过滤掉类别为 mcp 的工具后只剩五个，被隐藏的正是 mcp__docs__search。注册表内部在 tools.ts 用两张映射分别存规格与处理器，另存一个顺序数组保证快照稳定；register 把规格和处理器按名绑定，unregister 同时清掉两张表与顺序，has 判断是否存在，handler 与 spec 按名取出，snapshot 接受过滤函数生成当前步骤可见的工具列表。内置规格由 builtinSpecs 统一返回：shell 声明命令、工作目录、超时毫秒、会话标识四个字段，必填只有 command；apply_patch 必填 patch；update_plan 的计划步骤带状态枚举；view_image 只收路径。",
+    "参数与结果契约同样在这一层定型。parseArguments 把模型给的 JSON 字符串解析成对象：空串返回空对象，JSON 损坏返回 undefined，传成数组也返回 undefined；快照里 bad 与 array 都为真、empty 序列化为空对象。未注册工具的处理器取值为 undefined，missingHandlerIsUndefined 为真。处理器收到的上下文对象携带线程号、回合号、调用号、工作目录、虚拟文件系统、沙箱与审批策略、事件发射与审批请求函数；返回结果统一为成功标记、回传文本、条目类型与可选附加数据。上下文对象由外层装配而不是处理器自己读取全局单例，这样同一个处理器可以在单元测试里被直接驱动，换一套内存文件系统与假事件日志就能验证行为，这也是注册表设计对可测试性的贡献。工具失败走 toolError 而不是抛异常，模型拿到可理解的错误后可以换一种做法，这与第 13 章路由层的失败收敛直接衔接。条目类型决定这条结果在线程里记成命令执行、文件变更还是计划项，处理器通过返回结果里的类型字段声明，注册表本身不关心条目落库细节。",
+    "对照真实 codex 的设计取舍。真实注册表的注册项比教学版多一层：RegisteredTool 同时持有运行时、暴露面、原生评审策略和每步可覆盖的规格（registry.rs:444）；ToolRegistry 用有序映射保存名到注册项（:482）。哪些工具对模型可见不由注册时决定，而由规格计划在每步装配时按模型能力、权限档案、代码模式与暴露策略过滤：spec_plan.rs:139 的 exposure_when_discoverable 根据当前模式把工具判为直接可见、推迟可见或仅模型可见，MCP 与搜索类工具还能以延迟加载方式进入目录。教学版把过滤简化成一个布尔谓词，真实实现还要处理命名空间前缀、可信与外部工具的区分、以及每步描述覆盖。",
+    "失败路径与扩展代价有四点。其一，规格与处理器不一致：规格声明了字段但处理器没读，模型填了也不生效；反过来处理器要求的字段没写进 schema，模型只能猜。其二，过滤泄漏：本该隐藏的工具进入快照，等于把内部能力暴露给模型。其三，同名覆盖是双刃剑：后注册者胜出，插件或 MCP 可以替换内置实现，但若命名冲突，内置工具可能被意外改写。其四，动态注册的生命周期：注销不彻底会留下幽灵工具，注册时机晚于快照则模型这一轮看不见。教学版用固定顺序数组与同步注册把这些问题显式化，面试讲注册表时要能说清规格、处理器、暴露面三者各自的职责边界。"
+  ],
+  "verify": "在仓库根目录执行 `node scripts/snapshot_one.mjs demos/demo_12_tool_registry.mjs`，观察 registered.count=6，full 快照含 mcp__docs__search，nativeOnly 将其隐藏；override 后同名 shell 的描述变为 OVERRIDDEN shell spec 且数量仍为 6；二次注销 view_image 第二次返回 false，namesAfter 剩五个。把 demo 里快照过滤谓词改成 `spec.kind !== 'function'`，被隐藏的将变为 clock，其余功能不受影响。",
+  "quiz": [
+    ["模型看见的工具列表和处理器表为什么要分开存储？", "两者消费者不同：规格表发给模型，决定模型知道哪些工具、怎么填参；处理器表是内核内部映射，调用时按名取实现。分开存才能让同一套注册机制支持动态过滤——同一处理器在不同步骤、不同权限档案下可以对模型可见或隐藏，也便于把 MCP、插件、自定义命令挂到同一入口。若混在一起，过滤可见性时容易连带把处理器也隐藏，或让内部实现细节泄漏进工具目录。"],
+    ["JSON Schema 里 required 与 additionalProperties=false 分别起什么作用？", "required 列出必填字段，模型生成参数时必须给出；additionalProperties=false 表示不允许出现声明之外的字段，避免模型塞进猜测的多余参数。教学版 shell 规格必填 command、禁止额外属性，apply_patch 必填 patch。真实实现还会约束字段类型与枚举值，模型填参形状不符时，路由层在解析或校验阶段就拦截，不会把脏参数送进处理器。"],
+    ["同名后注册覆盖先注册，这个设计给插件与 MCP 扩展带来什么代价？", "好处是扩展统一走注册入口：插件、MCP 工具、动态命令都能注册进同一张表，也能覆盖内置实现。代价是命名冲突没有保护：后到的工具静默替换先到的，排查问题时需要核对注册顺序与覆盖记录；此外覆盖只换规格与处理器，不会自动清理旧工具的轨迹与事件。生产环境通常要按命名空间隔离工具名，并对覆盖内置工具的动作加审计记录，避免扩展意外改写核心行为。"]
+  ]
+}

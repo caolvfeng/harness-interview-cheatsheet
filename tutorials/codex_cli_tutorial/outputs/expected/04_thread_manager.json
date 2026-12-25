@@ -1,0 +1,46 @@
+{
+  "concurrency": {
+    "runningDuringFirst": true,
+    "pendingWhileBusy": 1,
+    "first": {
+      "turnId": "turn_0002",
+      "status": "completed",
+      "text": "a-final-1",
+      "iterations": 2
+    },
+    "second": {
+      "turnId": "turn_0007",
+      "status": "completed",
+      "text": "a-final-2"
+    },
+    "runningAfterIdle": false,
+    "turnOrderInThreadA": [
+      "first task",
+      "second task"
+    ]
+  },
+  "parallelThread": {
+    "threadId": "thr_0010",
+    "status": "completed",
+    "text": "b-final",
+    "modelBRequests": 2
+  },
+  "interrupt": {
+    "request": "interrupt requested",
+    "status": "aborted",
+    "turnCount": 1
+  },
+  "fork": {
+    "newThreadId": "thr_0017",
+    "parentThreadId": "thr_0001",
+    "copiedTurns": 2,
+    "forkTurnCountAfterSubmit": 3,
+    "forkOutcome": {
+      "status": "completed",
+      "text": "a-final-2"
+    },
+    "sourceTurnCountUnchanged": 2
+  },
+  "cloneIsolation": true,
+  "lesson": "ThreadManager = 线程注册表 + 每线程单活的 active turn + 输入排队；fork 复制历史但线程身份独立，中断是协作式的（loop 在边界检查标记）"
+}

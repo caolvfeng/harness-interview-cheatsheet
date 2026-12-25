@@ -1,0 +1,20 @@
+{
+  "vcr": {
+    "tapeLength": 3,
+    "tapeEntries": [
+      "POST /api/rpc/health",
+      "POST /api/rpc/agent.list",
+      "POST /api/rpc/tool.list"
+    ],
+    "replayIndex": 3,
+    "recordedEqualsReplayed": true,
+    "realNetworkCalls": 0,
+    "cacheMisses": 1,
+    "unrecordedRequestError": "cache miss"
+  },
+  "boundaries": {
+    "checkedFiles": 5,
+    "violations": []
+  },
+  "lesson": "VCR 把模型/HTTP 响应固化成磁带，让回归测试离线、确定、可审查；import-boundary 测试保证客户端永远不把 core/runtime 拖进浏览器包"
+}

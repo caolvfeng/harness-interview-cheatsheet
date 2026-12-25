@@ -1,0 +1,11 @@
+原始输出长度： 310
+模型看到的输出：
+[output offloaded] 310 chars -> /artifacts/dump_report-a26e9608a721.txt
+--- head ---
+HEAD-01234567890123456789012345678901234
+... (230 chars omitted) ...
+--- tail ---
+56789012345678901234567890123456789-TAIL
+artifact 路径： ['/artifacts/dump_report-a26e9608a721.txt']
+artifact 原始长度： 310
+最终回复： 报告已生成并卸载。

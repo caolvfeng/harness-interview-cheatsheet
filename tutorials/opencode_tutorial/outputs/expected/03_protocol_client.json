@@ -1,0 +1,40 @@
+{
+  "endpointGroups": [
+    "agent",
+    "health",
+    "models",
+    "permission",
+    "session",
+    "skill",
+    "tool"
+  ],
+  "methodCount": 17,
+  "generatedClientKeys": 17,
+  "created": {
+    "ok": true,
+    "result": {
+      "id": "ses_0001",
+      "agent": "build",
+      "model": "scripted/x"
+    }
+  },
+  "fetched": {
+    "ok": true,
+    "result": {
+      "id": "ses_0001",
+      "title": "contract",
+      "agent": "build",
+      "model": "scripted/x",
+      "parentID": null,
+      "messages": 0
+    }
+  },
+  "notFound": {
+    "ok": false,
+    "error": {
+      "code": "method_not_found",
+      "message": "未知方法：session.doesNotExist"
+    }
+  },
+  "lesson": "HTTP 契约（18 组 endpoint）是唯一事实来源；客户端、SDK、嵌入式模式都由它派生"
+}

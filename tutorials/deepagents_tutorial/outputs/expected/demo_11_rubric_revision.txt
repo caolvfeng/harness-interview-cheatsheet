@@ -1,0 +1,5 @@
+模型调用次数： 4
+评估次数： 2
+评估结果： ['needs_revision', 'satisfied']
+首次反馈： 需要说明真实循环来自 LangChain 与 LangGraph。
+最终回复： 修订稿：DeepAgents 不自己实现循环，create_deep_agent 把中间件栈交给 LangChain create_agent，底层由 LangGraph 运行循环与检查点。

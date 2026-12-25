@@ -1,0 +1,60 @@
+{
+  "queue": {
+    "sizeBeforeDrain": 3,
+    "drainedOps": [
+      "user_input",
+      "approval_decision",
+      "interrupt"
+    ],
+    "sizeAfterDrain": 0
+  },
+  "events": {
+    "subscriberSawSeqs": [
+      1,
+      2,
+      3
+    ],
+    "totalEvents": 13,
+    "firstEventShape": [
+      "data",
+      "seq",
+      "threadId",
+      "ts",
+      "type"
+    ],
+    "replayAfterSeq2": [
+      "3:agent_message_delta",
+      "4:turn_completed",
+      "5:thread_started",
+      "6:turn_started",
+      "7:item_started",
+      "8:item_completed",
+      "9:agent_message_delta",
+      "10:token_count",
+      "11:item_completed",
+      "12:turn_completed",
+      "13:thread_idle"
+    ],
+    "typeCounts": {
+      "thread_started": 2,
+      "turn_started": 2,
+      "agent_message_delta": 2,
+      "turn_completed": 2,
+      "item_started": 1,
+      "item_completed": 2,
+      "token_count": 1,
+      "thread_idle": 1
+    }
+  },
+  "opDispatch": {
+    "userInput": {
+      "status": "completed",
+      "iterations": 1,
+      "finalText": "ok"
+    },
+    "interruptWhenIdle": "no active turn",
+    "compactWithoutRunner": "compaction not configured",
+    "unknownApproval": "no pending approval apr_missing"
+  },
+  "lesson": "Op 是请求、EventMsg 是事实：提交队列保证同一线程内顺序，事件日志只追加且可回放；内核不需要知道调用方是 TUI、app-server 还是无头 exec"
+}

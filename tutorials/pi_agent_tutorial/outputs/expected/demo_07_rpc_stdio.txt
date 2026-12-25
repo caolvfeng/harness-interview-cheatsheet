@@ -1,0 +1,9 @@
+get_state → sessionName=stdio model=echo-1 isStreaming=false messageCount=1
+prompt("你好，pi") 共收到 11 条事件:
+  agent_start×1, turn_start×1, message_start×2, message_end×2, message_update×2, turn_end×1, agent_end×1, agent_settled×1
+  流式 text 拼接: "收到: 你好，pi"
+  首事件=agent_start，末事件=agent_settled
+get_last_assistant_text → "收到: 你好，pi"
+get_state → messageCount=3，isStreaming=false
+get_commands → []
+shutdown 后子进程退出码: 0

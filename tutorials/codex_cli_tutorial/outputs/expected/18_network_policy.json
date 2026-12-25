@@ -1,0 +1,87 @@
+{
+  "matches": [
+    {
+      "pattern": "*.openai.com",
+      "host": "api.openai.com",
+      "result": true
+    },
+    {
+      "pattern": "*.openai.com",
+      "host": "openai.com",
+      "result": false
+    },
+    {
+      "pattern": "api.openai.com",
+      "host": "api.openai.com",
+      "result": true
+    },
+    {
+      "pattern": "*.openai.com",
+      "host": "api.evil.com",
+      "result": false
+    }
+  ],
+  "proxies": {
+    "full": {
+      "host": "api.openai.com",
+      "allowed": true,
+      "reason": "full network access: direct connection",
+      "proxied": false,
+      "recorded": 1
+    },
+    "none": {
+      "host": "api.openai.com",
+      "allowed": false,
+      "reason": "network disabled by policy",
+      "proxied": false,
+      "recorded": 1
+    },
+    "restricted": {
+      "decisions": [
+        {
+          "allowed": false,
+          "proxied": false,
+          "reason": "denied by deny-list entry for api.openai.com"
+        },
+        {
+          "allowed": false,
+          "proxied": false,
+          "reason": "denied by deny-list entry for evil.example"
+        },
+        {
+          "allowed": false,
+          "proxied": false,
+          "reason": "host not in allow-list: unknown.example"
+        }
+      ],
+      "records": [
+        {
+          "seq": 1,
+          "host": "api.openai.com",
+          "allowed": false
+        },
+        {
+          "seq": 2,
+          "host": "evil.example",
+          "allowed": false
+        },
+        {
+          "seq": 3,
+          "host": "unknown.example",
+          "allowed": false
+        }
+      ]
+    }
+  },
+  "shell": {
+    "allowed": {
+      "exitCode": 0,
+      "output": "fetched api.openai.com (200)"
+    },
+    "denied": {
+      "exitCode": 7,
+      "output": "network blocked: evil.example"
+    }
+  },
+  "lesson": "网络策略分 full（直连全通）、none（全断）、restricted（白名单 + 拒绝清单）三档；restricted 下 Deny 优先于 Allow，*.domain 只覆盖子域不覆盖裸域；shell 的 curl 在发起到网络前先过代理准入，被拒以退出码 7 回传工具层"
+}

@@ -1,0 +1,39 @@
+
+== 1. 模式解析优先级：显式参数 → provider 名 → base_url 启发式 → 默认 ==
+- 显式指定: {"api_mode": "anthropic_messages", "basis": "explicit"}
+- provider=anthropic: {"api_mode": "anthropic_messages", "basis": "provider"}
+- provider=openai-codex: {"api_mode": "codex_responses", "basis": "provider"}
+- base_url=anthropic 官方: {"api_mode": "anthropic_messages", "basis": "base_url"}
+- base_url=codex responses: {"api_mode": "codex_responses", "basis": "base_url"}
+- 都不给（默认）: {"api_mode": "chat_completions", "basis": "default"}
+
+== 2. 内部统一消息（OpenAI 风格 list[dict]） ==
+- 内部角色序列: ['system', 'user', 'assistant', 'tool', 'assistant']
+
+== 3. to_wire：chat_completions 保持 messages 数组 ==
+- messages 条数: 5
+- assistant 工具调用字段: [{"function": {"arguments": "{\"expr\": \"1+1\"}", "name": "calc"}, "id": "c1", "type": "function"}]
+- tools 包装形态: [{"function": {"description": "计算", "name": "calc", "parameters": {}}, "type": "function"}]
+
+== 4. to_wire：codex_responses 转 input items（developer / input_text / function_call） ==
+- input 条数: 5
+- 首条角色: developer
+- function_call 项: {"arguments": "{\"expr\": \"1+1\"}", "call_id": "c1", "name": "calc", "type": "function_call"}
+- function_call_output 项: {"call_id": "c1", "output": "2", "type": "function_call_output"}
+
+== 5. to_wire：anthropic_messages 抽离 system，tool_result 并入 user 块 ==
+- system 文本: You are Hermes.
+- messages 条数: 4
+- tool_use 块: {"id": "c1", "input": {"expr": "1+1"}, "name": "calc", "type": "tool_use"}
+- tool_result 落在 user 消息: user
+
+== 6. from_wire：三种响应体还原成统一 LLMResponse ==
+- chat: {"content": "答案是 2", "finish_reason": "stop", "reasoning": "", "usage": {"completion_tokens": 5, "prompt_tokens": 10}}
+- codex: {"content": "答案是 2", "finish_reason": "stop", "reasoning": "先取数", "usage": {"completion_tokens": 5, "prompt_tokens": 10}}
+- anthropic: {"content": "答案是 2", "finish_reason": "end_turn", "reasoning": "先取数", "usage": {"completion_tokens": 5, "prompt_tokens": 10}}
+
+== 7. ScriptedModel 携带 api_mode：请求记录里保留当前模式 ==
+- 记录的 api_mode: codex_responses
+
+== 结论 ==
+- 一句话: 内部全程只维护一种消息格式，发请求前按解析出的 api_mode 各自转 wire；响应再从三种结构还原成统一 LLMResponse，模式选择走 显式 → provider → base_url → 默认 的固定链路

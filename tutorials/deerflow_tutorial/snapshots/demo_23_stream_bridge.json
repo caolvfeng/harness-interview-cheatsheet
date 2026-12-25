@@ -1,0 +1,64 @@
+{
+  "demo": "demo_23_stream_bridge",
+  "payload": {
+    "first_frame": "id: 1\nevent: run.created\ndata: {\"data\":{\"input\":\"stream bridge\",\"status\":\"queued\"},\"namespace\":\"root\",\"run_id\":\"run-0001\",\"seq\":1,\"thread_id\":\"thread-23\",\"type\":\"run.created\"}\n\n",
+    "limited_count": 2,
+    "parsed": [
+      {
+        "event": "run.created",
+        "id": 1,
+        "namespace": "root"
+      },
+      {
+        "event": "run.started",
+        "id": 2,
+        "namespace": "root"
+      },
+      {
+        "event": "message.delta",
+        "id": 3,
+        "namespace": "root"
+      },
+      {
+        "event": "subagent.started",
+        "id": 4,
+        "namespace": "subagent:sa-1"
+      },
+      {
+        "event": "tool.started",
+        "id": 5,
+        "namespace": "root"
+      },
+      {
+        "event": "subagent.finished",
+        "id": 6,
+        "namespace": "subagent:sa-1"
+      },
+      {
+        "event": "message.delta",
+        "id": 7,
+        "namespace": "root"
+      },
+      {
+        "event": "run.finished",
+        "id": 8,
+        "namespace": "root"
+      }
+    ],
+    "resumed_seqs": [
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "run_status": "completed",
+    "values_count": 3,
+    "values_namespaces": [
+      "subagent:sa-1",
+      "root",
+      "subagent:sa-1"
+    ]
+  },
+  "schema": "deerflow-snapshot/v1"
+}
