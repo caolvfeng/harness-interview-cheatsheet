@@ -8,8 +8,8 @@ env/
 .mypy_cache/
 .ruff_cache/
 
-# 教程 demo 运行期临时工作目录（每次运行重建）
-outputs/_work/
+# 教程 demo 运行期临时工作目录（每次运行重建，任意层级）
+**/outputs/_work/
 
 # Node
 node_modules/
