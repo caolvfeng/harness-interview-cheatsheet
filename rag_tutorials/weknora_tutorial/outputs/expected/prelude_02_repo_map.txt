@@ -1,0 +1,24 @@
+
+== 0.1.1 三语言分层实测规模（commit 97f5362a，硬编码） ==
+- go_internal: {"go_files": 3700, "lines": 909341, "non_test_go": 1572, "test_go": 2128, "top_level_dirs": 43}
+- go_cmd: {"go_files": 19, "lines": 2602}
+- python_docreader: {"lines": 28680, "py_files": 135}
+- python_mcp_server: {"lines": 3745, "note": "README 标注 deprecated 旧形态", "py_files": 26}
+- frontend_src: {"lines": 350392, "ts_vue_files": 1023}
+- other_go: {"cli_go_files": 306, "client_go_files": 72}
+
+== 0.1.2 注册清单与部署常量（实测） ==
+- catalog: {"compose_networks": 2, "compose_services": 24, "compose_volumes": 16, "connector_impl_dirs": 11, "connector_type_constants": 20, "im_adapter_dirs": 9, "im_platform_constants": 10, "model_kinds": ["chat", "embedding", "rerank", "asr", "vision"], "model_providers": 31, "storage_providers": 8, "vector_engine_constants": 11, "vector_impl_dirs": 10, "versioned_migrations_up_down_pairs": 148, "web_search_providers": 16}
+
+== 0.1.3 mini_weknora 包本地统计 ==
+- version: "0.1.0"
+- mini_python_files: 21
+- mini_total_lines: 3848
+- mini_files: ["__init__.py", "agent.py", "catalog.py", "channels.py", "chunker.py", "crypto.py", "datasource.py", "dialog.py", "docreader.py", "embedding.py", "entities.py", "errors.py", "evalmetrics.py", "governance.py", "index.py", "rbac.py", "retrieval.py", "security.py", "store.py", "tasks.py", "wiki.py"]
+
+== 0.1.4 多语言读法口径 ==
+- languages: ["Go：internal/ + cmd/，服务端领域模型、检索、Agent、治理全部在 Go", "Python：docreader/（gRPC 解析服务）与 mcp-server/（deprecated 旧形态）", "Vue 3：frontend/src/，只做结构引用，不在精读范围"]
+
+== 0.1.5 真实源码检出位置（只读锚点，不在快照中探测是否存在） ==
+- refs_dir: "../_refs/weknora（Windows 为 ../_refs/weknora_src）"
+- refs_note: "按 README 的稀疏检出命令自行准备，教程不依赖其可导入"

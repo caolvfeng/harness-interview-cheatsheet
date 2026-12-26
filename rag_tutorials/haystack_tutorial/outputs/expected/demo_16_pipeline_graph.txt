@@ -1,0 +1,72 @@
+
+== 1. 建图：6 组件 5 条连线（BM25 + 向量 + RRF + PromptBuilder + MockChatGenerator） ==
+- 组件（name → 类型）: {'emb': 'MockTextEmbedder', 'bm25': 'InMemoryBM25Retriever', 'dense': 'InMemoryEmbeddingRetriever', 'joiner': 'DocumentJoiner', 'prompt': 'ChatPromptBuilder', 'gen': 'MockChatGenerator'}
+- 管线输入 inputs(): {'emb': ['text'], 'bm25': ['filters', 'query', 'scale_score', 'top_k'], 'dense': ['filters', 'return_embedding', 'scale_score', 'top_k'], 'joiner': ['top_k'], 'prompt': ['query', 'template', 'template_variables'], 'gen': ['generation_kwargs', 'streaming_callback', 'tools', 'tools_strict']}
+- 管线输出 outputs()（只列叶子）: ['emb', 'gen']
+- 全部输出端口（含已连出的）: ['bm25', 'dense', 'emb', 'gen', 'joiner', 'prompt']
+- __repr__: Pipeline
+Metadata
+  - name: mini-graph-demo
+Components
+  - emb: MockTextEmbedder
+  - bm25: InMemoryBM25Retriever
+  - dense: InMemoryEmbeddingRetriever
+  - joiner: DocumentJoiner
+  - prompt: ChatPromptBuilder
+  - gen: MockChatGenerator
+Connections
+  - emb.embedding -> dense.query_embedding (list[float])
+  - bm25.documents -> joiner.documents (list[Document])
+  - dense.documents -> joiner.documents (list[Document])
+  - joiner.documents -> prompt.documents (list[Document])
+  - prompt.prompt -> gen.messages (list[ChatMessage])
+
+
+== 2. 运行：多输入 run() ==
+- 返回的顶层键（叶子输出 + 显式 include）: ['emb', 'gen']
+- gen.replies[0] 文本: 铜价按季度调价联动 50%。
+- assert 连接端口未显式回传时看不到 joiner 输出: True
+- include_outputs_from 后多出的键: ['bm25', 'joiner']
+- joiner 输出的文档 id: ['doc::d_pred', 'doc::d_harness', 'doc::d_alum']
+
+== 3. 类型校验：连接不兼容的端口 ==
+- list[Document] → list[ChatMessage]（bm25.documents 不能连 gen.messages）: PipelineConnectError: Cannot connect 'bm25.documents' with 'gen.messages': their declared input and 
+- 不存在的组件: ValueError: Component named nope not found in the pipeline.
+- 不存在的端口: PipelineConnectError: 'prompt.nope' does not exist. Output connections of prompt are: prompt (type l
+
+== 4. 序列化：to_dict 结构 / dumps-loads 往返 ==
+- to_dict 顶层键: ['components', 'connection_type_validation', 'connections', 'max_runs_per_component', 'metadata']
+- metadata / max_runs_per_component / connection_type_validation: ({'name': 'mini-graph-demo'}, 100, True)
+- connections[0]: {'sender': 'emb.embedding', 'receiver': 'dense.query_embedding'}
+- components['bm25'].type: mini_haystack.retrievers.InMemoryBM25Retriever
+- components['bm25'].init_parameters 键: ['document_store', 'filter_policy', 'filters', 'scale_score', 'top_k']
+- dumps 前 7 行: ['metadata:', '  name: mini-graph-demo', 'max_runs_per_component: 100', 'components:', '  emb:', '    type: mini_haystack.embedders.MockTextEmbedder', '    init_parameters:']
+- loads 往返 == 原管线: True
+- 往返后重新 run 结果一致: True
+
+== 5. 错误路径：重复组件名 / 重复连线 / 未消费输入 / 未提供必填输入 ==
+- 重复 add_component 同名: ValueError: Component name bm25 already exists.
+- 同一端口被两个上游连（greedy 之外的普通端口）: PipelineConnectError: Cannot connect 'bm25.documents' with 'dense.query_embedding': their declared input and o
+- run 时未消费的输入（多给了一个没人接的 documents）: ValueError: Input 'prompt.documents' is already connected to ['joiner'] and cannot be set directly i
+- run 时缺必填输入: PipelineRuntimeError: Error in component 'prompt' (ChatPromptBuilder).
+Missing required input variables in Cha
+- run 时组件名写错: ValueError: Pipeline run input 'nope' does not match any component input socket (or is already conne
+- run 时端口名写错: ValueError: Input 'nope' not found in component 'bm25'.
+
+== 6. 真实侧对照（haystack 3.6.0） ==
+- 断言：真实 run 结果顶层键一致: True
+- 断言：生成回复文本一致: True
+- 断言：include_outputs_from 多出的键一致: True
+- 断言：joiner 输出文档 id 一致: True
+- 断言：to_dict 顶层键一致: True
+- 真实侧 connection_type_validation: True
+- 真实侧 dumps/loads 连边集合一致: True
+- 真实侧往返 == 原管线（连边顺序被打乱所以 == 是 False）: (False, ['dense.query_embedding', 'gen.messages', 'joiner.documents', 'joiner.documents', 'prompt.documents'])
+- 真实侧 list[Document] → list[ChatMessage] 连线: PipelineConnectError: Cannot connect 'bm25.documents' with 'gen.messages': their declared input and 
+- 真实侧未消费输入: ValueError: Component 'prompt' cannot accept multiple inputs to 'documents'. It is
+
+== 7. 小结 ==
+- 断言：V 型图为 6 组件 5 连线: True
+- 断言：str 不能直连 ChatMessage（PromptBuilder 或 AnswerBuilder 兜底）: True
+- 断言：dumps→loads 往返相等: True
+- 断言：默认 outputs 只列叶子: True

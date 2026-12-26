@@ -1,0 +1,46 @@
+
+== 1. 端到端跑 4 条 query：检索 top3 + 生成答案 ==
+- Q=铜价 线束 报价: {'top3': ['doc::d_harness', 'doc::d_quote', 'doc::d_pred'], 'pred': '铜价上涨带动线束报价上调。', 'gt': '铜价上涨带动线束报价上调。'}
+- Q=铝件 调价: {'top3': ['doc::d_alum', 'doc::d_harness', 'doc::d_pred'], 'pred': '铝件季度调价机制：每季度复核。', 'gt': '铝件按季度调价。'}
+- Q=BOM 成本 测算: {'top3': ['doc::d_bom', 'doc::d_pred', 'doc::d_logi'], 'pred': 'BOM 成本 = 材料 + 工时 + 制造费用。', 'gt': 'BOM 成本 = 材料 + 工时 + 制造费用。'}
+- Q=包装 物流: {'top3': ['doc::d_logi', 'doc::d_pred'], 'pred': '无法回答。', 'gt': '无法回答。'}
+
+== 2. 生成侧：AnswerExactMatch（逐字） vs 自定义关键词覆盖 ==
+- AEM individual / score: ([1, 0, 1, 1], 0.75)
+- 关键词覆盖 individual / score: ([1.0, 1.0, 1.0, 1.0], 1.0)
+- 诊断：第 2 题 AEM=0 但覆盖=1（换了说法/多了字）: (0, 1.0)
+
+== 3. 检索侧：Recall(MULTI_HIT) 看端到端检索是否把答案文档带进来 ==
+- Recall(MULTI_HIT) individual / score: ([1.0, 1.0, 1.0, 1.0], 1.0)
+
+== 4. FaithfulnessEvaluator：mock 裁判 JSON 回复（mini 与真实同契约） ==
+- 输出键: ['individual_scores', 'meta', 'results', 'score']
+- 每题 status / score: [('evaluated', 1.0), ('evaluated', 0.5), ('evaluated', 1.0), ('evaluated', 0.0)]
+- individual_scores / 总分: ([1.0, 0.5, 1.0, 0.0], 0.625)
+- meta[0] 键: ['finish_reason', 'index', 'model', 'usage']
+
+== 5. Faithfulness 错误路径：缺键 / 不等长 / 非列表 / raise_on_failure=False ==
+- 回复 JSON 缺 statement_scores: ValueError: Missing expected keys in JSON: ['statement_scores']. Got keys: ['statement
+- statements 与 scores 不等长: ValueError: FaithfulnessEvaluator expected one score per statement, but received 2 sta
+- statement_scores 非列表: ValueError: FaithfulnessEvaluator expected `statements` and `statement_scores` to be l
+- 缺 predicted_answers 输入: ValueError: LLM evaluator expected input parameter 'predicted_answers' but received on
+- 三个列表长度不一致: ValueError: LLM evaluator expects all input lists to have the same length but received
+- 空列表: ValueError: LLM evaluator expects non-empty input lists but received empty lists for [
+- chat_generator=None（mini 无默认 OpenAI 客户端）: ValueError: FaithfulnessEvaluator requires a chat_generator in mini_haystack (no defau
+- raise_on_failure=False：失败题 status / score: ('error', 'nan')
+- 失败题被剔除后的总分: (1.0, 1.0)
+
+== 6. 真实侧对照（haystack 3.6.0） ==
+- 断言：端到端预测答案与 mini 一致: True
+- 断言：检索文档 id 与 mini 一致: True
+- 断言：AEM 一致: True
+- 断言：Recall(MULTI_HIT) 一致: True
+- 断言：Faithfulness individual_scores 一致: True
+- 真实侧每题 status/score: [('evaluated', 1.0), ('evaluated', 0.5), ('evaluated', 1.0), ('evaluated', 0.0)]
+
+== 7. 小结 ==
+- 断言：AEM 把换了说法的正确答案判 0（第 2 题）: True
+- 断言：关键词覆盖能救回换了说法的答案: True
+- 断言：Faithfulness 总分 = (1 + 0.5 + 1 + 0)/4 = 0.625: True
+- 断言：空 statements 的题目记 0 分: True
+- 断言：raise_on_failure=False 时失败题被剔除出均分: True

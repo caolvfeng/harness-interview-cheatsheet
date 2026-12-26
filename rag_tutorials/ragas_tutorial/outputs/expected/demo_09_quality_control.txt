@@ -1,0 +1,41 @@
+demo_09_quality_control — 合成测试集的去重 / 可答性 / 人工复核 / 隐私授权
+
+== 1. 合成样本（mini 规则化近似，非真实 LLM 生成） ==
+- synthesized: 6
+- sample_0: "请说明 星舟物流 相关的信息"
+- sample_1: "请说明 南山分拨中心 相关的信息"
+- sample_2: "请说明 自动分拣线 相关的信息"
+- sample_3: "请说明 星舟科技 相关的信息"
+- sample_4: "请说明 星舟物流 相关的信息"
+- sample_5: "请说明 华南冷链专线 相关的信息"
+
+== 2. 去重：按归一化后的 user_input 统计重复 ==
+- before: 8
+- duplicate_keys: ["请说明 星舟物流 相关的信息", "请说明 自动分拣线 相关的信息"]
+- after_dedup: 5
+
+== 3. 可答性：query token 能否在某篇 CORPUS 文档上以 ≥0.5 重合 ==
+- row_0: {"answerable": true, "best_doc": "doc-d", "overlap": 0.545455}
+- row_1: {"answerable": false, "best_doc": "doc-a", "overlap": 0.461538}
+- row_2: {"answerable": false, "best_doc": "doc-a", "overlap": 0.416667}
+- row_3: {"answerable": false, "best_doc": "doc-a", "overlap": 0.363636}
+- row_4: {"answerable": false, "best_doc": "doc-b", "overlap": 0.461538}
+- unanswerable_count: 4
+
+== 4. 人工复核队列：不可答或重复 → pending，其余 auto_pass ==
+- review: {"review_status": "pending", "user_input": "请说明 星舟物流 相关的信息"}
+- review: {"review_status": "pending", "user_input": "请说明 南山分拨中心 相关的信息"}
+- review: {"review_status": "pending", "user_input": "请说明 自动分拣线 相关的信息"}
+- review: {"review_status": "pending", "user_input": "请说明 星舟科技 相关的信息"}
+- review: {"review_status": "pending", "user_input": "请说明 华南冷链专线 相关的信息"}
+- pending: 5
+- auto_pass: 0
+
+== 5. 隐私授权：PII 规则检测与脱敏（教学虚构串） ==
+- pii_hit_count: 2
+- masked: {"hits": [{"kind": "phone", "match": "13812345678"}, {"kind": "id_card", "match": "44030019900101123X"}], "masked": "请联系客户 <PII:phone>（证件 <PII:id_card>）核实配送合同", "original": "请联系客户 13812345678（证件 44030019900101123X）核实配送合同"}
+
+== 结论 ==
+- 去重以归一化后的 user_input 为准；合成循环填充时同一实体可能被重复采样。
+- 可答性是规则化近似：token 重合 ≥0.5 判为可答，低于阈值的样本进人工复核队列。
+- 质控流程（去重 / 复核 / PII 脱敏）在真实 ragas v0.4.4 中需在评测链路外自建；mini 本案例仅演示流程与字段口径。

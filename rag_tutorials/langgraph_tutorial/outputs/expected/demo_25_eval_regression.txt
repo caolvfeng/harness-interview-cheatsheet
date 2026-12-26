@@ -1,0 +1,55 @@
+
+== 1. 评测集概览 ==
+- cases: 7
+- corpus_docs: 6
+- metrics: ['hit@k(期望文档是否进检索集)', 'contain(答案必含关键词)', 'grounded(答案是否带依据引用)']
+- case_keys: ['d_harness', 'd_alum', 'd_bom', 'd_quote', 'd_pred', 'd_logi', 'd_alum']
+
+== 2. 基线评测（k=2，带引用生成） ==
+- case: {"contain": true, "docs": ["d_harness"], "expect": "d_harness", "grounded": true, "hit": true, "q": "线束铜价怎么调价"}
+- case: {"contain": true, "docs": ["d_alum", "d_pred"], "expect": "d_alum", "grounded": true, "hit": true, "q": "铝合金冲压件轻量化焊接成本"}
+- case: {"contain": true, "docs": ["d_pred", "d_bom"], "expect": "d_bom", "grounded": true, "hit": true, "q": "BOM 锂价 毛利 传感器"}
+- case: {"contain": true, "docs": ["d_harness", "d_quote"], "expect": "d_quote", "grounded": true, "hit": true, "q": "报价 线束 调价 良率"}
+- case: {"contain": true, "docs": ["d_pred", "d_alum"], "expect": "d_pred", "grounded": true, "hit": true, "q": "碳酸锂回落后动力电池成本预测"}
+- case: {"contain": true, "docs": ["d_logi"], "expect": "d_logi", "grounded": true, "hit": true, "q": "出口件可循环包装返空运费"}
+- case: {"contain": false, "docs": ["d_alum", "d_harness"], "expect": "d_alum", "grounded": true, "hit": true, "q": "钢板件和铝合金件单价对比"}
+- mini 汇总: {"contain": "6/7", "grounded": "7/7", "hit": "7/7"}
+
+== 3. 回归 A：检索收窄到 k=1（首条外的候选被丢弃） ==
+- case: {"contain": true, "docs": ["d_harness"], "expect": "d_harness", "grounded": true, "hit": true, "q": "线束铜价怎么调价"}
+- case: {"contain": true, "docs": ["d_alum"], "expect": "d_alum", "grounded": true, "hit": true, "q": "铝合金冲压件轻量化焊接成本"}
+- case: {"contain": false, "docs": ["d_pred"], "expect": "d_bom", "grounded": true, "hit": false, "q": "BOM 锂价 毛利 传感器"}
+- case: {"contain": false, "docs": ["d_harness"], "expect": "d_quote", "grounded": true, "hit": false, "q": "报价 线束 调价 良率"}
+- case: {"contain": true, "docs": ["d_pred"], "expect": "d_pred", "grounded": true, "hit": true, "q": "碳酸锂回落后动力电池成本预测"}
+- case: {"contain": true, "docs": ["d_logi"], "expect": "d_logi", "grounded": true, "hit": true, "q": "出口件可循环包装返空运费"}
+- case: {"contain": false, "docs": ["d_alum"], "expect": "d_alum", "grounded": true, "hit": true, "q": "钢板件和铝合金件单价对比"}
+- mini 汇总: {"contain": "4/7", "grounded": "7/7", "hit": "5/7"}
+- mini 差值(基线-A): {"contain": 2, "grounded": 0, "hit": 2}
+
+== 4. 回归 B：生成端退化（答案丢引用、不挂依据） ==
+- case: {"contain": true, "docs": ["d_harness"], "expect": "d_harness", "grounded": false, "hit": true, "q": "线束铜价怎么调价"}
+- case: {"contain": true, "docs": ["d_alum", "d_pred"], "expect": "d_alum", "grounded": false, "hit": true, "q": "铝合金冲压件轻量化焊接成本"}
+- case: {"contain": true, "docs": ["d_pred", "d_bom"], "expect": "d_bom", "grounded": false, "hit": true, "q": "BOM 锂价 毛利 传感器"}
+- case: {"contain": true, "docs": ["d_harness", "d_quote"], "expect": "d_quote", "grounded": false, "hit": true, "q": "报价 线束 调价 良率"}
+- case: {"contain": true, "docs": ["d_pred", "d_alum"], "expect": "d_pred", "grounded": false, "hit": true, "q": "碳酸锂回落后动力电池成本预测"}
+- case: {"contain": true, "docs": ["d_logi"], "expect": "d_logi", "grounded": false, "hit": true, "q": "出口件可循环包装返空运费"}
+- case: {"contain": false, "docs": ["d_alum", "d_harness"], "expect": "d_alum", "grounded": false, "hit": true, "q": "钢板件和铝合金件单价对比"}
+- mini 汇总: {"contain": "6/7", "grounded": "0/7", "hit": "7/7"}
+- mini 差值(基线-B): {"contain": 0, "grounded": 7, "hit": 0}
+- mini 回归判定: True
+
+== 5. 真实 langgraph 对照（同一份评测集与同一判定口径） ==
+- real 基线汇总: {"contain": "6/7", "grounded": "7/7", "hit": "7/7"}
+- real 回归A 汇总: {"contain": "4/7", "grounded": "7/7", "hit": "5/7"}
+- real 回归B 汇总: {"contain": "6/7", "grounded": "0/7", "hit": "7/7"}
+- real 回归A 差值: {"contain": 2, "grounded": 0, "hit": 2}
+- real 回归B 差值: {"contain": 0, "grounded": 7, "hit": 0}
+- same 基线: True
+- same 回归A: True
+- same 回归B: True
+
+== 6. 回归结论 ==
+- 基线 grounded: 7/7
+- 退化B grounded: 0/7
+- 退化B 下降指标: ['grounded']
+- regression: True

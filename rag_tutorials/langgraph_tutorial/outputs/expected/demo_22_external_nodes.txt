@@ -1,0 +1,19 @@
+
+== 1. ToolNode 包装外部报价函数（mini） ==
+- mini toolnode: ['供应商 A 厂 报价 12.50 元/米（离线模拟）']
+
+== 2. RetryPolicy：首次 RuntimeError，第二次成功（mini） ==
+- mini retry: {'attempts': 2, 'out': '外部报价已获取', 'calls': 2}
+
+== 3. Store 读写：compile(store=...) + runtime.store（mini） ==
+- mini store: {'scope': '线束'}
+
+== 4. 失败路径：节点返回 list 而非 dict（mini） ==
+- mini illegal: InvalidUpdateError: Expected dict, got ['not', 'a', 'dict']
+
+== 5. 真实 langgraph 对照 ==
+- real retry: {'attempts': 2, 'out': '外部报价已获取', 'calls': 2}
+- real store: {'scope': '线束'}
+- real illegal: InvalidUpdateError: Expected dict, got ['not', 'a', 'dict']
+- same retry: True
+- same store: True

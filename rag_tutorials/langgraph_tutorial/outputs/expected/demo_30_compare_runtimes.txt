@@ -1,0 +1,32 @@
+
+== 1. 三种实现的结构事实（节点数 / 边数为设计事实或图视图统计） ==
+- A 手写管道: {"code_lines": 15, "edges": 0, "nodes": 0}
+- B mini 图: {"edges": 3, "nodes": 2}
+
+== 2. 能力矩阵：检查点 / 中断恢复 / 流式 / 并行扇出 ==
+- 手写管道: {"checkpoint": false, "interrupt_resume": false, "parallel_fanout": false, "streaming": false}
+- mini 图: {"checkpoint": true, "interrupt_resume": true, "parallel_fanout": true, "streaming": true}
+- real 图: {"checkpoint": true, "interrupt_resume": true, "parallel_fanout": true, "streaming": true}
+
+== 3. 最终答案一致性 ==
+- A 手写管道: {"answer": "依据 d_harness：线束选型：铜价每上涨 10%，低", "docs": ["d_harness"], "query": "线束 铜价"}
+- B mini 图: {"answer": "依据 d_harness：线束选型：铜价每上涨 10%，低", "docs": ["d_harness"], "query": "线束 铜价"}
+- same A/B: True
+
+== 4. 与其他编排框架定位对照（静态数据，不导入这些库） ==
+- LlamaIndex Workflows: {"fit": "RAG / 索引 / 检索增强的多步流水线", "framework": "LlamaIndex Workflows", "orchestration": "事件驱动 step 队列，event→step 路由", "persistence": "内置队列与上下文，人工介入靠中断事件", "state": "显式事件对象在 step 间传递，无内置 reducer", "view": "与 LangGraph 同属事件/图编排，状态管理偏轻量"}
+- Haystack Pipeline: {"fit": "批量检索 / 问答 / 文档处理流水线", "framework": "Haystack Pipeline", "orchestration": "DAG 固定连线，按拓扑静态执行", "persistence": "无内建会话持久化与人审卡点", "state": "节点间传数据对象，无全局显式状态仓库", "view": "拓扑静态易测试，动态分支与人审能力弱"}
+- DeepAgents: {"fit": "复杂任务分解、子代理协作、长程 Agent", "framework": "DeepAgents", "orchestration": "多智能体层级编排（主管-子代理），底层基于 LangGraph", "persistence": "继承 LangGraph 检查点与 interrupt 人审", "state": "复用 LangGraph 状态通道与 reducer", "view": "本教程图能力的上层封装，运行时仍是 LangGraph"}
+- Dify: {"fit": "业务原型、客服 / 知识库应用快速落地", "framework": "Dify", "orchestration": "可视化画布节点流，业务方可拖拽配置", "persistence": "平台提供会话留存、审批节点与人工回调", "state": "平台托管变量与会话记忆，黑盒", "view": "低代码优先，细粒度状态 / 并发 / 调试不如代码图"}
+
+== 5. 什么时候不该上图 ==
+- 判断 1: 单步线性变换，几个函数顺序调用即可，上图只增加心智负担
+- 判断 2: 无状态、无需中断恢复 / 流式 / 并行扇出，也没有跨节点共享状态
+- 判断 3: 流程频繁临时改路径、参与者少，手写函数比声明式图迭代更快
+- 判断 4: 业务本质是单次检索 + 模板填充，引入检查点 / 人审属于过度设计
+
+== 6. 真实 langgraph 对照 ==
+- C real 图结构: {"edges": 3, "nodes": 2}
+- C real 图答案: {"answer": "依据 d_harness：线束选型：铜价每上涨 10%，低", "docs": ["d_harness"], "query": "线束 铜价"}
+- same B/C: True
+- same A/C: True

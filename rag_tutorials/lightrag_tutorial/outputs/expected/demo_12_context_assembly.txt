@@ -1,0 +1,20 @@
+
+== 12.1 原始上下文条目（组装前，未去重、未裁剪） ==
+- raw_entries: 12
+- raw_kinds: ["chunk", "entity", "relation"]
+- keywords: {"high_level": ["冷链", "分拣线", "调度系统"], "low_level": ["冷藏车厢", "华南冷链专线", "星舟物流"]}
+
+== 12.2 三档 token 预算下的保留与裁剪 ==
+- max_total_tokens=1200: {"dropped": 0, "kept": 12, "sources": 12, "token_estimate": 481}
+- max_total_tokens=200: {"dropped": 6, "kept": 6, "sources": 6, "token_estimate": 196}
+- max_total_tokens=60: {"dropped": 10, "kept": 2, "sources": 2, "token_estimate": 49}
+
+== 12.3 同 id 重复条目去重 ==
+- raw_with_duplicates: 14
+- deduped_kept: 12
+- unique_keys: 12
+
+== 12.4 render_context_block 前 3 行（预算 1200） ==
+- line: "[entity] 冷藏车厢 (equipment): 温控范围为二到八摄氏度的运输车厢"
+- line: "[entity] 华南冷链专线 (route): 连接广州与深圳的冷链运输线路"
+- line: "[relation] 华南冷链专线 --使用/温控--> 冷藏车厢: 华南冷链专线使用冷藏车厢"

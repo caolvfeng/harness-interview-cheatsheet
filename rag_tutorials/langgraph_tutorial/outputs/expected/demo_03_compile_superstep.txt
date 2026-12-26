@@ -1,0 +1,23 @@
+
+== 1. BSP：并行节点同超步读到旧快照，汇合节点读到合并后状态 ==
+- mini: {"seen": ["a 读到 x=0", "b 读到 x=0", "c 读到 x=1"], "x": 1}
+- real: {"seen": ["a 读到 x=0", "b 读到 x=0", "c 读到 x=1"], "x": 1}
+- same: True
+
+== 2. stream_mode='values'：逐超步快照 ==
+- mini 快照条数: 3
+- superstep values: [{"seen": [], "x": 0}, {"seen": ["a 读到 x=0", "b 读到 x=0"], "x": 1}, {"seen": ["a 读到 x=0", "b 读到 x=0", "c 读到 x=1"], "x": 1}]
+- real 快照条数: 3
+- real values: [{"seen": [], "x": 0}, {"seen": ["a 读到 x=0", "b 读到 x=0"], "x": 1}, {"seen": ["a 读到 x=0", "b 读到 x=0", "c 读到 x=1"], "x": 1}]
+- same: True
+
+== 3. 同一个编译产物可反复 invoke（不累积内部状态） ==
+- mini 两次结果相同: True
+- mini 两次结果: {"seen": ["a 读到 x=0", "b 读到 x=0", "c 读到 x=1"], "x": 1}
+- real 两次结果相同: True
+- same: True
+
+== 4. 边界：缺输入 key 不报错，缺失字段按通道初始态处理 ==
+- mini: {"seen": ["node 不读输入"], "x": 1}
+- real: {"seen": ["node 不读输入"], "x": 1}
+- same: True

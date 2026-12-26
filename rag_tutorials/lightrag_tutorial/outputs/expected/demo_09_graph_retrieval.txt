@@ -1,0 +1,20 @@
+
+== 9.1 双级关键词（检索入口） ==
+- query: "华南冷链专线用什么车厢与温控设备"
+- high_level: ["冷链", "分拣线", "调度系统"]
+- low_level: ["冷藏车厢", "华南冷链专线", "星舟物流"]
+
+== 9.2 local 路径：种子实体 → 一跳邻居 → 关系 → chunk ==
+- seed_entities: ["冷藏车厢", "华南冷链专线", "星舟物流"]
+- neighbor_entities: ["云岭生鲜", "南山分拨中心", "智能调度系统"]
+- relations: ["华南冷链专线->冷藏车厢", "星舟物流->南山分拨中心"]
+- chunks: ["chk-0001", "chk-0002", "chk-0003", "chk-0004"]
+- context_kinds: ["entity", "entity", "entity", "entity", "entity", "entity", "relation", "relation", "chunk", "chunk", "chunk", "chunk"]
+
+== 9.3 global 路径：high-level 关键词 → 关系主题 ==
+- relations: ["信息部->智能调度系统", "华南冷链专线->冷藏车厢", "南山分拨中心->自动分拣线", "星舟物流->华南冷链专线", "星舟物流->智能调度系统", "星舟科技->自动分拣线", "智能调度系统->冷藏车厢"]
+- context_kinds: ["relation", "relation", "relation", "relation", "relation", "relation", "relation"]
+
+== 9.4 图检索口径 ==
+- default_top_k: "真实侧实体 / 关系 top_k=40，chunk top_k=20；余弦阈值默认 0.2"
+- mix_note: "仅 mix 模式在 hybrid 之上再追加 naive chunk 向量召回；local / global / hybrid 不含 chunk 向量"

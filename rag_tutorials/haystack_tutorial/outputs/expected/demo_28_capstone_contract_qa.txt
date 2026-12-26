@@ -1,0 +1,41 @@
+
+== 1. 入库管线：cleaner → splitter(按句号) → embedder → writer ==
+- 入库文档数: 6
+- store 内文档 id（前 6）: ['674e1270591726efc58c834377e58e6d5534eede0eeb7916e2b73ad91bd498bb', '9a4eb4e6d2975c768116b47920fdd5197f6791db98db4e8a0aa67e3014316226', '54977e6a4930ede0f35d789b021f8551e586aedf24cbd38fe7c287981e7b4a11', 'ef0dfdab269fdee8d4c38ba660b4b6684e8e8968caf56b11b718da03ab1134d6', '02e8df006da7be05dc11d2b9bd8193149b222e68fb839ad9332ea627e5781340', '081729a184a9d381ae8010bdc55ca214544e027fc8d690857c6ac40f680624eb']
+- 子文档 meta 键: ['cat', 'dept', 'key', 'page_number', 'source_id', 'split_id', 'split_idx_start', 'year']
+- 断言：子文档 meta 带 source_id 指向父文档: True
+- store 内文档带向量？: True
+
+== 2. 问答管线：BM25 + Dense → RRF → 带引用回答 → AnswerBuilder ==
+- 问答管线组件数: 7
+- Q=铜价 调价 条款: {'rrf_top3': ['账期条款：验收合格后60天付', '质保条款：整车质保3年或10', '价格联动条款：线束铜价波动超'], 'answer': '线束铜价波动超过5%时启动季度调价[1]。', 'ref_docs': ['账期条款：验收合格后60天付'], 'meta_keys': ['all_messages', 'finish_reason', 'index', 'model', 'usage']}
+- Q=账期 付款: {'rrf_top3': ['账期条款：验收合格后60天付', '包装物流条款：外箱循环使用，', '质保条款：整车质保3年或10'], 'answer': '验收合格后60天付款[1]。', 'ref_docs': ['账期条款：验收合格后60天付'], 'meta_keys': ['all_messages', 'finish_reason', 'index', 'model', 'usage']}
+- Q=质保 期限: {'rrf_top3': ['逾期付款按日万分之五计息。', '质保条款：整车质保3年或10', '价格联动条款：线束铜价波动超'], 'answer': '整车质保3年或10万公里[1]。', 'ref_docs': ['逾期付款按日万分之五计息。'], 'meta_keys': ['all_messages', 'finish_reason', 'index', 'model', 'usage']}
+
+== 3. 引用溯源：AnswerBuilder 输出的 documents 就是 [1] 指向的文档 ==
+- [1] 对应 retrieved 第 1 条?: True
+- answer.meta 内容: {'model': 'mock-model', 'index': 0, 'finish_reason': 'stop', 'usage': {'prompt_tokens': 12, 'completion_tokens': 1, 'total_tokens': 13}, 'all_messages': 1}
+
+== 4. 闭环评测：检索 Recall(MULTI_HIT) + 生成 AEM ==
+- Recall(MULTI_HIT) individual / score: ([1.0, 1.0, 1.0], 1.0)
+- AEM individual / score: ([1, 1, 1], 1.0)
+- 断言：三条条款都被召回进 top3: True
+- 三条 query 的 RRF top1 文本: ['账期条款：验收合格后60天付款。', '账期条款：验收合格后60天付款。', '逾期付款按日万分之五计息。']
+- 目标条款在 RRF top3 中的名次（1-based）: [3, 1, 2]
+- 断言：RRF top3 覆盖目标条款原文: True
+
+== 5. 真实侧对照（haystack 3.6.0）：同语料同切分同管线 ==
+- 真实侧入库文档数: 6
+- 断言：入库数一致: True
+- 断言：子文档 id 一致: True
+- 真实侧 rrf_top3: [['账期条款：验收合格后60天付', '质保条款：整车质保3年或10', '价格联动条款：线束铜价波动超'], ['账期条款：验收合格后60天付', '包装物流条款：外箱循环使用，', '质保条款：整车质保3年或10'], ['逾期付款按日万分之五计息。', '质保条款：整车质保3年或10', '价格联动条款：线束铜价波动超']]
+- 真实侧 answers: ['线束铜价波动超过5%时启动季度调价[1]。', '验收合格后60天付款[1]。', '整车质保3年或10万公里[1]。']
+- 真实侧 ref_docs: [['账期条款：验收合格后60天付']]
+- 断言：回答文本与 mini 一致: True
+- 断言：RRF top3 id 与 mini 一致: True
+- 断言：AEM 一致: True
+
+== 6. 小结 ==
+- 断言：入库子文档数 = 6（4 父文档按句号切：2+2+1+1）: True
+- 断言：AEM = 1.0（引用格式统一）: True
+- 断言：引用文档 = RRF top1: True

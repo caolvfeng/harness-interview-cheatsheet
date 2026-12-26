@@ -1,0 +1,27 @@
+
+== 1. schema → 通道类型识别（mini channels_from_schema） ==
+- schema keys: ['ticket', 'tags', 'notes']
+- reducer 字段: ['tags', 'notes']
+- LastValue 字段: ['ticket']
+
+== 2. LastValue 同超步写两次 → InvalidUpdateError ==
+- mini: InvalidUpdateError: At key 'x': Can receive only one value per step. Use an Annotated key to handle multiple values.
+- real: InvalidUpdateError: At key 'x': Can receive only one value per step. Use an Annotated key to handle multiple values.
+
+== 3. reducer 字段并行写：operator.add / 自定义 lambda 折叠 ==
+- mini: {'ticket': 'T-2026-001', 'tags': ['线束', '铜价'], 'notes': ['A: 核价', 'B: 调价条款']}
+- real: {'ticket': 'T-2026-001', 'tags': ['线束', '铜价'], 'notes': ['A: 核价', 'B: 调价条款']}
+- same: True
+
+== 4. 自定义 reducer：列表拼接，首值不取 reducer（首值语义） ==
+- mini: {'notes': ['A: 核价', 'B: 调价条款']}
+
+== 5. LastValue 覆盖 vs BinaryOperatorAggregate 追加（同一条顺序链） ==
+- mini: {'price': 120, 'history': ['报价 100', '复核 120（上一轮 100）']}
+- real: {'price': 120, 'history': ['报价 100', '复核 120（上一轮 100）']}
+- same: True
+
+== 6. 边界：未知 update key 被忽略；缺输入 key 不报错 ==
+- mini: {"x": 7}
+- real: {"x": 7}
+- same: True

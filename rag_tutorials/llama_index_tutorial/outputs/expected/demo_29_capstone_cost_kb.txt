@@ -1,0 +1,24 @@
+
+== 1. 真实侧：双语义面路由 + 相似度过滤 + CompactAndRefine 合成 ==
+- 知识库回答: 依据知识库：线束单价 12.5 元。
+- source_nodes: ['d_harness', 'd_harness2']
+- 对话引擎追问: 补充：端子与连接器约占低压线束三成。
+- 代理答题: 线束单价 12.5 元
+- Faithfulness passing: True
+- Faithfulness score: 1.0
+- 整条链 LLM 调用总数: 9
+
+== 2. mini 侧：同一端到端链路 ==
+- 知识库回答: 依据知识库：线束单价 12.5 元。
+- source_nodes: ['d_harness', 'd_harness2']
+- 对话引擎追问: 补充：端子与连接器约占低压线束三成。
+- 代理答题: 线束单价 12.5 元
+- mini Faithfulness passing: True
+- mini Faithfulness score: 1.0
+- 整条链 LLM 调用总数: 9
+
+== 3. 对照小结 ==
+- 一致性 知识库首条来源一致: True
+- 一致性 代理答题一致: True
+- 一致性 忠实度判定一致: True
+- 已知差异: 真实 RouterRetriever 收 RetrieverTool 列表、选择器解析 JSON [{choice, reason}]，mini 收 {名称: 检索器} 字典、选择器正则取首个整数；真实 ContextChatEngine.from_defaults 可带 memory/prefix 缺省值，mini 构造即给默认 memory；真实 ReActAgent 跑在 Workflow 事件循环（async handler），mini 是同步文本循环；两侧合成器均为 CompactAndRefine，相似度过滤阈值同为 0.2

@@ -1,0 +1,14 @@
+
+== 1. mini：多轮改写（首轮主题 → 次轮省略问句被补全为完整查询） ==
+- mini turn1 rewritten: 铜价上涨对低压线束单价有什么影响
+- mini turn1 docs: ["d_harness", "d_alum"]
+- mini turn2 rewritten: 铝合金冲压件比钢板件成本如何
+- mini turn2 docs（去重后）: ["d_harness", "d_alum", "d_pred"]
+- mini turn2 messages: [{"content": "铜价上涨对低压线束单价有什么影响", "role": "user"}, {"content": "那铝件呢？", "role": "user"}]
+
+== 2. 真实 langgraph 对照：改写查询与去重 docs keys 对齐 ==
+- real turn1 rewritten: 铜价上涨对低压线束单价有什么影响
+- real turn2 rewritten: 铝合金冲压件比钢板件成本如何
+- real turn2 docs: ["d_harness", "d_alum", "d_pred"]
+- same turn2 rewritten: True
+- same turn2 docs: True

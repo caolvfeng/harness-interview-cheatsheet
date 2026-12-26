@@ -1,0 +1,31 @@
+
+== 0.1.1 真实侧版本与仓库总规模（commit df498b73，硬编码） ==
+- version: {"api_version": "0363", "license": "MIT", "package": "lightrag-hku", "version": "1.5.9"}
+- package_total: {"lines": 214189, "py_files": 215}
+
+== 0.1.2 lightrag/ 分层规模（子包实测文件数 / 行数） ==
+- lightrag_top_level: {"lines": 61887, "py_files": 34}
+- api: {"lines": 9723, "py_files": 19, "routers": 7}
+- chunker: {"lines": 5375, "py_files": 8}
+- evaluation: {"lines": 2600, "py_files": 4}
+- kg: {"lines": 58345, "py_files": 26}
+- llm: {"lines": 11080, "py_files": 21}
+- parser: {"lines": 5040, "py_files": 17}
+- sidecar: {"lines": 1378, "py_files": 5}
+- tools: {"lines": 17805, "py_files": 22}
+
+== 0.1.3 附属目录与顶层主文件 ==
+- attachments: {"docs_md_files": 74, "examples_files": 30, "tests_py_files": 894}
+- top_level_files: ["lightrag.py", "operate.py", "prompt.py", "types.py", "constants.py", "base.py", "pipeline.py", "rerank.py", "namespace.py", "llm_roles.py", "utils.py", "utils_graph.py", "utils_pipeline.py", "prompt_multimodal.py", "multimodal_context.py", "query_doc_scope.py", "query_validation.py", "config_anchor.py", "config_shards.py", "config_store.py", "pipeline_metrics.py", "tiktoken_cache.py", "storage_migrations.py"]
+
+== 0.1.4 mini_lightrag 包本地统计 ==
+- version: "0.1.0"
+- mini_python_files: 21
+- mini_total_lines: 3561
+- mini_exports: 127
+- mini_files: ["__init__.py", "api.py", "chunker.py", "config.py", "docstatus.py", "embedding.py", "errors.py", "eval.py", "extract.py", "graph.py", "keywords.py", "kv.py", "llm.py", "merge.py", "observability.py", "pipeline.py", "prompts.py", "query.py", "rerank.py", "types.py", "vectorstore.py"]
+
+== 0.1.5 口径边界 ==
+- lightrag_webui: "not included"
+- refs_dir: "../_refs/lightrag（Windows 为 ../_refs/lightrag_src）"
+- refs_note: "按 README 的稀疏检出命令自行准备，教程不依赖其可导入"

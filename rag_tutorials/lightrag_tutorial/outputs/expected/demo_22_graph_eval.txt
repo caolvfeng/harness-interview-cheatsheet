@@ -1,0 +1,26 @@
+
+== 22.1 诚实口径声明 ==
+- note: "真实 LightRAG 仓库无图构建抽取 precision/recall/重复率指标；本案例指标来自 mini_lightrag 教学评测"
+- gold_counts: {"entities": 13, "relations": 11}
+
+== 22.2 gold-vs-gold 对照（全 1.0） ==
+- baseline_report: {"coverage": 1.0, "duplicate_rate": 0.0, "entity_f1": 1.0, "entity_precision": 1.0, "entity_recall": 1.0, "relation_f1": 1.0, "relation_precision": 1.0, "relation_recall": 1.0}
+
+== 22.3 预测结果：删 2 实体 + 增 1 错实体 + 实体重复 1 次 + 关系重复 1 条 ==
+- pred_counts: {"entities": 13, "relations": 12}
+- pred_report: {"coverage": 0.916667, "duplicate_rate": 0.076923, "entity_f1": 0.88, "entity_precision": 0.916667, "entity_recall": 0.846154, "relation_f1": 1.0, "relation_precision": 1.0, "relation_recall": 1.0}
+- entity_pr_direct: {"precision": 0.916667, "recall": 0.846154}
+- relation_pr_direct: {"precision": 1.0, "recall": 1.0}
+- entity_missed: ["信息部", "陈思远"]
+- entity_extra: ["虚构零部件"]
+- gold_entity_names: ["云岭生鲜", "信息部", "冷藏车厢", "华南冷链专线", "南山分拨中心", "年度配送合同", "星舟物流", "星舟科技", "智能调度系统", "次日达时效", "自动分拣线", "运营部", "陈思远"]
+
+== 22.4 指标口径与真实侧对照 ==
+- entity_recall_lt_one: true
+- entity_missed: ["陈思远", "信息部"]
+- relation_recall: 1.0
+- duplicate_rate: 0.076923
+- duplicate_note: "duplicate_rate 按实体名重复次数统计；关系重复在集合口径下不计入重复率"
+- real_eval_scripts: ["eval_rag_quality.py", "offline_retrieval_check.py", "compare_eval_runs.py"]
+- ragas_metrics: ["faithfulness", "answer_relevance", "context_recall", "context_precision"]
+- ragas_note: "RAGAS 指标由外部 RAGAS 库计算，仓库内无自研忠实度判定函数"

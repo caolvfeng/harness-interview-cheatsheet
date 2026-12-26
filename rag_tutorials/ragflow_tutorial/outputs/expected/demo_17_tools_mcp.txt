@@ -1,0 +1,14 @@
+
+== 自建注册表：正常调用与三类错误 ==
+- registered_names: ["echo", "secret_read"]
+- normal_call: {"echo": "hello"}
+- unknown_tool: {"message": "unknown tool: x", "raised": "NotFoundError"}
+- scope_denied: {"message": "tool secret_read requires scope admin", "raised": "PermissionDeniedError"}
+- missing_arg: {"message": "tool echo missing arg: text", "raised": "ValidationError"}
+
+== 内置六工具逐个调用（search / read scope 齐全） ==
+- builtin_names: ["grep_chunks", "list_chunks", "navigate_tree", "search_chunks", "think", "todo_write"]
+- builtin_calls: [{"result_size": 5, "tool": "search_chunks"}, {"result_size": 4, "tool": "grep_chunks"}, {"result_size": 6, "tool": "list_chunks"}, {"result_size": 1, "tool": "navigate_tree"}, {"result_size": 1, "tool": "think"}, {"result_size": 1, "tool": "todo_write"}]
+
+== 内置工具 scope 边界：search_chunks 缺 search scope 被拒 ==
+- search_scope_denied: {"message": "tool search_chunks requires scope search", "raised": "PermissionDeniedError"}

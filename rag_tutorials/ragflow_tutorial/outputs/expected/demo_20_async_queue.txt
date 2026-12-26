@@ -1,0 +1,17 @@
+
+== 租约过期：claim 后超过 lease_seconds，reclaim_expired 回收重投 ==
+- expired_tasks: ["task-0001"]
+- reclaimed_status: "0"
+- reclaimed_retry_count: 1
+- reclaimed_progress_msg: "lease expired"
+- retaken_by: {"status": "1", "task_id": "task-0001", "worker": "w2"}
+
+== 双 worker 认领：priority 大优先，同级按 id 升序 ==
+- claim_sequence: [{"priority": 10, "task_id": "task-0001", "worker": "w1"}, {"priority": 10, "task_id": "task-0002", "worker": "w2"}, {"priority": 0, "task_id": "task-0003", "worker": "w1"}, {"priority": 0, "task_id": "task-0004", "worker": "w2"}]
+
+== handler 异常：fail → 重试直到 FAIL ==
+- summaries: [{"progress": 0.0, "retry_count": 1, "status": "0", "task_id": "task-0001"}, {"progress": 0.0, "retry_count": 2, "status": "0", "task_id": "task-0001"}, {"progress": 0.0, "retry_count": 3, "status": "4", "task_id": "task-0001"}]
+- final_status: "4"
+- final_retry_count: 3
+- final_progress_msg: "解析失败：表格为空"
+- status_values: {"CANCEL": "2", "DONE": "3", "FAIL": "4", "RUNNING": "1", "UNSTART": "0"}

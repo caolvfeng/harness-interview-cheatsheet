@@ -1,0 +1,29 @@
+demo_12_retrieval_eval — 检索日志接入评测链路
+
+== 1. 日志行 → 样本：column_map 标准列 → 用户列名 ==
+- log_0: {"hits": 1, "query": "冷链专线连接哪两座城市？"}
+- log_1: {"hits": 1, "query": "分拣线每天处理多少包裹？"}
+- log_2: {"hits": 1, "query": "云岭生鲜的配送时效是什么？"}
+- scores: {"context_precision": [1.0, 1.0, 1.0]}
+- aggregate: {"context_precision": 1.0}
+
+== 2. 分块粒度：1 块 vs 2 块只取回 top-1 的 ContextRecall 差异 ==
+- one_chunk: {"metadata": {"supported": 2, "total": 2}, "score": 1.0}
+- two_chunk_top1: {"metadata": {"supported": 1, "total": 2}, "score": 0.5}
+- score_diff: 0.5
+
+== 3. 检索评测接入位点表 ==
+- row: {"mini 函数": "evaluate(dataset, metrics=['context_precision'], column_map=...)", "接入点": "检索服务日志接入", "真实侧入口": "evaluate(column_map=...)，日志列名经 validation.py 搬运到标准列"}
+- row: {"mini 函数": "ContextRecall(reference, retrieved_contexts)", "接入点": "分块 / 召回对齐", "真实侧入口": "LLMContextRecall / NonLLMContextRecall（列契约见 _context_recall.py）"}
+- row: {"mini 函数": "evaluate(..., batch_size=2)", "接入点": "批量并发与分批", "真实侧入口": "Executor + RunConfig(max_workers=16, timeout=180)"}
+- row: {"mini 函数": "evaluate(..., raise_exceptions=False)", "接入点": "失败降级", "真实侧入口": "evaluate 默认 raise_exceptions=False，失败行记 NaN（P3-1）"}
+
+== 4. batch_size=2 与默认 batch_size=None 结果一致 ==
+- batch_2: {"context_recall": [1.0, 1.0, 1.0, 1.0]}
+- batch_default: {"context_recall": [1.0, 1.0, 1.0, 1.0]}
+- scores_equal: true
+
+== 结论 ==
+- 检索评测接在召回层之后：日志字段经列名映射对齐到 user_input / retrieved_contexts / reference_contexts。
+- 分块粒度直接影响 recall：块过细且 top-k 回收有限时，落不到保留块里的 claim 被判漏答。
+- 分批 batch_size 只影响调度节奏，不改变逐样本分数；失败默认降级为 NaN，不中断整批评测。

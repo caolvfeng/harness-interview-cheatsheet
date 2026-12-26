@@ -1,0 +1,42 @@
+
+== 1. 构造 ChatMessage 的四种角色与字段契约 ==
+- 四条消息的 role: ['user', 'assistant', 'system', 'tool']
+- text / meta / name: ('铜价波动如何影响线束报价？', {'generator': 'mock'}, None)
+- tool 消息：text 为 None（结果在 tool_call_result.result）: (None, "{'total': 241.0}", 'estimate_bom')
+- to_dict 形状（真实 3.6.0 同形：role/meta/name/content）: ['content', 'meta', 'name', 'role']
+- to_dict → from_dict 往返相等: True
+
+== 2. 维护 history：两个会话说 4 轮，裁剪到最近 MAX_TURNS 轮 ==
+- 完整 history 条数: 9
+- 裁剪后条数（system 1 + 最近 3 轮 6）: 7
+- 裁剪后保留的首条 user: 那铝件呢？
+- 被裁掉的旧消息条数: 2
+- 断言：system 永远保留在最前: True
+
+== 3. 摘要压缩替代硬裁剪：旧消息压成 1 条 system 摘要 ==
+- 被压缩的旧消息条数: 2
+- 摘要文本: 此前 2 条消息要点：铜价涨了线束怎么办？ / 按季度调价，铜价联动 5
+- 压缩后条数（比硬裁剪多 1 条摘要）: 8
+
+== 4. ChatPromptBuilder 注入：模板消息 + history 消息拼接成最终 messages ==
+- ChatPromptBuilder 产出的消息（角色, 文本前 20 字）: [('system', '你是车型成本工程助手，根据资料回答并给引'), ('user', '参考资料：[1] 线束选型：铜价每上涨 '), ('user', '给我一句结论')]
+- 最终 messages 条数（system + 裁剪 history + 模板）: 9
+- 生成器看到的用户消息条数: 5
+- 回复文本: 基于 5 条用户消息，结论：给我一句结论 → 优先盯线束季度调价条款。
+- 回复 meta.usage: {'prompt_tokens': 13, 'completion_tokens': 5, 'total_tokens': 18}
+
+== 5. 真实侧对照（haystack 3.6.0） ==
+- 断言：ChatPromptBuilder 产出消息一致: True
+- 断言：多轮 messages 喂给生成器的回复一致: True
+- 断言：回复 meta.usage 一致: True
+- 断言：工具消息角色一致且结果在 tool_call_result.result: (True, True)
+
+== 6. 错误路径 ==
+- 非法 role: ValueError: Unknown chat role 'robot'. Supported roles are: ['user', 'system', 'as
+- from_dict 未知 role 字符串: ValueError: Unknown chat role 'nope'. Supported roles are: ['user', 'system', 'ass
+- from_dict 缺 role 字段: KeyError: 'role'
+
+== 7. 小结 ==
+- 断言：裁剪后只留最近 3 轮: True
+- 断言：摘要压缩后条数 = 8: True
+- 断言：最终 messages 角色序列: True

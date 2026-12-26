@@ -1,0 +1,20 @@
+
+== 13.1 rerank：覆盖度重排与同分按 id 升序 ==
+- query: "冷藏车厢 温控"
+- before: ["chk-0003", "chk-0001", "chk-0002", "chk-0004"]
+- after: [{"id": "chk-0002", "overlap": 6}, {"id": "chk-0004", "overlap": 5}, {"id": "chk-0001", "overlap": 0}, {"id": "chk-0003", "overlap": 0}]
+- tie_after: ["a-id", "b-id"]
+- overlap_rule: "去重查询词项在文本中的命中词项数；打分为 0 的条目按 id 升序保留"
+
+== 13.2 引用覆盖与来源（正常查询） ==
+- sources: ["entity:冷藏车厢", "entity:华南冷链专线", "entity:星舟物流", "relation:信息部->智能调度系统", "relation:华南冷链专线->冷藏车厢", "relation:南山分拨中心->自动分拣线", "relation:星舟物流->华南冷链专线", "relation:星舟物流->南山分拨中心", "relation:星舟物流->智能调度系统", "relation:星舟科技->自动分拣线"]
+- answer: "星舟物流开通华南冷链专线，使用冷藏车厢，并与云岭生鲜签订年度配送合同约定次日达时效。"
+- chunks_hit: 0
+- citation_coverage: 0.0
+- chunk_sources: []
+
+== 13.3 证据不足：空上下文拒答（global 模式） ==
+- insufficient: true
+- answer: "证据不足：上下文中没有可依据的材料。"
+- sources: []
+- real_side_note: "真实侧引用按 chunk file_path 去重从 1 编号；实体 / 关系不单独进引用表"

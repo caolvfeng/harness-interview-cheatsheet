@@ -1,0 +1,25 @@
+
+== 17.1 支持的沙箱后端 ==
+- backends: ["local", "docker", "e2b", "cube"]
+
+== 17.2 local 后端：白名单命令执行 ==
+- echo: "hello policy"
+- ls: "."
+- cat: "[sandbox] cat output stub"
+
+== 17.3 非 local 后端：声明式占位（不真实执行） ==
+- docker: "[docker sandbox] command accepted: echo placeholder"
+- e2b: "[e2b sandbox] command accepted: echo placeholder"
+- cube: "[cube sandbox] command accepted: echo placeholder"
+
+== 17.4 沙箱配置快照（后端 / 白名单 / 超时 / 网络） ==
+- config: {"allowlist": ["echo", "ls", "cat"], "backend": "local", "network": "deny", "timeout": 5.0}
+
+== 17.5 白名单校验：越权命令拒绝 ==
+- blocked: {"command": "rm -rf /", "message": "command rm not in sandbox allowlist"}
+- blocked: {"command": "curl http://internal/secret", "message": "command curl not in sandbox allowlist"}
+
+== 17.6 后端与网络策略边界 ==
+- bad_backend: {"message": "unknown sandbox backend: unknown-backend"}
+- network_policy: {"message": "mini sandbox only allows network=deny"}
+- note: "mini 沙箱固定 network=deny；真实侧私网放宽需显式 opt-in，见 url_guard.go"

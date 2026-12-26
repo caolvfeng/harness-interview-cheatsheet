@@ -1,0 +1,26 @@
+
+== 1. 文档库：storage 字典（id -> Document） ==
+- count_documents: 6
+- doc::d_harness content 前 24 字: 线束选型：铜价每上涨 10%，低压线束单价大约上
+- doc::d_harness meta: {'key': 'd_harness', 'cat': '线束', 'dept': '采购', 'year': 2026}
+- embedding 维度 / 前 3 维: (16, [-0.3064, -0.1187, 0.3113])
+
+== 2. 元数据：filter_documents 的过滤器 DSL ==
+- meta.cat==线束 AND meta.year>=2026: ['d_harness']
+- meta.dept==成本 OR meta.year in [2025]: ['d_alum', 'd_bom', 'd_pred', 'd_logi']
+- NOT (meta.cat==BOM) 命中数: 5
+
+== 3. 向量：embedding 存在 Document.embedding 上（不是独立向量库） ==
+- 按「铜价 线束」向量检索 top3: [('doc::d_quote', 0.4672), ('doc::d_bom', 0.116), ('doc::d_logi', 0.0993)]
+- InMemoryDocumentStore 没有「向量库」对象，只有 storage 上的 embedding 字段: d.embedding is not None
+
+== 4. 持久化：save_to_disk / load_from_disk（JSON） ==
+- 落盘文件大小 > 0: True
+- 重新加载后 count_documents: 6
+- 重新加载后 id 集合一致: True
+- 重新加载后 bm25 检索「铜价」top1: ['doc::d_harness']
+
+== 5. 小结 ==
+- 写入文档数（三仓共用一个对象）: 6
+- 语料原始 docs 数: 6
+- 断言：三种视角（doc / meta / embedding）读的是同一个 storage: True

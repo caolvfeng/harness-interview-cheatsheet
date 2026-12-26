@@ -1,0 +1,26 @@
+
+== ScriptedModel 命中与兜底 ==
+- hit_reply: "线束答案 [ID:0]"
+- miss_reply: "兜底答复"
+
+== calls / seen 记录 ==
+- calls: 2
+- seen: ["线束选型怎么看", " unrelated xyz 无关问题"]
+
+== stream 拼接 ==
+- stream: "线束答案 [ID:0]"
+- stream_equal_rule_reply: true
+- calls_after_stream: 3
+
+== 自定义适配器 ==
+- custom_chat: "ECHO:hi"
+- custom_stream: "ECHO:hi"
+
+== render_prompt qa_ragflow ==
+- prompt: "你是 RAGFlow 问答助手。仅依据下面「已知内容」回答，不得编造；引用依据时按命中序号在答案中标注 [ID:0]、[ID:1] …。\n\n已知内容:\n已知分块内容\n\n问题:\n成本怎么算"
+- has_context: true
+- has_question: true
+
+== 缺键校验 ==
+- error_code: "validation_error"
+- error_message: "missing prompt variable: question"

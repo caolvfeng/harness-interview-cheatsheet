@@ -1,0 +1,42 @@
+
+== 1. 候选项与长度账本（按相关分排序） ==
+- id / 分数 / 字符数: [('doc::d_harness', 0.7638, 58), ('doc::d_pred', 0.655, 59), ('doc::d_quote', 0.5754, 51), ('doc::d_bom', 0.5504, 58), ('doc::d_alum', 0.5177, 52)]
+- 全部候选总字符: 278
+- 预算: 120 字符（约 60 汉字）
+
+== 2. 策略 A：按相关分贪心选到预算耗尽 ==
+- 入选: [('doc::d_harness', 58), ('doc::d_pred', 59)]
+- 已用字符 / 预算 / 利用率: (117, 120, '98%')
+- 放不下而丢弃的: ['doc::d_quote', 'doc::d_bom', 'doc::d_alum']
+
+== 3. 策略 B：截断高相关文档而不是整篇丢弃 ==
+- 入选（最后一条被截断）: [('doc::d_harness', 58), ('doc::d_pred', 59), ('doc::d_quote', 3)]
+- 已用字符 / 预算: (120, 120)
+- 断言：策略 B 利用率 = 100% 且至少保留 1 篇完整或半篇: True
+
+== 4. 选完再重排：LostInTheMiddleRanker 把最相关的放首尾 ==
+- 重排后的 id 序: ['doc::d_harness', 'doc::d_pred']
+- 断言：重排不改变条数也不改变字符总量: True
+
+== 5. 拼 Prompt 并做越界检测 ==
+- Prompt 字符数（含模板开销）: 149
+- 正文 context 字符数: 126
+- 模板固定开销: 23
+- 是否超过硬上限（预算+模板余量）: False
+- 若超限的降级动作: 去掉 1 篇尾部文档直到 len(prompt) <= hard_limit
+
+== 6. 词数口径对照：LostInTheMiddleRanker(word_count_threshold=…) ==
+- 候选总词数（按空白切分，中文短句词数偏少）: 19
+- word_count_threshold=4 → 入选: ['doc::d_harness']
+- word_count_threshold=9 → 入选: ['doc::d_harness', 'doc::d_pred']
+- 教训：中文场景 len(content.split()) 严重低估长度，必须按字符或真实 tokenizer 计: True
+
+== 7. 真实侧对照（haystack 3.6.0） ==
+- 断言：候选相关序一致: True
+- 断言：词数预算选文一致: True
+- 断言：Prompt 渲染一致: True
+
+== 8. 小结 ==
+- 断言：策略 A 不超预算: True
+- 断言：策略 A 入选文档均完整: True
+- 断言：预算不足时必然丢文档或被截断: True

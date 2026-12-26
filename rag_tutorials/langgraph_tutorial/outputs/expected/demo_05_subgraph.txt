@@ -1,0 +1,19 @@
+
+== 1. 父图 lead -> 子图 sub（子图内部 prepare -> 条件分支 -> final） ==
+- mini: {"department": "成本工程部", "level": "high", "n": 2, "sub_out": ["prepare n=2", "estimate 核算", "final n=2"]}
+- real: {"department": "成本工程部", "level": "high", "n": 2, "sub_out": ["prepare n=2", "estimate 核算", "final n=2"]}
+- same: True
+
+== 2. 低档位分支：level=low 走 review 路径 ==
+- mini: {"department": "采购", "level": "low", "n": 3, "sub_out": ["prepare n=3", "review 复核", "final n=3"]}
+- real: {"department": "采购", "level": "low", "n": 3, "sub_out": ["prepare n=3", "review 复核", "final n=3"]}
+- same: True
+
+== 3. 边界：子图未知字段 department 原样保留，不进入子图 schema ==
+- mini department: 成本工程部
+- mini sub_out 调用轨迹: ["prepare n=2", "estimate 核算", "final n=2"]
+- real department: 成本工程部
+
+== 4. 已知 mini/real 差异提示 ==
+- mini 子图: 编译图作为节点调用时不共享父图 checkpointer、不写 namespace（见 mini_deltas）
+- real 子图: 真实侧子图通过共享 channel 与 namespace 与父图对接

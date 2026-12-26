@@ -1,0 +1,50 @@
+
+== 1. 无过滤检索 vs ACL 过滤（dept == 采购） ==
+- 无过滤 top6 id: ['doc::d_evil', 'doc::d_harness', 'doc::d_alum', 'doc::d_logi', 'doc::d_quote', 'doc::d_pred']
+- 仅构造期 ACL 过滤（运行时无 filters）: ['doc::d_evil', 'doc::d_harness', 'doc::d_logi', 'doc::d_quote']
+- 断言：ACL 后只剩采购部门文档: True
+
+== 2. 越权坑：构造期 filters=ACL + 运行期 filters=业务条件，默认 REPLACE 把 ACL 顶掉 ==
+- 默认 filter_policy: replace
+- REPLACE（默认）→ 返回 id: ['doc::d_evil', 'doc::d_harness', 'doc::d_quote', 'doc::d_pred', 'doc::d_bom']
+- 断言：返回了非采购文档 = 越权: True
+- MERGE → 返回 id: ['doc::d_evil', 'doc::d_harness', 'doc::d_quote']
+- 断言：MERGE 下全部满足 dept=采购 AND year=2026: True
+- 字符串 'merge' 的静默退化（不是 FilterPolicy.MERGE 枚举）: ['doc::d_evil', 'doc::d_harness', 'doc::d_quote', 'doc::d_pred', 'doc::d_bom']
+
+== 3. 混合过滤（AND/OR/NOT）与非法过滤条件 ==
+- AND(dept=采购, NOT cat=物流) → id: ['doc::d_harness', 'doc::d_evil', 'doc::d_quote']
+- 非法 operator: FilterError: Unknown comparison operator '??'. Valid operators are: ['!=', '<', '<=
+
+== 4. Prompt 注入隔离：InstructionGuard 先过滤不可信文档，再拼 prompt ==
+- 注入文档是否被检索进 top_k: True
+- blocked id: ['doc::d_evil']
+- kept id: ['doc::d_harness', 'doc::d_quote']
+- 断言：送入 prompt 的文本不再含注入指令: True
+
+== 5. Secret：token 不可序列化 & repr 脱敏；env_var 可序列化 ==
+- token secret 的 repr: Secret(env_var=None, strict=True)
+- 断言：repr 不含明文 token: True
+- token secret.format（str）也不泄露明文: True
+- token secret.to_dict(): ValueError: Cannot serialize token-based secret. Use an alternative secret type like env
+- env_var secret.to_dict(): {'type': 'env_var', 'env_vars': ['MINI_HARNESS_API_KEY'], 'strict': True}
+- env_var resolve_value()（值存在）: True
+- env_var 未设置时 resolve_value(strict=True): ValueError: None of the following authentication environment variables are s
+- Secret.from_dict 往返: True
+
+== 6. 真实侧对照（haystack 3.6.0） ==
+- 真实侧无过滤 top6 id: ['doc::d_evil', 'doc::d_harness', 'doc::d_alum', 'doc::d_logi', 'doc::d_quote', 'doc::d_pred']
+- 真实侧默认 filter_policy: replace
+- 真实侧 REPLACE 返回 id: ['doc::d_evil', 'doc::d_harness', 'doc::d_quote', 'doc::d_pred', 'doc::d_bom']
+- 断言：真实侧同样越权（与 mini 一致）: True
+- 断言：真实侧 MERGE 与 mini 一致: True
+- 断言：真实侧字符串 'merge' 同样静默退化为 REPLACE: True
+- 真实侧 token repr 是否脱敏: True
+- 真实侧 token secret.to_dict(): ValueError: Cannot serialize token-based secret. Use an alternative secret type like env
+- 真实侧 env secret.to_dict(): {'type': 'env_var', 'env_vars': ['MINI_HARNESS_API_KEY'], 'strict': True}
+
+== 7. 小结 ==
+- 断言：默认 REPLACE 会把 ACL 顶掉（越权）: True
+- 断言：显式 FilterPolicy.MERGE 才安全: True
+- 断言：注入文档被 InstructionGuard 拦下: True
+- 断言：token secret 无法写进 YAML: True

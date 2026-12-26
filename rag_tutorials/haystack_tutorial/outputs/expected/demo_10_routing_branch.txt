@@ -1,0 +1,49 @@
+
+== 1. MetadataRouter：规则表 → 动态输出端口 ==
+- 输出端口（rules 名 + unmatched）: ['wire', 'purchase', 'y2026', 'unmatched']
+- 分桶结果: {'wire': ['doc::d_harness'], 'purchase': ['doc::d_harness', 'doc::d_quote', 'doc::d_logi'], 'y2026': ['doc::d_harness', 'doc::d_bom', 'doc::d_quote', 'doc::d_pred'], 'unmatched': ['doc::d_alum', 'doc::d_other']}
+- 每条文档进入所有匹配桶（d_harness 同时在 3 个桶里）: True
+- unmatched 桶: ['doc::d_alum', 'doc::d_other']
+
+== 2. ConditionalRouter：Jinja 条件模板按顺序取第一条命中 ==
+- 输入端口（从模板里提取的自由变量）: ['query']
+- 输出端口（各路由的 output_name）: ['long_query', 'short_query', 'empty_query']
+- query='线束铜价联动机制是什么': {'long_query': '线束铜价联动机制是什么'}
+- query='铜价': {'short_query': '铜价'}
+- query='': {'empty_query': '铜价 线束'}
+
+== 3. 无路由命中：NoRouteSelectedException ==
+- 只有 long_query 路由 + 短查询: {'__error__': "NoRouteSelectedException: No route selected for inputs: ['query']"}
+
+== 4. 管线分支：ConditionalRouter → 两个 PromptBuilder，只跑命中分支 ==
+- 管线默认 outputs（只列叶子）: ['pb_long', 'pb_short', 'router']
+- 说明：router 仍算叶子，因为它的 empty_query 输出没有连线: True
+- 长查询 run 结果顶层键: ['pb_long', 'router']
+- 长查询命中分支输出: {'prompt': 'LONG|线束铜价联动机制是什么'}
+- 短查询 run 结果顶层键: ['pb_short', 'router']
+- 短查询命中分支输出: {'prompt': 'SHORT|铜价'}
+
+== 5. MetadataRouter 错误路径 ==
+- 空规则表: ValueError: MetadataRouter requires at least one rule.
+- 规则名占用 unmatched: ValueError: Rule name 'unmatched' is reserved for documents that match no rule.
+- 路由缺 output_name: KeyError: 'output_name'
+
+== 6. 真实侧对照（haystack 3.6.0） ==
+- 断言：MetadataRouter 分桶一致: True
+- 真实侧桶名（即输出端口）: ['wire', 'purchase', 'y2026', 'unmatched']
+- 断言：ConditionalRouter query='线束铜价联动机制是什么' 一致: True
+-   真实侧输出: {'long_query': '线束铜价联动机制是什么'}
+- 断言：ConditionalRouter query='铜价' 一致: True
+-   真实侧输出: {'short_query': '铜价'}
+- 断言：ConditionalRouter query='' 一致: True
+-   真实侧输出: {'empty_query': '铜价 线束'}
+- 真实侧 strict 无命中: {'__error__': "NoRouteSelectedException: No route fired. Routes: [{'condition': '{{ query | lengt"}
+- 断言：真实侧同样抛 NoRouteSelectedException: True
+- 断言：真实管线长查询结果一致: True
+- 断言：真实管线短查询结果一致: False
+- 真实侧长查询顶层键: ['pb_long', 'router']
+
+== 7. 小结 ==
+- 断言：不匹配任何规则的 d_alum 与 d_other 落 unmatched: True
+- 断言：长/短查询走不同分支: True
+- 断言：短查询只触发 pb_short: True

@@ -1,0 +1,24 @@
+
+== 10.1 HashEmbedding：维度、确定性与自相似度 ==
+- dim: 64
+- vector_len: 64
+- same_text_reproducible: true
+- self_cosine: 1.0
+- cross_cosine_ab: 0.266667
+- empty_vector_cosine: 0.0
+
+== 10.2 chunk 向量召回：top3 编号与分数（min_score=0.0） ==
+- query: "冷链专线 冷藏车厢 温控范围"
+- top3: [{"doc_id": "doc-b", "id": "chk-0002", "score": 0.653197}, {"doc_id": "doc-d", "id": "chk-0004", "score": 0.417668}, {"doc_id": "doc-c", "id": "chk-0003", "score": 0.346175}]
+
+== 10.3 阈值调高后命中数变化（top_k=10） ==
+- min_score=0.0: {"hits": 4, "top_scores": [0.653197, 0.417668, 0.346175, 0.267857]}
+- min_score=0.3: {"hits": 3, "top_scores": [0.653197, 0.417668, 0.346175]}
+- min_score=0.5: {"hits": 1, "top_scores": [0.653197]}
+- min_score=0.7: {"hits": 0, "top_scores": []}
+
+== 10.4 真实侧口径对照（只读锚点，未运行真实模型） ==
+- real_chunk_top_k: 20
+- real_entity_relation_top_k: 40
+- real_cosine_threshold_default: 0.2
+- note: "mini 阈值默认 0.0；真实侧阈值由各 vdb 实例 cosine_better_than_threshold 配置读取"

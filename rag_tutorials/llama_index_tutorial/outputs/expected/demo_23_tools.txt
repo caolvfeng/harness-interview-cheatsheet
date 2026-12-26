@@ -1,0 +1,30 @@
+
+== 1. 真实侧：FunctionTool 的元数据与调用 ==
+- metadata.name: price_of
+- metadata.description: 查零件单价
+- fn_schema 字段（pydantic model_fields）: ['item']
+- ToolOutput.content: 线束: 单价 12.5 元
+- ToolOutput.tool_name: price_of
+- ToolOutput.raw_input: {'args': (), 'kwargs': {'item': '线束'}}
+- QueryEngineTool 调用: 脚本化离线回答：线束单价 12.5 元
+- RetrieverTool 调用（前 30 字）: cat: 线束
+
+线束选型：铜价每上涨 10%，低压线束单价
+- call_tool 分发结果: 线束: 单价 12.5 元
+
+== 2. mini 侧：同一函数造工具，同一调用口径 ==
+- metadata.name: price_of
+- metadata.description: 查零件单价
+- parameters 字段（JSON schema 简版）: ['item']
+- ToolOutput.content: 线束: 单价 12.5 元
+- ToolOutput.tool_name: price_of
+- ToolOutput.raw_output: 线束: 单价 12.5 元
+- QueryEngineTool 调用: 脚本化离线回答：线束单价 12.5 元
+- RetrieverTool 调用（前 30 字）: [1] 线束选型：铜价每上涨 10%，低压线束单价大约上涨 
+- 等价直接调用结果: 线束: 单价 12.5 元
+
+== 3. 对照小结 ==
+- 一致性 工具名一致: True
+- 一致性 ToolOutput.content 一致: True
+- 一致性 QueryEngineTool 回答一致: True
+- 已知差异: 真实侧 schema 是 pydantic 的 fn_schema.model_fields，mini 侧是 metadata.parameters 字典；真实侧有独立 tools.calling.call_tool 分发函数，mini 侧直接 tool.call(**kwargs)；真实 ToolOutput 带 raw_input/exception/is_error 字段，mini 只保留 content/tool_name/raw_output

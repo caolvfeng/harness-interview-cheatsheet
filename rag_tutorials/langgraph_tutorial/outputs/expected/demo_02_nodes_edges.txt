@@ -1,0 +1,38 @@
+
+== 1. 线性边：START -> a -> b -> END ==
+- mini: {"x": 2}
+- real: {"x": 2}
+- same: True
+
+== 2. 条件边：path 直接返回节点名 / path_map 映射 ==
+- mini 直接命名: {"route": "approve"}
+- mini path_map: {"route": "hold"}
+- real 直接命名: {"route": "approve"}
+- real path_map: {"route": "hold"}
+- same: True
+
+== 3. add_sequence：依次链接 check -> quote -> report ==
+- mini: {"steps": ["核料号", "比报价", "出 BOM 成本"]}
+- real: {"steps": ["核料号", "比报价", "出 BOM 成本"]}
+- same: True
+
+== 4. 汇合 join：a、b 都完成后才触发 c ==
+- mini: {"arrived": ["线束", "连接器", "合并 2 路"]}
+- real: {"arrived": ["线束", "连接器", "合并 2 路"]}
+- same: True
+
+== 5. set_entry_point / set_finish_point 与图视图 ==
+- mini view: {"edges": [["__start__", "in"], ["in", "out"], ["out", "__end__"]], "nodes": ["__end__", "__start__", "in", "out"]}
+- real view: {"edges": [["__start__", "in"], ["in", "out"], ["out", "__end__"]], "nodes": ["__end__", "__start__", "in", "out"]}
+- nodes same: True
+- edges same: True
+
+== 6. 图的 ASCII / Mermaid 文本 ==
+- mini mermaid: ["graph TD;", "    __start__ --> in;", "    in --> out;", "    out --> __end__;"]
+- mini ascii: ["+-----------+", "|  Graph    |", "+-----------+", "  START", "  in", "  out", "  END", "  __start__ -> in", "  in -> out", "  out -> __end__"]
+- real mermaid nodes: ["__end__", "__start__", "in", "out"]
+- real ascii: ImportError: Install grandalf to draw graphs: `pip install grandalf`.
+
+== 7. 边界：边指向不存在的节点 → ValueError ==
+- mini: ValueError: Node 'missing_node' not found in the graph.
+- real: ValueError: Found edge ending at unknown node `missing_node`

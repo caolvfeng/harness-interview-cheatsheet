@@ -1,0 +1,31 @@
+
+== 1. 初始索引：6 条文档 + 16 维向量 ==
+- count: 6
+- 初始向量检索 top3: [('doc::d_alum', 0.1007), ('doc::d_pred', 0.0774), ('doc::d_bom', 0.058)]
+- 初始 BM25「包装 物流」top2: [('doc::d_logi', 9.199), ('doc::d_pred', 1.2686)]
+
+== 2. 增量更新：只重算改动那条的向量，再 OVERWRITE 写回 ==
+- 增量 embedding 的 usage（只 1 条文档）: {'prompt_tokens': 4, 'total_tokens': 4}
+- documents_written: 1
+- count 不变: 6
+- storage 里 rev=2 已生效: 2
+- 更新后向量检索 top3: [('doc::d_harness', 0.1789), ('doc::d_alum', 0.1007), ('doc::d_pred', 0.0774)]
+- BM25「铜价 线束」top2（文本统计同步重建）: [('doc::d_harness', 8.5042), ('doc::d_quote', 0.8206)]
+
+== 3. 删除：文档与 BM25 统计一起移除 ==
+- 删除 doc::d_logi 后 count: 5
+- BM25「包装 物流」top3（已无 d_logi）: ['doc::d_pred']
+- 向量检索不会返回已删文档: True
+
+== 4. 真实侧对照（haystack 3.6.0） ==
+- 真实侧初始 count: 6
+- 真实侧更新后 top3: [('doc::d_harness', 0.1789), ('doc::d_alum', 0.1007), ('doc::d_pred', 0.0774)]
+- 断言：更新后 top3 与 mini 侧一致: True
+- 真实侧删除后 count 与 mini 一致: (5, 5)
+- 真实侧 bm25「包装 物流」top3: ['doc::d_pred']
+- 断言：两侧 BM25 结果一致: True
+
+== 5. 小结 ==
+- 断言：覆盖写后 count 保持 6: True
+- 断言：更新后的 d_harness 在向量检索 top3 内: True
+- 断言：删除后 count 为 5: True

@@ -1,0 +1,49 @@
+
+== 1. 五模式合成对照（同一组 4 个节点，ScriptedLLM 固定回 ANSWER） ==
+
+==   · simple_summarize ==
+- [simple_summarize] 真实调用次数 / 回答: 1 / 'ANSWER'
+- [simple_summarize] mini 调用次数 / 回答: 1 / 'ANSWER'
+- [simple_summarize] 真实 metadata 键: ['<UUID>', '<UUID>', '<UUID>', '<UUID>']
+- [simple_summarize] mini metadata: {'llm_calls': 1}
+
+==   · tree_summarize ==
+- [tree_summarize] 真实调用次数 / 回答: 1 / 'ANSWER'
+- [tree_summarize] mini 调用次数 / 回答: 3 / 'ANSWER'
+- [tree_summarize] 真实 metadata 键: ['<UUID>', '<UUID>', '<UUID>', '<UUID>']
+- [tree_summarize] mini metadata: {'llm_calls': 3}
+
+==   · refine ==
+- [refine] 真实调用次数 / 回答: 4 / 'ANSWER'
+- [refine] mini 调用次数 / 回答: 4 / 'ANSWER'
+- [refine] 真实 metadata 键: ['<UUID>', '<UUID>', '<UUID>', '<UUID>']
+- [refine] mini metadata: {'llm_calls': 4}
+
+==   · accumulate ==
+- [accumulate] 真实调用次数 / 回答: 4 / 'Response 1: ANSWER\n---------------------\nResponse 2: ANSWER\n---------------------\nResponse 3: ANSWER\n---------------------\nResponse 4: ANSWER'
+- [accumulate] mini 调用次数 / 回答: 4 / 'ANSWER\nANSWER\nANSWER\nANSWER'
+- [accumulate] 真实 metadata 键: ['<UUID>', '<UUID>', '<UUID>', '<UUID>']
+- [accumulate] mini metadata: {'llm_calls': 4}
+
+==   · compact ==
+- [compact] 真实调用次数 / 回答: 1 / 'ANSWER'
+- [compact] mini 调用次数 / 回答: 1 / 'ANSWER'
+- [compact] 真实 metadata 键: ['<UUID>', '<UUID>', '<UUID>', '<UUID>']
+- [compact] mini metadata: {'llm_calls': 1, 'packs': 1}
+- 断言 simple_summarize 调用次数: 真实=1 mini=1 same=True
+- 断言 refine 调用次数: 真实=4 mini=4 same=True
+- 断言 accumulate 调用次数: 真实=4 mini=4 same=True
+- 断言 compact 调用次数: 真实=1 mini=1 same=True
+
+== 2. 空节点合成（无检索结果） ==
+- 真实侧 回答 / source_nodes / 调用次数: 'Empty Response' / 0 / 0
+- mini 侧 回答 / source_nodes / 调用次数: 'Empty Response' / 0 / 0
+- 断言 空节点回答文案一致: 真实=Empty Response mini=Empty Response same=True
+- 断言 空节点 source_nodes 数一致: 真实=0 mini=0 same=True
+- 断言 空节点 LLM 调用次数一致: 真实=0 mini=0 same=True
+
+== 3. 对照小结 ==
+- 一致性断言通过数: 7 / 7
+- 已知差异 1: tree_summarize 调用次数机制不同：真实侧先用 PromptHelper.repack 合并上下文，本例 4 节点被打成 1 块因此 1 次调用；mini 按配对树两两合并，4 节点为 3 次调用。
+- 已知差异 2: metadata 口径不同：真实侧 metadata 以节点 id 为键；mini 记 llm_calls，compact 另记 packs 箱数。
+- 已知差异 3: accumulate 答案拼接格式不同：真实侧按 `Response N: 答案` 编号分隔；mini 用换行直接拼接各段答案。

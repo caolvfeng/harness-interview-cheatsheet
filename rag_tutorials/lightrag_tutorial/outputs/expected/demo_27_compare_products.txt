@@ -1,0 +1,25 @@
+
+== 27.1 静态对照表（LightRAG 侧带锚点，第三方未联网核验） ==
+- row: {"dimension": "图构建方式", "lightrag": "LLM 抽取实体/关系 JSON，跨文档归并建图；无社区聚类，标签为实体类型/节点名", "llamaindex_propertygraph": "本教程未联网核验", "microsoft_graphrag": "本教程未联网核验", "ragflow_graphrag": "本教程未联网核验"}
+- row: {"dimension": "是否社区报告", "lightrag": "无社区报告；不走超边/社区摘要路线（README.md L299）", "llamaindex_propertygraph": "本教程未联网核验", "microsoft_graphrag": "本教程未联网核验", "ragflow_graphrag": "本教程未联网核验"}
+- row: {"dimension": "检索模式", "lightrag": "naive / local / global / hybrid / mix（另有 bypass 旁路），默认 mix", "llamaindex_propertygraph": "本教程未联网核验", "microsoft_graphrag": "本教程未联网核验", "ragflow_graphrag": "本教程未联网核验"}
+- row: {"dimension": "默认后端", "lightrag": "JsonKVStorage + NanoVectorDBStorage + NetworkXStorage + JsonDocStatusStorage（本地零依赖基线）", "llamaindex_propertygraph": "本教程未联网核验", "microsoft_graphrag": "本教程未联网核验", "ragflow_graphrag": "本教程未联网核验"}
+- row: {"dimension": "评测内置程度", "lightrag": "RAGAS 答案质量 + 离线 oracle 召回 + 配对 run 对比；无图构建抽取 precision/recall/重复率指标", "llamaindex_propertygraph": "本教程未联网核验", "microsoft_graphrag": "本教程未联网核验", "ragflow_graphrag": "本教程未联网核验"}
+- row: {"dimension": "第三方对比标注口径", "lightrag": "仓库内无 RAGFlow / LlamaIndex PropertyGraph 版本号或 benchmark；LlamaIndex 仅作 LLM/embedding 集成", "llamaindex_propertygraph": "本教程未联网核验", "microsoft_graphrag": "仓库自述为高效替代（README.md L293），未引用第三方评测数字", "ragflow_graphrag": "本教程未联网核验"}
+
+== 27.2 对比纪律声明 ==
+- unverified_products: ["Microsoft GraphRAG", "RAGFlow GraphRAG", "LlamaIndex PropertyGraph"]
+- lightrag_dimension_count: 6
+- no_version_numbers: "第三方侧不写版本号、参数表与 benchmark 数字"
+- no_benchmark: "仓库自述评测指向 docs/Reproduce.md；本教程不补仓库外数字"
+- llamaindex_note: "LightRAG 仓库内 LlamaIndex 仅为 LLM/embedding 接入集成，不是 PropertyGraph 对照产品"
+- dimension_anchors: {"图构建方式": "lightrag/operate.py 抽取与归并阶段", "是否社区报告": "README.md L299；仓库无 Leiden/社区聚类", "检索模式": "lightrag/base.py L96-104；lightrag/operate.py 五模式路径", "第三方对比标注口径": "README.md L293；docs/ProgramingWithCore.md L592-594", "评测内置程度": "lightrag/evaluation/ 三脚本", "默认后端": "lightrag/lightrag.py L890-899"}
+- sources: ["lightrag/kg/__init__.py", "lightrag/lightrag.py", "lightrag/evaluation/eval_rag_quality.py", "README.md", "docs/ProgramingWithCore.md"]
+- self_positioning: "lightweight knowledge-graph RAG framework，efficient alternative to Microsoft GraphRAG（README.md L293）"
+- third_party_scope: "RAGFlow GraphRAG / LlamaIndex PropertyGraph 能力与版本本教程未联网核验，不在对照表中定性"
+- review_pointer: "第 28 章只复用模式覆盖、成本取舍与故障排查表达，不输出第三方优劣结论"
+
+== 27.3 第 28 章复用指针 ==
+- reuse_demo_25: "demo_25_capstone_five_modes：五模式答案/来源/成本对照，供求职讲“模式覆盖与成本取舍”"
+- reuse_demo_26: "demo_26_failure_review：四类故障现象→根因→修法，供面试讲“图 RAG 常见失败与排查”"
+- reuse_demo_27: "demo_27_compare_products：横向维度与未核验口径，供避免把未核验信息写进对比结论"

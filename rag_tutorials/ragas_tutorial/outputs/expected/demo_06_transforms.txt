@@ -1,0 +1,25 @@
+demo_06_transforms — 图谱抽取变换、关系相似度与 Parallel 组合
+
+== 6.1 抽取流水线：文档节点属性 enrich ==
+- property_keys: ["entities", "headlines", "keyphrases", "summary", "text", "themes", "title"]
+- headlines: ["星舟物流开通了华南冷链专线，连接广州与深圳。华南冷链专线使用冷藏车厢，温控范围为二到八摄氏度。华南冷链专线由运营部负责，运营部经理是陈思远。"]
+- summary: "星舟物流开通了华南冷链专线，连接广州与深圳"
+- title: "星舟物流开通了华南冷链专线，连接广州与深圳。华南冷链专线使用冷藏车厢，温控范围为二到八摄氏度。华南冷链专线由运营部负责，运营部经理是陈思远。"
+- keyphrases: ["星", "舟", "物", "流", "开", "通", "华", "南", "冷", "链", "专", "线", "连", "接", "广", "州", "深", "圳", "使", "用", "藏", "车", "厢", "温", "控", "范", "围", "二", "到", "八", "摄", "氏", "度", "由", "运", "营", "部", "负", "责", "经", "理", "陈", "思", "远"]
+- entities: ["星舟物流", "华南冷链专线", "冷藏车厢", "运营部", "陈思远"]
+- themes: ["冷链运输"]
+
+== 6.2 关系相似度构建：Jaccard 与 Overlap 回填 ==
+- rel_0: {"overlap": 0.090909, "similarity": 0.090909, "source": "doc-a", "target": "星舟物流"}
+- rel_1: {"overlap": 0.136364, "similarity": 0.136364, "source": "doc-a", "target": "南山分拨中心"}
+- rel_2: {"overlap": 0.113636, "similarity": 0.113636, "source": "doc-a", "target": "自动分拣线"}
+
+== 6.3 Parallel 组合：两个变换打包为一个节点（mini 内串行执行） ==
+- parallel_keys: ["entities", "keyphrases", "summary", "text", "themes"]
+- parallel_summary: "星舟物流是一家区域物流企业，总部设在南山"
+- parallel_keyphrases_head: ["星", "舟", "物", "流", "一", "家", "区", "域"]
+
+== 结论 ==
+- 抽取器默认属性键：headlines / summary / title / keyphrases / entities / themes。
+- JaccardSimilarityBuilder 按节点 token 集合回填关系 similarity；OverlapScoreBuilder 写 properties[overlap]。
+- Parallel 把多个变换打包为一个 Transform；mini 内按确定性顺序串行执行，结果与顺序无关时等价。

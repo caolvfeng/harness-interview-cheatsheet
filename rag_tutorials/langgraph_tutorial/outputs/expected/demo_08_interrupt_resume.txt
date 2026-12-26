@@ -1,0 +1,37 @@
+
+== 1. 人工审批中断：首跑返回 __interrupt__，get_state 记录 next 与 interrupts ==
+- mini interrupt: {"id_is_hex32": true, "value": {"action": "approve", "amount": 12000.0}}
+- mini next: ["review"]
+- mini interrupts: 1
+- real interrupt: {"id_is_hex32": true, "value": {"action": "approve", "amount": 12000.0}}
+- real next: ["review"]
+- real interrupts: 1
+- value same: True
+
+== 2. Command(resume={'approved': True}) 恢复，继续跑到 done ==
+- mini: {"amount": 12000.0, "decision": "approved-done"}
+- real: {"amount": 12000.0, "decision": "approved-done"}
+- same: True
+
+== 3. 拒绝分支：resume approved=False ==
+- mini: {"amount": 300.0, "decision": "rejected-done"}
+- real: {"amount": 300.0, "decision": "rejected-done"}
+- same: True
+
+== 4. 挂起态 invoke(None, cfg) 重跑仍然挂起 ==
+- mini 仍挂起: True
+- real 仍挂起: True
+
+== 5. 边界：缺 thread_id 报错；全新线程 invoke(None) 无输入 ==
+- mini 无 config: ValueError: Checkpointer requires a 'thread_id' in config['configurable'], e.g. {'configurable': {'thread_id': '
+- mini 新线程: EmptyInputError: Received no input for ['amount', 'decision']
+- real 无 config: ValueError: Checkpointer requires one or more of the following 'configurable' keys: thread_id, checkpoint_ns, ch
+- real 新线程: EmptyInputError: Received no input for __start__
+
+== 6. 静态断点：compile(interrupt_before=['b'])，get_state next 与续跑 ==
+- mini next: ["b"]
+- mini 续跑: {"x": 11}
+- real next: ["b"]
+- real 续跑: {"x": 11}
+- next same: True
+- mini 已知限制: mini 静态断点续跑：invoke(None) 会再次挂起（见最终回报 mini bug 清单）

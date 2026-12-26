@@ -1,0 +1,16 @@
+
+== 30.1 自定义 parser 模板：figure_only ==
+- blocks: [{"text": "# 线束截面说明", "type": "title"}, {"text": "[图 1: 低压线束截面图]", "type": "figure"}, {"text": "端子压接高度按工艺文件控制在合格范围内。", "type": "text"}]
+- custom_chunks: [{"content": "[图 1: 低压线束截面图]", "doc_name": "线束图示.pdf", "id": "chunk-fig-0001", "page_num": 1, "title_path": "", "tokens": 10}]
+
+== 30.2 自定义 chunk 方法：naive + 前缀后处理 ==
+- chunks: [{"content": "【补充说明】线束单价随铜价按季度调整，年降条款另在合同附件约定。", "doc_name": "说明.txt", "id": "chunk-0001", "page_num": 1, "title_path": "", "tokens": 19}]
+
+== 30.3 自定义 DocEngine：CountingEngine 计数 + 委派 ==
+- counters: {"count": 6, "indexed": 6, "searches": 2}
+
+== 30.4 自定义 Agent 工具：quote_delta 降幅计算 ==
+- steps: [{"args": {"new": 11.87, "old": 12.5}, "result_size": 3, "step": 1, "tool": "quote_delta"}, {"args": {"thought": "降幅已核算，准备作答"}, "result_size": 1, "step": 2, "tool": "think"}]
+- used_tools: ["quote_delta", "think"]
+- evidence: [{"result": {"delta_pct": 5.04, "new": 11.87, "old": 12.5}, "tool": "quote_delta"}, {"result": {"thought": "降幅已核算，准备作答"}, "tool": "think"}]
+- answer: "降幅已核算完成。"

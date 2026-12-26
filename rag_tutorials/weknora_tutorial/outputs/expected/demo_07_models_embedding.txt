@@ -1,0 +1,20 @@
+
+== 7.1 Provider 目录（31 家，顺序对齐 builtin.go） ==
+- provider_count: 31
+- model_kinds: ["chat", "embedding", "rerank", "asr", "vision"]
+- providers: [{"id": "aliyun", "kinds": ["chat", "embedding", "vision"], "name": "Alibaba Cloud DashScope"}, {"id": "anthropic", "kinds": ["chat"], "name": "Anthropic"}, {"id": "azure_openai", "kinds": ["chat", "vision"], "name": "Azure OpenAI"}, {"id": "cohere", "kinds": ["rerank", "embedding"], "name": "Cohere"}, {"id": "deepseek", "kinds": ["chat"], "name": "DeepSeek"}, {"id": "gemini", "kinds": ["chat", "embedding", "vision"], "name": "Google Gemini"}, {"id": "generic", "kinds": ["chat", "embedding"], "name": "Custom (OpenAI-compatible)"}, {"id": "gpustack", "kinds": ["chat", "embedding"], "name": "GPUStack"}, {"id": "huggingface_tei", "kinds": ["embedding", "rerank"], "name": "Hugging Face TEI"}, {"id": "hunyuan", "kinds": ["chat", "embedding"], "name": "Tencent Hunyuan"}, {"id": "jina", "kinds": ["embedding", "rerank"], "name": "Jina AI"}, {"id": "litellm", "kinds": ["chat", "embedding"], "name": "LiteLLM"}, {"id": "lkeap", "kinds": ["chat", "rerank"], "name": "Tencent Cloud LKEAP"}, {"id": "longcat", "kinds": ["chat"], "name": "LongCat AI"}, {"id": "mimo", "kinds": ["chat"], "name": "Xiaomi MiMo"}, {"id": "minimax", "kinds": ["chat"], "name": "MiniMax"}, {"id": "modelscope", "kinds": ["chat", "embedding"], "name": "ModelScope"}, {"id": "moonshot", "kinds": ["chat"], "name": "Moonshot AI"}, {"id": "novita", "kinds": ["chat"], "name": "Novita AI"}, {"id": "nvidia", "kinds": ["chat", "embedding"], "name": "NVIDIA"}, {"id": "openai", "kinds": ["chat", "embedding", "vision"], "name": "OpenAI"}, {"id": "openrouter", "kinds": ["chat"], "name": "OpenRouter"}, {"id": "pinecone", "kinds": ["embedding"], "name": "Pinecone"}, {"id": "qianfan", "kinds": ["chat", "embedding"], "name": "Baidu Qianfan"}, {"id": "qiniu", "kinds": ["chat", "embedding"], "name": "Qiniu Cloud"}, {"id": "requesty", "kinds": ["chat"], "name": "Requesty"}, {"id": "runcrate", "kinds": ["chat"], "name": "Runcrate"}, {"id": "siliconflow", "kinds": ["chat", "embedding", "rerank"], "name": "SiliconFlow"}, {"id": "volcengine", "kinds": ["chat", "embedding"], "name": "Volcengine Ark"}, {"id": "weknoracloud", "kinds": ["chat"], "name": "WeKnora Cloud"}, {"id": "zhipu", "kinds": ["chat", "embedding"], "name": "Zhipu BigModel"}]
+
+== 7.2 模型注册表：按 kind 登记 chat / embedding / rerank ==
+- registered: [{"kind": "chat", "name": "scripted-chat", "provider": "generic"}, {"kind": "embedding", "name": "hash-embed", "provider": "generic"}, {"kind": "rerank", "name": "lexical-rerank", "provider": "jina"}]
+- by_kind_chat: [{"kind": "chat", "name": "scripted-chat", "provider": "generic"}]
+
+== 7.3 哈希嵌入与余弦相似度（确定性词袋分桶） ==
+- dim: 64
+- cosine_similar: {"similar": 0.895979, "unrelated": 0.235702}
+
+== 7.4 词法重排：覆盖率 + 首现位置加权 ==
+- rerank: [{"index": 0, "score": 1.175, "text": "供应商准入评级分为 A、B、C 三档"}, {"index": 1, "score": 0.0, "text": "住宿费一线城市 350 元每晚"}, {"index": 2, "score": 0.0, "text": "出差申请在费控系统提交"}]
+
+== 7.5 ModelRouter：按 kind 选择 + 失败回退链 ==
+- answer: "基于检索到的资料：住宿费 350 元每晚"
+- usage: {"chat:scripted-chat": 24}

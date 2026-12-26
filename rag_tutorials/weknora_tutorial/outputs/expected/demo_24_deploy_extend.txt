@@ -1,0 +1,30 @@
+
+== 24.1 可替换组件（注册表/工厂装配，真实锚点） ==
+- row: {"anchor": "config.go#L150-L154", "component": "解析 DocReader", "swap": "grpc/http 连接，外部解析服务"}
+- row: {"anchor": "chunker.py", "component": "分块策略", "swap": "fixed/heading/parent_child/faq/table 可配置"}
+- row: {"anchor": "catalog.py", "component": "Embedding 模型", "swap": "provider 目录注册，可换模型"}
+- row: {"anchor": "engine_factory.go", "component": "向量引擎", "swap": "mini 内存索引；真实侧 11 种引擎可选"}
+- row: {"anchor": "internal/objectstore", "component": "对象存储", "swap": "本地/S3/OSS 等 8 种"}
+- row: {"anchor": "internal/websearch", "component": "网页搜索", "swap": "16 种搜索源可插拔"}
+
+== 24.2 注册表装配：换 Embedding/对话模型不改检索链路 ==
+- registered: {"names": ["hash-v1", "scripted-v1"]}
+- embedder_dim: 64
+
+== 24.3 Compose 部署清单（实测常量，来自 docker-compose.yml） ==
+- services: 24
+- volumes: 16
+- networks: 2
+- note: "frontend/app/sandbox/docreader/mcp + 一批基础设施；dev 文件只起基础设施"
+
+== 24.4 版本锁定与迁移 ==
+- WEKNORA_VERSION: "latest（固定版本填带 v 前缀的 git tag，如 v0.7.0）"
+- helm_chart: {"appVersion": "v0.9.3", "kubeVersion": ">=1.25.0-0", "version": "0.1.2"}
+- migrations: {"dir": "migrations/versioned/", "down": 148, "up": 148}
+- sandbox_defaults: {"allow_private_endpoints": false, "container_limit": 16, "docker_enabled": false}
+
+== 24.5 部署形态与扩展口径 ==
+- form: {"anchor": "docker-compose.yml", "form": "Compose", "scope": "单机/私有云"}
+- form: {"anchor": "helm/Chart.yaml", "form": "Helm chart", "scope": "K8s"}
+- form: {"anchor": "cmd/desktop/wails.json", "form": "Wails 桌面端", "scope": "离线附加形态"}
+- note: "组件经注册表/工厂装配；替换模型/向量库/存储不改检索链路，见 engine_factory.go"

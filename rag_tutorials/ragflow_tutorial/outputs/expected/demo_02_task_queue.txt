@@ -1,0 +1,25 @@
+
+== 2.1 claim 调度顺序（priority 大优先，再按 id 升序） ==
+- claim_order: ["task-0002", "task-0001", "task-0003"]
+
+== 2.2 合法闭环：claim → heartbeat → complete ==
+- task: {"chunk_ids": ["chunk-0001"], "digest": "digest-ok", "id": "task-0001", "progress": 1.0, "status": "3"}
+
+== 2.3 非法转换：未认领就 complete / fail / 越权 worker / 重复 complete ==
+- complete_without_claim: {"error_type": "TaskStateError", "message": "task task-0001 is 0, cannot complete", "raised": true}
+- fail_without_claim: {"error_type": "TaskStateError", "message": "task task-0001 is 0, cannot fail", "raised": true}
+- complete_by_other_worker: {"error_type": "TaskStateError", "message": "task task-0001 is owned by another worker, cannot complete", "raised": true}
+- double_complete: {"error_type": "TaskStateError", "message": "task task-0001 is 3, cannot complete", "raised": true}
+
+== 2.4 失败重试到 max_retries=2 后 FAIL ==
+- retry_trace: [{"progress_msg": "boom-1", "retry_count": 1, "round": 1, "status": "0"}, {"progress_msg": "boom-2", "retry_count": 2, "round": 2, "status": "4"}]
+
+== 2.5 reclaim_expired 租约过期回收 ==
+- expired_ids: ["task-0001"]
+- task: {"id": "task-0001", "progress_msg": "lease expired", "retry_count": 1, "status": "0"}
+
+== 2.6 cancel：UNSTART → CANCEL；RUNNING → CANCEL ==
+- cancelled: [{"id": "task-0001", "progress_msg": "cancelled", "status": "2"}, {"id": "task-0002", "progress_msg": "cancelled", "status": "2"}]
+
+== 2.7 run_pending 批量驱动：成功完成 / 异常失败 ==
+- summaries: [{"progress": 1.0, "retry_count": 0, "status": "3", "task_id": "task-0001"}, {"progress": 0.0, "retry_count": 1, "status": "4", "task_id": "task-0002"}]

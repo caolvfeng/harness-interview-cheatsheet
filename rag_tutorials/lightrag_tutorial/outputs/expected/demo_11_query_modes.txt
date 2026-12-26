@@ -1,0 +1,24 @@
+
+== 11.1 导入基线统计 ==
+- stats: {"chunks": 4, "documents": 4, "entities": 13, "errors": 0, "relations": 11}
+
+== 11.2 五模式检索对照（top_k=10，max_total_tokens=1200） ==
+- naive: {"chunks_hit": 4, "dropped": 0, "entities_hit": 0, "insufficient": false, "kinds": {"chunk": 4}, "llm_calls": 1, "prompt_tokens": 334, "relations_hit": 0, "response_tokens": 39, "sources": 4, "token_estimate": 278}
+- naive.sources: ["chunk:chk-0001", "chunk:chk-0002", "chunk:chk-0003", "chunk:chk-0004"]
+- local: {"chunks_hit": 3, "dropped": 0, "entities_hit": 5, "insufficient": false, "kinds": {"chunk": 3, "entity": 5, "relation": 2}, "llm_calls": 1, "prompt_tokens": 463, "relations_hit": 2, "response_tokens": 39, "sources": 10, "token_estimate": 380}
+- local.sources: ["chunk:chk-0002", "chunk:chk-0003", "chunk:chk-0004", "entity:云岭生鲜", "entity:冷藏车厢", "entity:华南冷链专线", "entity:南山分拨中心", "entity:星舟物流", "relation:华南冷链专线->冷藏车厢", "relation:星舟物流->南山分拨中心"]
+- global: {"chunks_hit": 0, "dropped": 0, "entities_hit": 0, "insufficient": false, "kinds": {"relation": 7}, "llm_calls": 1, "prompt_tokens": 282, "relations_hit": 7, "response_tokens": 39, "sources": 7, "token_estimate": 222}
+- global.sources: ["relation:信息部->智能调度系统", "relation:华南冷链专线->冷藏车厢", "relation:南山分拨中心->自动分拣线", "relation:星舟物流->华南冷链专线", "relation:星舟物流->智能调度系统", "relation:星舟科技->自动分拣线", "relation:智能调度系统->冷藏车厢"]
+- hybrid: {"chunks_hit": 0, "dropped": 0, "entities_hit": 3, "insufficient": false, "kinds": {"entity": 3, "relation": 7}, "llm_calls": 1, "prompt_tokens": 639, "relations_hit": 7, "response_tokens": 39, "sources": 10, "token_estimate": 286}
+- hybrid.sources: ["entity:冷藏车厢", "entity:华南冷链专线", "entity:星舟物流", "relation:信息部->智能调度系统", "relation:华南冷链专线->冷藏车厢", "relation:南山分拨中心->自动分拣线", "relation:星舟物流->华南冷链专线", "relation:星舟物流->南山分拨中心", "relation:星舟物流->智能调度系统", "relation:星舟科技->自动分拣线"]
+- mix: {"chunks_hit": 0, "dropped": 0, "entities_hit": 3, "insufficient": false, "kinds": {"entity": 3, "relation": 7}, "llm_calls": 1, "prompt_tokens": 943, "relations_hit": 7, "response_tokens": 39, "sources": 10, "token_estimate": 286}
+- mix.sources: ["entity:冷藏车厢", "entity:华南冷链专线", "entity:星舟物流", "relation:信息部->智能调度系统", "relation:华南冷链专线->冷藏车厢", "relation:南山分拨中心->自动分拣线", "relation:星舟物流->华南冷链专线", "relation:星舟物流->南山分拨中心", "relation:星舟物流->智能调度系统", "relation:星舟科技->自动分拣线"]
+
+== 11.3 覆盖结论（由本轮实测计数归纳） ==
+- naive: {"kinds": ["chunk"], "sources": 4}
+- local: {"kinds": ["chunk", "entity", "relation"], "sources": 10}
+- global: {"kinds": ["relation"], "sources": 7}
+- hybrid: {"kinds": ["entity", "relation"], "sources": 10}
+- mix: {"kinds": ["entity", "relation"], "sources": 10}
+- conclusion: "naive 仅 chunk；global 仅 relation；local 混合 entity/relation/chunk；hybrid = local + global；mix = hybrid + naive chunk 召回（受 top_k 与预算裁剪）"
+- real_side_note: "真实侧 bypass 为不走检索的旁路模式，mini 五种模式不含 bypass"

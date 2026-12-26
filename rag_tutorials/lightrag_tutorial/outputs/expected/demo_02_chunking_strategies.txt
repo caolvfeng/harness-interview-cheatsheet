@@ -1,0 +1,26 @@
+
+== 2.1 四种分块策略对比（chunk_size=60, overlap=10，同一篇文档） ==
+- doc_id: "doc-a"
+- doc_text: "星舟物流是一家区域物流企业，总部设在南山。星舟物流在南山区建成智能分拨中心，分拨中心部署了自动分拣线。自动分拣线由星舟科技提供，每天可处理十二万件包裹。"
+- fix: {"chunk_count": 2, "first_chunk_content": "星舟物流是一家区域物流企业，总部设在南山。星舟物流在南山区建成智能分拨中心，分拨中心部署了自动分拣线。自动分拣线由星舟科", "first_chunk_tokens": 57}
+- recursive: {"chunk_count": 2, "first_chunk_content": "星舟物流是一家区域物流企业，总部设在南山。 星舟物流在南山区建成智能分拨中心，分拨中心部署了自动分拣线。", "first_chunk_tokens": 48}
+- vector: {"chunk_count": 2, "first_chunk_content": "星 舟 物 流 是 一 家 区 域 物 流 企 业 ， 总 部 设 在 南 山 。 星 舟 物 流 在 南 山 区 建 成 智 能 分 拨 中 心 ， 分 拨 中 心 部 署 了 自 动 分 拣 线 。 自 动 分 拣 线 由 星 舟 科", "first_chunk_tokens": 71}
+- paragraph: {"chunk_count": 2, "first_chunk_content": "星舟物流是一家区域物流企业，总部设在南山。星舟物流在南山区建成智能分拨中心，分拨中心部署了自动分拣线。自动分拣线由星舟科", "first_chunk_tokens": 57}
+
+== 2.2 配置不变量：overlap >= chunk_size 的固定报错 ==
+- error_type: "ValidationError"
+- error_message: "overlap must be smaller than chunk_size"
+
+== 2.3 真实侧分块默认参数（侦察清单实测） ==
+- chunk_size_default: 1200
+- chunk_overlap_default: 100
+- paragraph_size_default: 2000
+- min_chunk_token_size: 64
+- note: "MIN_CHUNK_TOKEN_SIZE=64 只约束配置入口；chunker 函数本体只做 overlap/size 不变量校验"
+
+== 2.4 文档状态枚举：mini 成员 vs 真实侧 8 成员 ==
+- mini_doc_status: ["failed", "pending", "processed", "processing"]
+- mini_member_count: 4
+- real_doc_status: ["pending", "parsing", "analyzing", "processing", "preprocessed(deprecated)", "processed", "failed", "deleting"]
+- real_member_count: 8
+- real_note: "真实侧 preprocessed 已废弃由 analyzing 替代；deleting 只用于删除恢复，不参与摄入"

@@ -1,0 +1,28 @@
+
+== 1.1 领域对象字段清单（dataclass 字段名与真实 Go 结构体对齐） ==
+- Tenant: {"fields": ["id", "name", "api_key", "created_at"]}
+- Knowledgebase: {"fields": ["id", "tenant_id", "name", "description", "chunk_method", "parser_config", "embedding_model", "doc_num", "chunk_num", "token_num", "create_time"]}
+- Document: {"fields": ["id", "kb_id", "tenant_id", "name", "type", "size", "location", "parser_id", "parser_config", "status", "chunk_count", "token_count", "progress", "progress_msg", "run", "create_time"]}
+- Task: {"fields": ["id", "doc_id", "task_type", "from_page", "to_page", "priority", "progress", "progress_msg", "retry_count", "begin_at", "digest", "chunk_ids", "status"]}
+- Chunk: {"fields": ["id", "doc_id", "kb_id", "content", "content_with_weight", "doc_name", "page_num", "positions", "tokens", "weight", "vector", "metadata", "title_path", "available"]}
+- Conversation: {"fields": ["id", "tenant_id", "kb_ids", "dialog_id", "messages", "variables", "create_time"]}
+- ModelConfig: {"fields": ["model_id", "provider", "model_name", "kind", "api_key", "base_url", "version", "enabled"]}
+
+== 1.2 new_id 编号规则（4 位零填充，按前缀各自递增） ==
+- new_id: {"chunk": "chunk-0001", "conv": "conv-0001", "doc": "doc-0001", "kb": "kb-0001", "model": "model-0001", "task": "task-0001", "tenant": "tenant-0001"}
+
+== 1.3 TaskStatus 枚举（真实来源 internal/entity/dataset.go:69-79） ==
+- TaskStatus: [{"name": "UNSTART", "value": "0"}, {"name": "RUNNING", "value": "1"}, {"name": "CANCEL", "value": "2"}, {"name": "DONE", "value": "3"}, {"name": "FAIL", "value": "4"}]
+
+== 1.4 ParserType 枚举（真实来源 internal/entity/dataset.go:52-66） ==
+- ParserType: [{"name": "AUDIO", "value": "audio"}, {"name": "BOOK", "value": "book"}, {"name": "EMAIL", "value": "email"}, {"name": "LAWS", "value": "laws"}, {"name": "MANUAL", "value": "manual"}, {"name": "NAIVE", "value": "naive"}, {"name": "ONE", "value": "one"}, {"name": "PAPER", "value": "paper"}, {"name": "PICTURE", "value": "picture"}, {"name": "PRESENTATION", "value": "presentation"}, {"name": "QA", "value": "qa"}, {"name": "TABLE", "value": "table"}]
+
+== 1.5 对象实例关键字段值 ==
+- tenant: {"api_key": "sk--0001-key", "id": "tenant-0001", "name": "成本工程部"}
+- knowledgebase: {"chunk_method": "naive", "chunk_num": 1, "doc_num": 1, "embedding_model": "bge-m3@local", "id": "kb-0001", "name": "成本库", "tenant_id": "tenant-0001", "token_num": 14}
+- document: {"chunk_count": 1, "id": "doc-0001", "kb_id": "kb-0001", "name": "d_bom", "parser_id": "naive", "status": "0", "tenant_id": "tenant-0001"}
+- conversation: {"dialog_id": "default", "id": "conv-0001", "kb_ids": ["kb-0001"], "tenant_id": "tenant-0001"}
+- model: {"id": "model-0001", "kind": "embedding", "masked_key": "sk-****3456", "model_name": "bge-m3", "provider": "local"}
+
+== 1.6 MemoryDB 全局统计 ==
+- stats: {"chunks": 1, "conversations": 1, "docs": 1, "kbs": 1, "models": 1, "tasks": 1, "tenants": 1}

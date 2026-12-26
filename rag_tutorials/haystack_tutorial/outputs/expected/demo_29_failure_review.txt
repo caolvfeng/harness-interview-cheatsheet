@@ -1,0 +1,37 @@
+
+== 案例 A：检索越权（FilterPolicy 默认 REPLACE） ==
+- 症状：带 ACL 的检索返回了非采购文档: ['doc::d_pred', 'doc::d_bom']
+- 根因：filter_policy 默认 REPLACE，运行期 filters 整体覆盖构造期 ACL: replace
+- 修复：显式 filter_policy=FilterPolicy.MERGE（并传枚举不是字符串）: ['doc::d_harness', 'doc::d_quote']
+
+== 案例 B：模板热替换后仍按旧 required_variables 校验 ==
+- 症状：run(template=新模板) 仍按旧变量名单校验: ValueError: Missing required input variables in PromptBuilder: x. Required variables: ['
+- 修复 1：模板与 required_variables 一起换: 问：铜价
+- 绕法：required_variables=None（不校验必填）时 run(template=) 能跑通: 问：铜价
+- 但 variables 名单仍是 init 时推断的（不会随 template 变）: ['x']
+
+== 案例 C：序列化往返后 InMemory store 是空的（mini 语义；真实侧靠 shared index 掩盖） ==
+- 症状：dumps → loads 后检索返回空（mini）: 0
+- 根因：YAML 只存管线结构与构造参数，不存 InMemoryDocumentStore 里的文档: structure-only
+- 修复：loads 后重新灌数据 / 换持久化 store / 启动时统一 reindex: ['doc::d_harness', 'doc::d_quote', 'doc::d_pred']
+
+== 案例 D：引用越界被静默丢弃 & 异常外壳 ==
+- 症状：模型编了个不存在的引用 [9]，AnswerBuilder 不报错: []
+- 根因：_extract_reference_idxs 得到下标 8，取引用文档时按 idx < len(documents) 静默过滤: silent-drop
+- 修复：上线前加 validate_citations 体检（越界引用视为阻断项）: ['9']
+- 修复后：引用均合法: []
+- 症状：组件内 KeyError 被包成 PipelineRuntimeError: PipelineRuntimeError: Error in component 'boom' (Boom).
+- 根因追踪：__cause__ 才是原始异常: KeyError('contract_price_clause')
+
+== 复盘卡（Postmortem 模板：每条故障都必须能落到一个可回归的断言） ==
+- 卡 A: {'id': 'A', 'severity': 'P0-数据越权', 'root': 'filter_policy 默认 REPLACE', 'fix': '显式 MERGE 枚举', 'regression': True}
+- 卡 B: {'id': 'B', 'severity': 'P1-模板热更新失效', 'root': 'run(template=) 不重算 variables', 'fix': '一起换 required_variables 或重造组件', 'regression': True}
+- 卡 C: {'id': 'C', 'severity': 'P1-上线后检索为空', 'root': '序列化不含文档', 'fix': '启动时 reindex / 持久化 store', 'regression': True}
+- 卡 D: {'id': 'D', 'severity': 'P1-回答不可信/排障误判', 'root': '越界引用按 idx<len(docs) 静默过滤；异常被包壳', 'fix': 'validate_citations 体检 + 看 __cause__', 'regression': True}
+
+== 真实侧对照（haystack 3.6.0）：案例 B 的错误文案 ==
+- 真实侧 replace-template 行为: ValueError: Missing required input variables in PromptBuilder: x. Required variables: ['x'
+- 真实侧修复后输出: {'prompt': '问：铜价'}
+
+== 小结 ==
+- 断言：4 个案例全部回归通过: True

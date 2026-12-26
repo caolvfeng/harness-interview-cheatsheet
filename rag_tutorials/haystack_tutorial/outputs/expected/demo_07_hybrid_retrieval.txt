@@ -1,0 +1,33 @@
+
+== 1. 两路召回：BM25L（词面）与 dot_product（向量）各 top3 ==
+- BM25 原始分 top3: [('doc::d_harness', 9.391), ('doc::d_quote', 2.4299), ('doc::d_pred', 0.6814)]
+- BM25 scale_score=True（expit(score/8)）: [('doc::d_harness', 0.7638), ('doc::d_quote', 0.5754), ('doc::d_pred', 0.5213)]
+- 向量 top3（scale 后）: [('doc::d_alum', 0.5003), ('doc::d_pred', 0.5002), ('doc::d_bom', 0.5001)]
+- 两路 top1 是否相同: ('doc::d_harness', 'doc::d_alum')
+
+== 2. DocumentJoiner：CONCATENATE（按 id 去重，留最高分） ==
+- 合并后条数与顺序: [('doc::d_harness', 9.391), ('doc::d_quote', 2.4299), ('doc::d_pred', 0.6814), ('doc::d_alum', 0.5003), ('doc::d_bom', 0.5001)]
+
+== 3. DocumentJoiner：MERGE（加权分求和，权重归一化） ==
+- weights=[0.6, 0.4] 合并结果: [('doc::d_harness', 5.6346), ('doc::d_quote', 1.4579), ('doc::d_pred', 0.6089), ('doc::d_alum', 0.2001), ('doc::d_bom', 0.2001)]
+- top_k=2 截断: ['doc::d_harness', 'doc::d_quote']
+
+== 4. DocumentJoiner：RECIPROCAL_RANK_FUSION（k=61；只看排名不看原始分） ==
+- RRF top3: [('doc::d_pred', 0.9761), ('doc::d_harness', 0.5), ('doc::d_alum', 0.5)]
+- 默认 weights（None → 每路等权 1/n）: None
+- 单路输入时 RRF 分数 = k/(k+rank) 归一到 ~1: [1.0, 0.9839, 0.9683]
+
+== 5. 真实侧对照（haystack 3.6.0） ==
+- 断言：BM25 top3 同 id 同分: True
+- 断言：向量 top3 同 id 同分: True
+- 断言：joiner concatenate 同 id 同分: True
+-   concatenate 结果: [('doc::d_harness', 9.391), ('doc::d_quote', 2.4299), ('doc::d_pred', 0.6814), ('doc::d_alum', 0.5003), ('doc::d_bom', 0.5001)]
+- 断言：joiner merge 同 id 同分: True
+-   merge 结果: [('doc::d_harness', 5.6346), ('doc::d_quote', 1.4579), ('doc::d_pred', 0.6089), ('doc::d_alum', 0.2001), ('doc::d_bom', 0.2001)]
+- 断言：joiner reciprocal_rank_fusion 同 id 同分: True
+-   reciprocal_rank_fusion 结果: [('doc::d_pred', 0.9761), ('doc::d_harness', 0.5), ('doc::d_alum', 0.5)]
+
+== 6. 小结 ==
+- 断言：RRF top1 是两路都进 top2 的 doc::d_pred（不是任何一路的 top1）: True
+- 断言：BM25 的分数与向量分数不可直接相加（量纲不同，所以有 RRF）: True
+- 断言：CONCATENATE 结果按分数降序: True

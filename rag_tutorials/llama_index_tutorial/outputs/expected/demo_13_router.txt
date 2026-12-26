@@ -1,0 +1,23 @@
+
+== 1. 真实侧：两个索引、两个工具，RouterRetriever 脚本化路由 ==
+- 查询 A 命中出处: ['d_alum', 'd_harness']
+- 查询 B 命中出处: ['d_logi', 'd_pred']
+
+== 2. 真实侧：RouterQueryEngine 两次查询命中不同索引 ==
+- 引擎查询 A 命中出处: ['d_alum', 'd_harness']
+- 引擎查询 B 命中出处: ['d_logi', 'd_pred']
+
+== 3. mini 侧：两个索引、两个检索器，RouterRetriever 脚本化路由 ==
+- 查询 A 命中出处: ['d_alum', 'd_harness']
+- 查询 B 命中出处: ['d_logi', 'd_pred']
+- mini 最近一次选择: ('pred_logi', '2')
+
+== 4. mini 侧：RouterQueryEngine 实现情况 ==
+- mini 是否实现 RouterQueryEngine: False
+- 降级说明: mini 内核未实现 RouterQueryEngine，本案例仅对照 RouterRetriever；真实侧的查询引擎路由能力在 mini 中暂缺，不伪造输出
+
+== 5. 对照小结 ==
+- 一致性 路由查询 A 命中出处 real=mini: True
+- 一致性 路由查询 B 命中出处 real=mini: True
+- 一致性 引擎查询 A 均落到材料/线束索引: True
+- 已知差异: 真实 RouterRetriever 接收 RetrieverTool 列表、选择器解析 JSON 列表 [{choice, reason}]；mini RouterRetriever 接收 {名称: 检索器} 字典、选择器正则解析首个整数；mini 未实现 RouterQueryEngine，真实侧该引擎路由路径在 mini 中缺失

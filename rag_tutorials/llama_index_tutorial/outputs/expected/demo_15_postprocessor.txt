@@ -1,0 +1,25 @@
+
+== 1. 真实侧：阈值过滤 → 关键词排除 → 窗口替换 ==
+- 原始候选出处: ['d_harness', 'd_alum', 'd_logi', 'd_bom']
+- 阈值 0.35 后出处: ['d_harness', 'd_alum', 'd_logi']
+- 关键词后处理异常: ImportError: Spacy is not installed, please install it with `pip install spacy`.
+- 关键词排除后出处（降级跳过）: ['d_harness', 'd_alum', 'd_logi']
+- 窗口替换后 (ref, 正文[:10]): [('d_harness', '窗口：线束铜价与单价'), ('d_alum', '窗口：铝合金轻量化收'), ('d_logi', '窗口：可循环包装成本')]
+
+== 2. mini 侧：阈值过滤 → 关键词排除 → 窗口替换 ==
+- 原始候选出处: ['d_harness', 'd_alum', 'd_logi', 'd_bom']
+- 阈值 0.35 后出处: ['d_harness', 'd_alum', 'd_logi']
+- 关键词排除后出处: ['d_harness', 'd_alum']
+- 窗口替换后 (ref, 正文[:10]): [('d_harness', '窗口：线束铜价与单价'), ('d_alum', '窗口：铝合金轻量化收')]
+
+== 3. LLMRerank：脚本化重排翻转顺序（两侧各取全新前 3 候选） ==
+- 重排前顺序: ['线束选型：铜价上涨 ', '材料选型：铝合金冲压', '包装物流：出口件改用']
+- 重排后出处: ['d_alum', 'd_harness']
+- 重排前顺序: ['线束选型：铜价上涨 ', '材料选型：铝合金冲压', '包装物流：出口件改用']
+- 重排后出处: ['d_alum', 'd_harness']
+
+== 4. 对照小结 ==
+- 一致性 阈值过滤后出处 real=mini: True
+- 一致性 窗口替换后公共节点正文 real=mini: True
+- 一致性 Rerank 后顺序 real=mini: True
+- 已知差异: 真实 SentenceWindowNodeParser 离线依赖 nltk 分句、不按中文「。」切分（整段归为 1 节点），故本案例两侧均用显式构造的候选节点直接演示后处理链；真实 KeywordNodePostprocessor 依赖 spacy（未安装时抛 ImportError，本案例降级跳过），mini 用子串匹配做关键词排除；真实 LLMRerank 解析 `answer_num: n, answer_relevance: f` 行格式，mini 正则解析裸数字；真实窗口替换原地 set_content，mini 新建 TextNode

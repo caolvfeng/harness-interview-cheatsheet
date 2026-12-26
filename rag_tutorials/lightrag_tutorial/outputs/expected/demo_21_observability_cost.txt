@@ -1,0 +1,26 @@
+
+== 21.1 导入后计数器与 LLM 记账 ==
+- stats: {"chunks": 4, "docstatus": {"failed": 0, "pending": 0, "processed": 4, "processing": 0}, "documents": 4, "entities": 13, "entity_kv": 13, "graph": {"described_nodes": 13, "edges": 11, "nodes": 13}, "llm_cache": {"hits": 0, "misses": 0, "size": 0}, "relation_kv": 11, "relations": 11, "vectors": 28}
+- counters: {"documents_pending": 4, "documents_processed": 4}
+- documents_pending: 4
+- documents_processed: 4
+- llm_token_usage: {"calls": 4, "prompt_tokens": 682, "response_tokens": 896}
+- llm_summary: {"model_routes": {"extract": "scripted-extract-model", "keywords": "scripted-keywords-model", "query": "scripted-query-model", "vlm": "scripted-vlm-model"}, "routes": {"extract": 4, "keywords": 0, "query": 0, "vlm": 0}, "token_usage": {"calls": 4, "prompt_tokens": 682, "response_tokens": 896}}
+
+== 21.2 一次 mix 查询的成本记账 ==
+- query_cost: {"chunks_hit": 0, "entities_hit": 3, "llm_calls": 1, "prompt_tokens": 943, "relations_hit": 7, "response_tokens": 39}
+- context_token_estimate: 286
+- context_dropped: 0
+
+== 21.3 抽取失败 → FAILED → 重试事件 → 恢复成功 ==
+- extract_failed: {"code": "extraction_error", "message": "invalid extraction json: unrecognized record format"}
+- failed_status: {"doc_id": "doc-x", "error": "invalid extraction json: unrecognized record format", "status": "failed"}
+- events: [{"doc_id": "doc-x", "event_type": "extraction", "payload": {"attempt": 1, "stage": "extract"}, "seq": 1}, {"doc_id": "doc-x", "event_type": "retry", "payload": {"attempt": 1, "stage": "extract"}, "seq": 2}, {"doc_id": "doc-x", "event_type": "progress", "payload": {"percent": 100, "stage": "retry-extract"}, "seq": 3}]
+- retry_success_status: {"doc_id": "doc-x", "error": null, "status": "processed"}
+- retry_attempts: 1
+- final_success_count: 1
+- retry_counters: {"documents_deleted": 1, "documents_pending": 2, "documents_processed": 1}
+
+== 21.4 真实侧超时与并发默认口径（静态） ==
+- timeouts: {"embedding": 30, "llm": 240, "rerank": 30}
+- concurrency: {"embedding_func_max_async": 8, "max_async": 4, "max_parallel_insert": 3}

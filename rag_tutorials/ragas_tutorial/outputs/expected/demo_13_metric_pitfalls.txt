@@ -1,0 +1,28 @@
+demo_13_metric_pitfalls — 指标口径陷阱对照
+
+== 1. 陷阱一：judge 不稳，同一批样本分数随脚本口径摆动 ==
+- good_judge: 1.0
+- bad_judge: 0.333333
+- score_gap: 0.666667
+
+== 2. 陷阱二：分块粒度影响 ContextRecall ==
+- one_chunk: {"metadata": {"supported": 2, "total": 2}, "score": 1.0}
+- two_chunk_top1: {"metadata": {"supported": 1, "total": 2}, "score": 0.5}
+- score_drop: 0.5
+
+== 3. 陷阱三：重复上下文把 precision 撑高（内容重复 ≠ 信息增量） ==
+- precision: 1.0
+- flags: [true, true, true]
+- duplicate_rate: 0.666667
+- note: "precision=1.0 但 3 段内容完全相同，去重后信息增量为 1 段"
+
+== 4. 陷阱四：judge 脚本耗尽，失败行记 NaN 而不是抛错中断 ==
+- scores: [NaN, NaN, NaN, NaN]
+- all_nan: true
+- is_nan: [true, true, true, true]
+
+== 结论 ==
+- judge 抖动会直接改变 precision/相关性标注，评测需固定 judge 版本并保留判定记录。
+- 分块粒度决定 claim 落在哪一块；top-k 回收不足时，召回随块变细而下降。
+- 重复上下文不提供新信息，precision 虚高需配合上下文去重 / 唯一性检查。
+- judge 耗尽在 raise_exceptions=False 下降级为 NaN，聚合时按 NaN 过滤，不中断整批评测。

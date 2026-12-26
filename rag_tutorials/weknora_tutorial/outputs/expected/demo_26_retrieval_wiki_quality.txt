@@ -1,0 +1,15 @@
+
+== 26.1 检索指标：recall@k 与 MRR ==
+- case: {"mrr": 1.0, "question": "审批权限如何划分", "recall@3": 0.3, "relevant": ["chk-0003", "chk-0006", "chk-0009", "chk-0010", "chk-0013", "chk-0014", "chk-0016", "chk-0017", "chk-0018", "chk-0025"], "retrieved": ["chk-0006", "chk-0003", "chk-0009", "chk-0018", "chk-0026"]}
+- case: {"mrr": 1.0, "question": "报销时限是多久", "recall@3": 0.5, "relevant": ["chk-0001", "chk-0002", "chk-0003", "chk-0005"], "retrieved": ["chk-0005", "chk-0003", "chk-0004", "chk-0001", "chk-0002"]}
+
+== 26.2 引用准确率与忠实度代理 ==
+- citation_accuracy: 0.8
+- faithfulness_proxy: 0.6471
+
+== 26.3 Wiki 覆盖率与事实准确率 ==
+- wiki_coverage: 1.0
+- wiki_accuracy: 1.0
+
+== 26.4 指标口径边界 ==
+- note: "忠实度代理是词项覆盖，非 NLI 判断；BLEU/ROUGE 为简化实现，不能替代真实离线评测"

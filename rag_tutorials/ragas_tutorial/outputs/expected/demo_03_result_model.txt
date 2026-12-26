@@ -1,0 +1,29 @@
+demo_03_result_model — 结果模型字段、聚合均值与 NaN / token 记账口径
+
+== 3.1 MetricResult 字段（单条样本 × 单指标） ==
+- metric_result: {"metadata": {"supported_claims": ["温控范围为二到八摄氏度"]}, "name": "faithfulness", "reason": "1/2 claims supported by contexts", "score": 0.5, "tokens_out": 12}
+
+== 3.2 evaluate 实跑：数据集级 EvaluationResult ==
+- n_samples: 4
+- binary_columns: []
+- aggregate: {"answer_relevancy": 0.910667, "context_precision": 1.0, "context_recall": 1.0, "faithfulness": 0.625}
+- per_sample_2: {"answer_relevancy": 0.859722, "context_precision": 1.0, "context_recall": 1.0, "faithfulness": 0.5}
+- to_dict: {"aggregate": {"answer_relevancy": 0.910667, "context_precision": 1.0, "context_recall": 1.0, "faithfulness": 0.625}, "binary_columns": [], "cost": null, "run_id": "demo-run", "scores": {"answer_relevancy": [0.899059, 0.92344, 0.859722, 0.960445], "context_precision": [1.0, 1.0, 1.0, 1.0], "context_recall": [1.0, 1.0, 1.0, 1.0], "faithfulness": [1.0, 1.0, 0.5, 0.0]}}
+- aggregate: {"answer_relevancy": 0.910667, "context_precision": 1.0, "context_recall": 1.0, "faithfulness": 0.625}
+
+== 3.3 手工构造含 NaN 的结果：聚合过滤 NaN，空序列返回 NaN ==
+- manual_aggregate: {"context_recall": 1.0, "faithfulness": 0.75}
+- filter_valid_faithfulness: [1.0, 0.5]
+- all_nan_aggregate: {"x": null}
+
+== 3.4 token 用量：无 parser 抛 RagasError；有 parser 时成本槽位存在 ==
+- cost_recorded_without_parser: false
+- total_tokens_error: "token usage is not recorded: pass token_usage_parser to evaluate() before calling total_tokens()"
+- cost_recorded_with_parser: true
+- total_tokens: 15
+- cost_dict: {"input_tokens": 10, "model": "mini-scripted", "output_tokens": 5, "total_tokens": 15}
+
+== 结论 ==
+- EvaluationResult.scores 按指标名对齐数据集样本顺序；aggregate 逐指标均值，NaN 失败行被过滤。
+- per_sample(i) 取第 i 条样本在各指标上的得分；binary_columns 列出 binary 输出类型指标。
+- 未传 token_usage_parser 时 cost 为 None，total_tokens() 抛 RagasError；成本明细口径见 evaluate.py。

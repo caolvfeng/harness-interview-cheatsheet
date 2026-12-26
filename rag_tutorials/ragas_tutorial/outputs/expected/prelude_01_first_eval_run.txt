@@ -1,0 +1,30 @@
+prelude_01_first_eval_run — 一条评测样本从数据集到聚合结果的完整生命周期
+
+== 0.4.1 数据集：4 条固定单轮样本（虚构物流语料） ==
+- n_samples: 4
+- is_multi_turn: false
+- sample_0: {"reference": "华南冷链专线连接广州与深圳。", "user_input": "星舟物流的华南冷链专线连接哪两座城市？"}
+- sample_1: {"reference": "自动分拣线每天可处理十二万件包裹。", "user_input": "自动分拣线每天能处理多少件包裹？"}
+- sample_2: {"reference": "冷藏车厢的温控范围为二到八摄氏度。", "user_input": "冷藏车厢的温控范围是多少？"}
+- sample_3: {"reference": "智能调度系统由信息部运维。", "user_input": "智能调度系统由哪个部门运维？"}
+
+== 0.4.2 装配默认 4 指标并注入脚本化 judge / 哈希嵌入器 ==
+- default_metrics: ["answer_relevancy", "context_precision", "faithfulness", "context_recall"]
+- raise_exceptions_default: false
+- token_usage_parser_default: null
+
+== 0.4.3 逐指标得分（每条样本一个分数，NaN 按失败行口径留空） ==
+- answer_relevancy: [0.899059, 0.92344, 0.859722, 0.960445]
+- context_precision: [1.0, 1.0, 1.0, 1.0]
+- context_recall: [1.0, 1.0, 1.0, 1.0]
+- faithfulness: [1.0, 1.0, 0.5, 0.0]
+- aggregate: {"answer_relevancy": 0.910667, "context_precision": 1.0, "context_recall": 1.0, "faithfulness": 0.625}
+
+== 0.4.4 token 用量记账：未传 token_usage_parser 时不记录成本 ==
+- cost_recorded: false
+- total_tokens_error: "token usage is not recorded: pass token_usage_parser to evaluate() before calling total_tokens()"
+
+== 结论 ==
+- 默认指标为 4 个：answer_relevancy / context_precision / faithfulness / context_recall。
+- 聚合口径：逐指标均值，NaN 失败行被过滤；本案例 faithfulness 聚合 0.625、answer_relevancy 聚合约 0.910667。
+- evaluate 默认 raise_exceptions=False（失败记 NaN）；token_usage_parser=None 时结果不记 token / 成本。

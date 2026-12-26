@@ -1,0 +1,24 @@
+
+== 0.4.1 摄取：单篇文档进入 mini 引擎 ==
+- doc_id: "doc-a"
+- doc_text: "星舟物流是一家区域物流企业，总部设在南山。星舟物流在南山区建成智能分拨中心，分拨中心部署了自动分拣线。自动分拣线由星舟科技提供，每天可处理十二万件包裹。"
+- ingest_stats: {"chunks": 1, "documents": 1, "entities": 4, "errors": 0, "relations": 3}
+- stats: {"chunks": 1, "docstatus": {"failed": 0, "pending": 0, "processed": 1, "processing": 0}, "documents": 1, "entities": 4, "entity_kv": 4, "graph": {"described_nodes": 4, "edges": 3, "nodes": 4}, "llm_cache": {"hits": 0, "misses": 0, "size": 0}, "relation_kv": 3, "relations": 3, "vectors": 8}
+
+== 0.4.2 naive 查询：仅 chunk 向量召回 ==
+- query: "星舟物流的自动分拣线由谁提供"
+- mode: "naive"
+- answer: "星舟物流开通华南冷链专线，使用冷藏车厢，并与云岭生鲜签订年度配送合同约定次日达时效。"
+- context_kinds: ["chunk"]
+- sources: ["chunk:chk-0001"]
+- context_token_estimate: 76
+- cost: {"chunks_hit": 1, "entities_hit": 0, "llm_calls": 1, "prompt_tokens": 123, "relations_hit": 0, "response_tokens": 39}
+
+== 0.4.3 local 查询：low-level 关键词 → 实体 → 一跳邻居 ==
+- query: "星舟物流的自动分拣线由谁提供"
+- mode: "local"
+- answer: "星舟物流开通华南冷链专线，使用冷藏车厢，并与云岭生鲜签订年度配送合同约定次日达时效。"
+- context_kinds: ["entity", "relation", "chunk", "entity"]
+- sources: ["chunk:chk-0001", "entity:南山分拨中心", "entity:星舟物流", "relation:星舟物流->南山分拨中心"]
+- context_token_estimate: 155
+- cost: {"chunks_hit": 1, "entities_hit": 2, "llm_calls": 1, "prompt_tokens": 226, "relations_hit": 1, "response_tokens": 39}

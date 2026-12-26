@@ -1,0 +1,21 @@
+
+== 1. 最小 RAG 图（mini_langgraph） ==
+- graph: START -> retrieve -> generate -> END
+- query: 铜价 线束
+- docs: [('d_harness', 4.4071)]
+- answer: 依据 d_harness：线束选型：铜价每上涨 10%，低压线
+- history: ['retrieve:1', 'generate']
+
+== 2. 真实 langgraph 1.3.6 对照 ==
+- docs: [('d_harness', 4.4071)]
+- answer: 依据 d_harness：线束选型：铜价每上涨 10%，低压线
+- history: ['retrieve:1', 'generate']
+- same_answer: True
+- same_docs: True
+- same_state: True
+
+== 3. 读图：这条链路为什么天然是图 ==
+- step0: START -> retrieve（读 query，写 docs + history）
+- step1: retrieve -> generate（读 docs，写 answer + history）
+- step2: generate -> END（没有后续任务，图结束）
+- state_keys: ['answer', 'docs', 'history', 'query']

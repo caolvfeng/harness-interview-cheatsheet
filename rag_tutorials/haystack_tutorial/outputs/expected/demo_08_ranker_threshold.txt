@@ -1,0 +1,57 @@
+
+== 1. 输入：BM25（scale_score=True）相关序 ==
+- 相关序 top5（id, score）: [('doc::d_harness', 0.7638), ('doc::d_quote', 0.5754), ('doc::d_pred', 0.5213), ('doc::d_alum', 0.5177)]
+
+== 2. LostInTheMiddleRanker：只改顺序不改分数 ==
+- 重排后 id 序: ['doc::d_harness', 'doc::d_pred', 'doc::d_alum', 'doc::d_quote']
+- 分数集合是否不变: True
+- 第 1 名仍在首位: True
+- 插中点规则：按 1,2,... 逐一插入中点: insertion_index = len(indices)//2 + len(indices)%2
+
+== 3. top_k 先截断再重排 ==
+- top_k=3 → 只含前 3 名，顺序: ['doc::d_harness', 'doc::d_pred', 'doc::d_quote']
+- run(top_k=4) 覆盖构造参数: ['doc::d_harness', 'doc::d_pred', 'doc::d_alum', 'doc::d_quote']
+- 输入不足 top_k（3 条 → top_k=10）: ['doc::d_harness', 'doc::d_pred', 'doc::d_quote']
+
+== 4. word_count_threshold：按原始相关序累计词数预算 ==
+- 每条文档的词数（content.split）: [('doc::d_harness', 5), ('doc::d_quote', 1), ('doc::d_pred', 4), ('doc::d_alum', 4)]
+- word_count_threshold=5 → 选中条数/顺序: (1, ['doc::d_harness'])
+- word_count_threshold=9 → 选中条数/顺序: (3, ['doc::d_harness', 'doc::d_pred', 'doc::d_quote'])
+- word_count_threshold=14 → 选中条数/顺序: (4, ['doc::d_harness', 'doc::d_pred', 'doc::d_alum', 'doc::d_quote'])
+
+== 5. 去重：同 id 只留分数更高者 ==
+- 含重复 id（9.9 高分版在后）→ 结果条数与顺序: (3, ['doc::d_harness', 'doc::d_pred', 'doc::d_quote'])
+- 重复 id 保留的是高分版: [9.9]
+
+== 6. 分数阈值：Haystack 不提供，由 Harness 上层按 score 过滤 ==
+- 阈值 score >= 0.55: [('doc::d_harness', 0.7638), ('doc::d_quote', 0.5754)]
+- 阈值 score >= 0.60: [('doc::d_harness', 0.7638)]
+- 阈值切断后的条数（从 hits 里）: 2
+
+== 7. 非法参数错误路径 ==
+- 构造 top_k=0: ValueError: top_k must be > 0, but got 0
+- 构造 word_count_threshold=0: ValueError: Invalid value for word_count_threshold: 0. word_count_threshold must be > 0.
+- run(top_k=-1): ValueError: top_k must be > 0, but got -1
+- 文档 content=None: ValueError: Some provided documents are not textual; LostInTheMiddleRanker can process o
+- 空列表: {'documents': []}
+
+== 8. 真实侧对照（haystack 3.6.0） ==
+- 断言：输入相关序一致: True
+- 断言：默认 顺序一致: True
+-   真实侧顺序: ['doc::d_harness', 'doc::d_pred', 'doc::d_alum', 'doc::d_quote']
+- 断言：{'top_k': 3} 顺序一致: True
+-   真实侧顺序: ['doc::d_harness', 'doc::d_pred', 'doc::d_quote']
+- 断言：{'top_k': 4} 顺序一致: True
+-   真实侧顺序: ['doc::d_harness', 'doc::d_pred', 'doc::d_alum', 'doc::d_quote']
+- 断言：{'word_count_threshold': 5} 顺序一致: True
+-   真实侧顺序: ['doc::d_harness']
+- 断言：{'word_count_threshold': 9} 顺序一致: True
+-   真实侧顺序: ['doc::d_harness', 'doc::d_pred', 'doc::d_quote']
+- 断言：{'word_count_threshold': 14} 顺序一致: True
+-   真实侧顺序: ['doc::d_harness', 'doc::d_pred', 'doc::d_alum', 'doc::d_quote']
+
+== 9. 小结 ==
+- 断言：重排不丢文档、不改分数: True
+- 断言：top_k=3 的集合 = 原相关序前 3 名: True
+- 断言：重排后第 1 名仍是原第 1 名: True
+- 断言：阈值过滤是显式列表推导，不是组件参数: True

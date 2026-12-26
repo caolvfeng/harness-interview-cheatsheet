@@ -1,0 +1,31 @@
+
+== 3.1 classify_line 单行分类规则 ==
+- classify: {"line": "", "type": "blank"}
+- classify: {"line": "# 标题行", "type": "title"}
+- classify: {"line": "| 料号 | 单价 |", "type": "table"}
+- classify: {"line": "[图:截面示意]", "type": "figure"}
+- classify: {"line": "[FIGURE 示意图]", "type": "figure"}
+- classify: {"line": "正文一行", "type": "text"}
+
+== 3.2 分页 / 块 / 表格归并 / OCR 计数 ==
+- parsed: {"blocks": 7, "ocr_failed": 2, "ocr_fixed": 2, "page_count": 2, "tables": 1}
+- pages: ["# 第一章 成本概述\n[OCR] 铜介每上涨 10%，带动线束报价上浮，良宰假设影响评审。\n| 料号 | 单价 | 年降 |\n| 端子 | 0.32 | 3% |\n| 压接件 | 0.18 | 2% |\n[图:线束截面示意]\n正文一行：报价评审需对齐料号、税费与年降。\n", "\n# 第二章 成本预测\n碳酸裡价格回落后，电池包季度成本预测下调 8%。\n未识别行 [OCR] ???\n"]
+
+== 3.3 结构化块（按阅读顺序） ==
+- block: {"order": 0, "page_no": 1, "text": "# 第一章 成本概述", "type": "title"}
+- block: {"order": 1, "page_no": 1, "text": "[OCR] 铜介每上涨 10%，带动线束报价上浮，良宰假设影响评审。", "type": "text"}
+- block: {"order": 2, "page_no": 1, "text": "[图:线束截面示意]", "type": "figure"}
+- block: {"order": 3, "page_no": 1, "text": "正文一行：报价评审需对齐料号、税费与年降。", "type": "text"}
+- block: {"order": 4, "page_no": 2, "text": "# 第二章 成本预测", "type": "title"}
+- block: {"order": 5, "page_no": 2, "text": "碳酸裡价格回落后，电池包季度成本预测下调 8%。", "type": "text"}
+- block: {"order": 6, "page_no": 2, "text": "未识别行 [OCR] ???", "type": "text"}
+
+== 3.4 表格归并（首行为表头） ==
+- table: {"page_no": 1, "rows": [["料号", "单价", "年降"], ["端子", "0.32", "3%"], ["压接件", "0.18", "2%"]]}
+
+== 3.5 OCR 错别字修复表（确定性映射） ==
+- OCR_GLYPHS: {"碳酸裡": "碳酸锂", "线柬": "线束", "良宰": "良率", "铜介": "铜价", "铝台金": "铝合金"}
+
+== 3.6 阅读顺序：单栏 vs 双栏 ==
+- single_column: ["左栏 1.1", "右栏 1.1", "左栏 1.2", "右栏 1.2"]
+- two_column: ["左栏 1.1", "左栏 1.2", "右栏 1.1", "右栏 1.2"]

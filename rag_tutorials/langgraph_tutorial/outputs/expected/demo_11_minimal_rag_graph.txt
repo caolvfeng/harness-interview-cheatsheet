@@ -1,0 +1,20 @@
+
+== 1. mini：一轮检索增强回答（docs keys + answer） ==
+- mini turn1 docs: ["d_harness", "d_alum"]
+- mini turn1 answer: 依据 d_harness：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%
+- mini turn1 history: [{"content": "retrieve:2", "role": "assistant"}, {"content": "依据 d_harness：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%", "role": "assistant"}]
+
+== 2. mini：同线程第二轮追问，history 沿检查点累积 ==
+- mini turn2 docs: ["d_bom", "d_pred"]
+- mini turn2 answer: 依据 d_harness：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%
+- mini turn2 history 条数: 4
+- mini turn2 history: [{"content": "retrieve:2", "role": "assistant"}, {"content": "依据 d_harness：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%", "role": "assistant"}, {"content": "retrieve:2", "role": "assistant"}, {"content": "依据 d_harness：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%", "role": "assistant"}]
+
+== 3. 真实 langgraph 对照：docs keys / answer / history 角色序列对齐 ==
+- real turn1 docs: ["d_harness", "d_alum"]
+- real turn1 answer: 依据 d_harness：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%
+- real turn2 history 条数: 4
+- same turn1 docs: True
+- same turn1 answer: True
+- same history 条数: True
+- same history 角色序列: True

@@ -1,0 +1,20 @@
+
+== 22.1 队列重试与租约回收 ==
+- reclaimed: ["task-1"]
+- task: {"leased_by": "", "retry": 0, "status": "pending"}
+
+== 22.2 失败重试计数（达到 max_retry 进入 dead） ==
+- dead_task: {"error": "parse timeout", "retry": 3, "status": "dead"}
+
+== 22.3 Tracer span 树（父子嵌套） ==
+- spans: [{"attrs": {"tenant": "tenant-a"}, "children": [2], "name": "rag-turn", "parent_id": null, "span_id": 1, "status": "ok"}, {"attrs": {}, "children": [3], "name": "retrieve", "parent_id": 1, "span_id": 2, "status": "ok"}, {"attrs": {}, "children": [], "name": "rerank", "parent_id": 2, "span_id": 3, "status": "ok"}]
+- span_count: 3
+
+== 22.4 用量计量（按租户/模型/类型累计 tokens 与调用次数） ==
+- summary: [{"calls": 2, "kind": "chat", "model": "scripted-1", "tenant": "tenant-a", "tokens": 200}, {"calls": 1, "kind": "embedding", "model": "hash-1", "tenant": "tenant-b", "tokens": 64}]
+- total_tokens: 264
+
+== 22.5 审计留痕与 Langfuse 风格导出 ==
+- audit: [{"action": "ingest.task_failed", "actor": "worker-1", "result": "failure"}]
+- traces: [{"name": "rag-turn", "spans": [{"attrs": {"tenant": "tenant-a"}, "children": [2], "name": "rag-turn", "parent_id": null, "span_id": 1, "status": "ok"}, {"attrs": {}, "children": [3], "name": "retrieve", "parent_id": 1, "span_id": 2, "status": "ok"}, {"attrs": {}, "children": [], "name": "rerank", "parent_id": 2, "span_id": 3, "status": "ok"}], "trace_id": "trace-1"}]
+- note: "mini 队列/Trace/计量均为内存占位；真实侧对接 asynq 与 Langfuse，见 asynq.go#L18-L26"

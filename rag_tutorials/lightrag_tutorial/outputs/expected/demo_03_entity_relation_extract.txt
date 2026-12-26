@@ -1,0 +1,20 @@
+
+== 3.1 JSON 容错：正常 / 围栏 / 尾逗号 / 单引号 / 坏文本 ==
+- 正常 JSON.entities: ["星舟物流"]
+- 正常 JSON.relations: 1
+- 围栏 JSON.entities: ["星舟物流"]
+- 围栏 JSON.relations: 1
+- 尾逗号.entities: ["星舟物流"]
+- 尾逗号.relations: 1
+- 单引号.entities: ["星舟物流"]
+- 单引号.relations: 1
+- 坏文本.error_type: "ExtractionError"
+- 坏文本.error_message: "invalid extraction json: unrecognized record format"
+
+== 3.2 gleaning 对照：EXTRACT 调用次数与产物数 ==
+- gleaning=0: {"entities": 1, "entity_names": ["星舟物流"], "extract_calls": 1, "relations": 1}
+- gleaning=1: {"entities": 1, "entity_names": ["星舟物流"], "extract_calls": 2, "relations": 1}
+
+== 3.3 真实侧口径 ==
+- gleaning_note: "真实侧 gleaning 仅判 >0：0 关闭二轮补抽，>0 也只追加一轮；空补抽不产生新产物"
+- repair_note: "真实侧坏 JSON 本地修复，不可恢复返回空 dict + warning，不触发二次模型修复"

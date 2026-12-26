@@ -1,0 +1,38 @@
+
+== 1. 改写前：直接用口语化问题检索 ==
+- 原 query: 上个月那个东西涨了多少
+- BM25 top3: [('doc::d_harness', 0.6463), ('doc::d_logi', 0.559)]
+
+== 2. 改写步骤：PromptBuilder 渲染提示词 → MockChatGenerator 产出关键词 ==
+- PromptBuilder 输入端口: ['history', 'query', 'template', 'template_variables']
+- 渲染后的提示词: 用户问题：上个月那个东西涨了多少 | 会话历史：（无） | 请把问题改写成 3-6 个检索关键词，只输出关键词：
+- 改写结果: 铜价 涨幅 线束 季度调价 报价
+- 回复 meta: {'model': 'mock-model', 'finish_reason': 'stop', 'usage': {'prompt_tokens': 5, 'completion_tokens': 5, 'total_tokens': 10}}
+
+== 3. 改写后：用关键词检索 ==
+- 改写后 BM25 top3: [('doc::d_harness', 0.8764), ('doc::d_pred', 0.6367), ('doc::d_quote', 0.5754)]
+- 改写前后 top1: ('doc::d_harness', 'doc::d_harness')
+- 原查询命中条数 vs 改写后命中条数: (2, 3)
+
+== 4. 多轮改写：ChatPromptBuilder 组装 system + user 消息 ==
+- 消息角色序列: ['system', 'user']
+- 消息文本: ['你是检索改写器，只输出关键词。', '上个月那个东西涨了多少']
+- 生成器收到的消息条数: 2
+- 改写器读取全部消息后的输出: 铜价 涨幅 线束 季度调价 报价
+
+== 5. 错误路径：必填变量缺失 ==
+- 缺少 query: ValueError: Missing required input variables in PromptBuilder: query. Required variables: ['query']. Provided variables: set().
+- template 非列表: ValueError: template must be a list of ChatMessage objects.
+
+== 6. 真实侧对照（haystack 3.6.0） ==
+- 断言：PromptBuilder 渲染一致: True
+- 断言：MockChatGenerator 改写结果一致: True
+- 真实侧回复 meta 键: ['finish_reason', 'index', 'model', 'usage']
+- 断言：ChatPromptBuilder 消息一致: True
+- 断言：改写后 BM25 top3 一致: True
+- 断言：改写前 BM25 top3 一致: True
+
+== 7. 小结 ==
+- 断言：改写后 top1 = 线束文档，且命中条数 2 → 3: True
+- 断言：改写后的 top1 分数明显更高: True
+- 断言：prompt 里保留了用户原问题: True

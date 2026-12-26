@@ -1,0 +1,33 @@
+demo_16_answer_correctness — 事实性 F1 与语义相似的加权
+
+== 1. 默认 weights=(0.75, 0.25)：4 条共享样本 ==
+- sample_0: {"factuality": 1.0, "fn": 0, "fp": 0, "score": 1.0, "semantic": 1.0, "tp": 1, "weights": [0.75, 0.25]}
+- sample_1: {"factuality": 1.0, "fn": 0, "fp": 0, "score": 1.0, "semantic": 1.0, "tp": 1, "weights": [0.75, 0.25]}
+- sample_2: {"factuality": 0.666667, "fn": 0, "fp": 1, "score": 0.729312, "semantic": 0.917249, "tp": 1, "weights": [0.75, 0.25]}
+- sample_3: {"factuality": 0.0, "fn": 1, "fp": 1, "score": 0.098821, "semantic": 0.395285, "tp": 0, "weights": [0.75, 0.25]}
+
+== 2. weights=(1.0, 0.0)：只用事实性，不建 embedding ==
+- embeddings_is_none: true
+- sample_0: {"factuality": 1.0, "fn": 0, "fp": 0, "score": 1.0, "tp": 1}
+- sample_1: {"factuality": 1.0, "fn": 0, "fp": 0, "score": 1.0, "tp": 1}
+- sample_2: {"factuality": 0.666667, "fn": 0, "fp": 1, "score": 0.666667, "tp": 1}
+- sample_3: {"factuality": 0.0, "fn": 1, "fp": 1, "score": 0.0, "tp": 0}
+
+== 3. weights=(0.5, 0.5) 对比默认 (0.75, 0.25) ==
+- sample_0: {"balanced": 1.0, "default": 1.0, "gap": 0.0}
+- sample_1: {"balanced": 1.0, "default": 1.0, "gap": 0.0}
+- sample_2: {"balanced": 0.791958, "default": 0.729312, "gap": -0.062646}
+- sample_3: {"balanced": 0.197642, "default": 0.098821, "gap": -0.098821}
+
+== 4. weights 长度非法：构造即抛 ValidationError ==
+- error: "weights must be a (factuality, semantic) pair"
+- code: "validation_error"
+
+== 5. evaluate：批量聚合 ==
+- aggregate: {"answer_correctness": 0.707033}
+- scores: {"answer_correctness": [1.0, 1.0, 0.729312, 0.098821]}
+
+== 结论 ==
+- Answer Correctness = 事实性 F1 与语义相似度按 weights 加权；tp/fp/fn 来自 reference 与 response 的 claim 比对。
+- 语义权重为 0 时不构造 embedding 模型；调整 weights 等价于在「对真值」与「像真值」之间改偏向。
+- weights 必须是长度 2 的元组，顺序为事实性在前、语义在后。

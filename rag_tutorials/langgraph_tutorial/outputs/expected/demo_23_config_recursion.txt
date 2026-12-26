@@ -1,0 +1,19 @@
+
+== 1. thread_id 绑定检查点（mini） ==
+- mini state: {'step': 3, 'next': []}
+
+== 2. 无限循环：recursion_limit=5 抛 GraphRecursionError（mini） ==
+- mini infinite: GraphRecursionError: Recursion limit of 5 reached without hitting a stop condition. You can increase the limit by setting the `recu
+
+== 3. 计数器到第 3 步收口（mini） ==
+- mini counted: {'step': 3}
+
+== 4. configurable 与 context 读取（mini） ==
+- mini cfg: {'tenant': 'byd', 'ctx': '离线环境'}
+
+== 5. 真实 langgraph 对照 ==
+- real infinite: GraphRecursionError: Recursion limit of 5 reached without hitting a stop condition. You can increase the limit by setting the `recu
+- real counted: {'step': 3}
+- real cfg: {'tenant': 'byd', 'ctx': '离线环境'}
+- same counted: True
+- same cfg: True

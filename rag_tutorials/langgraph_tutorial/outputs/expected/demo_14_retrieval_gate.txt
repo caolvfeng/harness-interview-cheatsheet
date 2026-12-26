@@ -1,0 +1,14 @@
+
+== 1. mini：门控阈值 score >= 3.0；两条问题分别走 pass / abort ==
+- mini: {"answer": "依据 d_harness：线束选型：铜价每上涨 10%，低压线束单价大约上", "attempts": 1, "best_score": 4.4071, "docs": ["d_harness"], "gate": "pass", "question": "铜价对线束的影响"}
+- mini: {"answer": "无法从成本知识库找到可靠依据，需人工确认", "attempts": 2, "best_score": 1.5094, "docs": ["d_pred", "d_alum", "d_harness", "d_quote"], "gate": "abort", "question": "食堂菜单价格"}
+
+== 2. 真实 langgraph 对照：attempts、gate 与 best_score 对齐 ==
+- real: {"answer": "依据 d_harness：线束选型：铜价每上涨 10%，低压线束单价大约上", "attempts": 1, "best_score": 4.4071, "docs": ["d_harness"], "gate": "pass", "question": "铜价对线束的影响"}
+- same gate: True
+- same attempts: True
+- same best_score: True
+- real: {"answer": "无法从成本知识库找到可靠依据，需人工确认", "attempts": 2, "best_score": 1.5094, "docs": ["d_pred", "d_alum", "d_harness", "d_quote"], "gate": "abort", "question": "食堂菜单价格"}
+- same gate: True
+- same attempts: True
+- same best_score: True

@@ -1,0 +1,41 @@
+
+== 1. SentenceSplitter 切块（chunk_size=64, chunk_overlap=8） ==
+- 真实侧块数: 5
+- 真实侧 块0: ref=d_harness 字符数=32 prev=无 next=有
+- 真实侧 块1: ref=d_harness 字符数=50 prev=有 next=有
+- 真实侧 块2: ref=d_harness 字符数=42 prev=有 next=无
+- 真实侧 块3: ref=d_alum 字符数=49 prev=无 next=有
+- 真实侧 块4: ref=d_alum 字符数=44 prev=有 next=无
+- mini 侧块数: 4
+- mini 侧 块0: ref=d_harness token 数=49 prev=无 next=有
+- mini 侧 块1: ref=d_harness token 数=53 prev=有 next=无
+- mini 侧 块2: ref=d_alum token 数=38 prev=无 next=有
+- mini 侧 块3: ref=d_alum token 数=48 prev=有 next=无
+
+== 2. IngestionPipeline：第一次 / 第二次运行同一批文档 ==
+- 真实侧 第一次产出节点数: 6
+- 真实侧 第一次后 docstore 节点数: 6
+- 真实侧 第二次产出节点数（重复跳过）: 0
+- 真实侧 第二次后 docstore 节点数: 6
+- mini 侧 第一次产出节点数: 6
+- mini 侧 第一次后 docstore 节点数: 6
+- mini 侧 第二次产出节点数（重复跳过）: 0
+- mini 侧 第二次后 docstore 节点数: 6
+- mini 侧 第二次 duplicates_skipped: 6
+- mini 侧 第二次 nodes_out: 0
+- mini 侧 第二次 cache_hits: 0
+
+== 3. DocstoreStrategy 口径对照 ==
+- 真实侧策略取值: ['upserts', 'duplicates_only', 'upserts_and_delete']
+- mini 侧策略取值: ['upserts', 'duplicates_only', 'update']
+- 真实侧是否有 UPDATE 策略: False
+- mini 侧是否有 UPDATE 策略: True
+
+== 4. 对照小结 ==
+- 真实侧第二次是否跳过重复（out2=0）: True
+- mini 侧第二次是否跳过重复（out2=0）: True
+- 断言1：每块 SOURCE 指向的文档两侧一致: True
+- 断言2：首块无前驱、末块无后继的拓扑两侧一致: True
+- 断言3：第二次运行后两侧 docstore 节点数都不增加: True
+- 断言4：第二次运行两侧产出节点数都为 0（按内容哈希去重生效）: True
+- 已知差异: 真实与 mini 分词器/切块算法不同，块数与每块 token 数不做相等断言；策略枚举口径不同：真实为 upserts/duplicates_only/upserts_and_delete（无 UPDATE），mini 为 upserts/duplicates_only/update（mini 把 UPDATE 独立成策略：先按 doc_id/内容哈希找到旧记录，删旧节点再重算）。两侧 UPSERTS/DUPLICATES_ONLY 遇到已处理文档都按内容哈希跳过，第二次运行均不重复产出；真实管线无 vector_store 时 upsert 回退 duplicates_only。mini 去重键为文档整体 md5(text) 哈希，真实 doc_hash 口径为 sha256(text+metadata)，哈希值本身不做相等断言。

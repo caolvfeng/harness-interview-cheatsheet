@@ -1,0 +1,29 @@
+
+== 1. 三种检索实现的调用账本（串行 / Send 并行 / 缓存去重） ==
+- mini 串行: {"docs": ["d_alum", "d_bom", "d_harness", "d_pred"], "node_executions": 1, "retrieval_calls": 3, "unique_docs": 4}
+- mini 并行: {"docs": ["d_alum", "d_bom", "d_harness", "d_pred"], "node_executions": 4, "retrieval_calls": 3, "unique_docs": 4}
+- mini 缓存: {"docs": ["d_harness"], "node_executions": 1, "retrieval_calls": 1, "unique_docs": 1}
+
+== 2. 文本预算：截断到 120 字前后的字符数与 token 估算（口径：字符数 / 2，中文近似 2 字 1 token） ==
+- mini 截断前字符数: 227
+- mini 截断后字符数: 120
+- mini token 估算(字符口径): 120
+- mini token 估算(折半口径): 60
+
+== 3. 检查点账本：3 次 invoke 后的 checkpoint 条数、state 键数与 state 大小 ==
+- mini: {"checkpoints": 6, "state_keys": 2, "state_size_chars": 29}
+
+== 4. 模型调用账本：脚本化模型被调用次数与累计输入消息数 ==
+- mini: {"input_messages": 3, "model_calls": 3, "seen_turns": 3}
+
+== 5. 真实 langgraph 对照（调用次数 / 节点数 / 去重文档数对齐；checkpoint 条数两侧可能不同） ==
+- real 串行: {"docs": ["d_alum", "d_bom", "d_harness", "d_pred"], "node_executions": 1, "retrieval_calls": 3, "unique_docs": 4}
+- real 并行: {"docs": ["d_alum", "d_bom", "d_harness", "d_pred"], "node_executions": 4, "retrieval_calls": 3, "unique_docs": 4}
+- real 缓存: {"docs": ["d_harness"], "node_executions": 1, "retrieval_calls": 1, "unique_docs": 1}
+- real 检查点: {"checkpoints": 9, "state_keys": 2, "state_size_chars": 29}
+- same 串行账本: True
+- same 并行账本: True
+- same 缓存账本: True
+- same state 键数: True
+- same state 大小: True
+- checkpoint 条数差异(real-mini): 3

@@ -1,0 +1,17 @@
+
+== 1. 真实侧：triage 交接给 cost_agent，cost 调工具后回答 ==
+- triage 工具集: ['handoff']
+- cost_agent 工具集: ['price_of', 'handoff']
+- 最终答案: 线束单价 12.5 元
+- handoff 次数: 1
+
+== 2. mini 侧：transfer_to_<name> 约定交接 ==
+- triage 工具集: []
+- cost_agent 工具集: ['price_of']
+- 最终答案: 线束单价 12.5 元
+- handoff 记录: [('triage', 'cost_agent')]
+
+== 3. 对照小结 ==
+- 一致性 最终答案一致: True
+- 一致性 handoff 次数一致: True
+- 已知差异: 真实侧自动生成的交接工具名是 handoff（参数 to_agent / reason），mini 侧按 transfer_to_<agent_name> 约定识别；真实侧交接次数从事件流 ToolCallResult(tool_name=='handoff') 统计，mini 侧直接读 workflow.handoffs；真实多代理跑在 Workflow 事件循环（async handler），mini 是同步循环，跨轮状态挂在 self.state

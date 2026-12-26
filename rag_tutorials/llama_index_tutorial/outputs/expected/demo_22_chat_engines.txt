@@ -1,0 +1,42 @@
+
+== 1. SimpleChatEngine（两轮） ==
+- 真实侧 第一轮回答: '助手回答'
+- 真实侧 第一轮累计 LLM 调用: 1
+- 真实侧 第二轮回答 / 累计调用: '助手回答'
+- 真实侧 第二轮累计 LLM 调用: 2
+- 真实侧 历史消息数: 4
+- mini 侧 第一轮回答 / 累计调用: '助手回答'
+- mini 侧 第一轮累计 LLM 调用: 1
+- mini 侧 第二轮回答 / 累计调用: '助手回答'
+- mini 侧 第二轮累计 LLM 调用: 2
+- mini 侧 历史消息数: 4
+- 断言 Simple 第二轮累计调用次数一致: 真实=2 mini=2 same=True
+- 断言 Simple 历史消息数一致: 真实=4 mini=4 same=True
+
+== 2. CondenseQuestionChatEngine（两轮） ==
+- 真实侧 第一轮回答 / 累计调用: '助手回答'
+- 真实侧 第一轮累计 LLM 调用: 1
+- 真实侧 第二轮回答 / 累计调用: '助手回答'
+- 真实侧 第二轮累计 LLM 调用: 3
+- 真实侧 暴露 condensed_question 字段: False
+- mini 侧 第一轮回答 / 累计调用: '助手回答'
+- mini 侧 第一轮累计 LLM 调用: 1
+- mini 侧 第二轮回答 / 累计调用: '助手回答'
+- mini 侧 第二轮累计 LLM 调用: 3
+- mini 侧 condensed_question: 独立问题：铜价如何影响线束成本
+- 断言 Condense 第一轮累计调用次数一致: 真实=1 mini=1 same=True
+- 断言 Condense 第二轮累计调用次数一致: 真实=3 mini=3 same=True
+
+== 3. ContextChatEngine（两轮） ==
+- 真实侧 第一轮回答 / source_nodes / 累计调用: '助手回答' / 2 / 1
+- 真实侧 第二轮回答 / source_nodes / 累计调用: '助手回答' / 2 / 2
+- mini 侧 第一轮回答 / source_nodes / 累计调用: '助手回答' / 2 / 1
+- mini 侧 第二轮回答 / source_nodes / 累计调用: '助手回答' / 2 / 2
+- 断言 Context 第一轮 source_nodes 数一致: 真实=2 mini=2 same=True
+- 断言 Context 第二轮累计调用次数一致: 真实=2 mini=2 same=True
+
+== 4. 对照小结 ==
+- 一致性断言通过数: 6 / 6
+- 已知差异 1: condensed_question 暴露方式不同：mini 把压缩后的独立问题写进 Response.metadata；真实侧 AgentChatResponse 不暴露该字段，压缩问题只留在内部日志/记忆链路。
+- 已知差异 2: 真实侧引擎返回 AgentChatResponse（带 chat_history / sources 等结构）；mini 返回 Response(response, source_nodes, metadata) 轻量结构。
+- 已知差异 3: 真实侧支持流式 chat、chat_mode 与 CondensePlusContext 组合；mini 只实现同步单轮 chat()。

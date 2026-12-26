@@ -1,0 +1,21 @@
+
+== 8.1 LLM 脚本响应：双级关键词解析 ==
+- query: "华南冷链专线使用什么车型与温控设备"
+- source: "llm"
+- high-level: ["冷链", "分拣线", "调度系统"]
+- low-level: ["冷藏车厢", "华南冷链专线", "星舟物流"]
+
+== 8.2 空脚本：规则兜底分词 ==
+- source: "fallback"
+- high_level: ["华南冷链专线使用什么车型与温控设备"]
+- low_level: ["华南冷链专线使用什么车型与温控设备"]
+
+== 8.3 真实侧关键词协议口径 ==
+- json_keys: ["high_level_keywords", "low_level_keywords"]
+- per_list_limit: 64
+- tolerance: "容忍 markdown 围栏 / think 标签 / json_repair 多对象回复，取首个含关键词的对象"
+
+== 8.4 检索分工口径 ==
+- local_path: "local / hybrid / mix：low-level 关键词 → 种子实体 → 一跳邻居 → 实体 / 关系 + 相关片段"
+- global_path: "global：high-level 关键词 → 关系主题 → 关系描述"
+- fallback_rule: "清单为空时跨清单兜底：实体查询缺 low 用 high 顶替，关系查询缺 high 用 low 顶替"

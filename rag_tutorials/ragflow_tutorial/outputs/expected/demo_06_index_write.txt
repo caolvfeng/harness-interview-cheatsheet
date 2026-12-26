@@ -1,0 +1,24 @@
+
+== 6.1 索引写入：向量维度与倒排 token 覆盖 ==
+- chunk: {"chunk_id": "chunk-0001", "doc_name": "d_harness", "inverted_tokens": 37, "tokens": 41, "vector_dim": 64}
+- chunk: {"chunk_id": "chunk-0002", "doc_name": "d_alum", "inverted_tokens": 35, "tokens": 37, "vector_dim": 64}
+- chunk: {"chunk_id": "chunk-0003", "doc_name": "d_bom", "inverted_tokens": 37, "tokens": 41, "vector_dim": 64}
+- chunk: {"chunk_id": "chunk-0004", "doc_name": "d_quote", "inverted_tokens": 38, "tokens": 36, "vector_dim": 64}
+- chunk: {"chunk_id": "chunk-0005", "doc_name": "d_pred", "inverted_tokens": 37, "tokens": 42, "vector_dim": 64}
+- chunk: {"chunk_id": "chunk-0006", "doc_name": "d_logi", "inverted_tokens": 40, "tokens": 40, "vector_dim": 64}
+- default_dim: 64
+- engine_count: 6
+- engine_stats: {"avg_tokens": 39.5, "chunks": 6, "inverted_terms": 211, "kbs": ["kb-0001"]}
+
+== 6.2 重复写入幂等：同 id 覆盖，chunk 总数不变 ==
+- idempotent: {"count_after": 6, "count_before": 6, "overwrite": true}
+
+== 6.3 删除文档：引擎 count 与倒排回收 ==
+- deleted_doc: {"id": "doc-0001", "name": "d_harness"}
+- after_delete: {"count_after": 5, "count_before": 6, "inverted_terms_after": 211, "inverted_terms_before": 211}
+- engine_stats: {"avg_tokens": 39.2, "chunks": 5, "inverted_terms": 211, "kbs": ["kb-0001"]}
+
+== 6.4 文档与知识库统计同步 ==
+- doc_stats: [{"chunk_count": 0, "id": "doc-0001", "name": "d_harness", "token_count": 0}, {"chunk_count": 1, "id": "doc-0002", "name": "d_alum", "token_count": 37}, {"chunk_count": 1, "id": "doc-0003", "name": "d_bom", "token_count": 41}, {"chunk_count": 1, "id": "doc-0004", "name": "d_quote", "token_count": 36}, {"chunk_count": 1, "id": "doc-0005", "name": "d_pred", "token_count": 42}, {"chunk_count": 1, "id": "doc-0006", "name": "d_logi", "token_count": 40}]
+- kb_stats: {"chunk_num": 5, "id": "kb-0001", "token_num": 196}
+- db_stats: {"chunks": 5, "conversations": 0, "docs": 6, "kbs": 1, "models": 0, "tasks": 0, "tenants": 1}

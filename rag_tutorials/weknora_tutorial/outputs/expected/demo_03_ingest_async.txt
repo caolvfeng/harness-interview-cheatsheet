@@ -1,0 +1,19 @@
+
+== 3.1 五阶段管线（STAGES 顺序） ==
+- stages: ["parse", "chunk", "embed", "index", "publish"]
+- ingest: {"chunks": 6, "images": 0, "knowledge_id": "doc-1", "ocr_events": 0, "tables": 1}
+- ingest_second: {"chunks": 4, "knowledge_id": "doc-2"}
+- independent_knowledge: true
+- index_stats: {"by_kb": {"kb-1": 10}, "records": 10, "terms": 732}
+
+== 3.2 任务队列：入队 → 领取 → 心跳 → 确认 ==
+- task: {"id": "task-1", "leased_by": "worker-1", "status": "completed", "type": "ingest"}
+
+== 3.3 失败重试：retrying → dead（max_retry=3） ==
+- after_fail_1: {"error": "parse stage failed: unsupported file", "retry": 1, "status": "retrying"}
+- after_fail_2: {"retry": 2, "status": "retrying"}
+- after_fail_3: {"retry": 3, "status": "dead"}
+
+== 3.4 租约回收：心跳过期后回到 pending ==
+- reclaimed: ["task-1"]
+- task_status: {"leased_by": "", "status": "pending"}

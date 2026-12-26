@@ -1,0 +1,26 @@
+
+== 24.1 分批导入：2+2 与并发记账口径 ==
+- stats: {"chunks": 4, "docstatus": {"failed": 0, "pending": 0, "processed": 4, "processing": 0}, "documents": 4, "entities": 13, "entity_kv": 13, "graph": {"described_nodes": 13, "edges": 11, "nodes": 13}, "llm_cache": {"hits": 0, "misses": 0, "size": 0}, "relation_kv": 11, "relations": 11, "vectors": 28}
+- batch_1: {"chunks": 2, "documents": 2, "errors": 0}
+- batch_2: {"chunks": 2, "documents": 2, "errors": 0}
+- config_max_async: 4
+- counters: {"documents_pending": 4, "documents_processed": 4}
+
+== 24.2 抽取失败 → FAILED → 删除重试成功 ==
+- extract_failed: {"code": "extraction_error", "message": "invalid extraction json: unrecognized record format"}
+- failed_record: {"doc_id": "doc-fail", "error": "invalid extraction json: unrecognized record format", "status": "failed"}
+- retry_success: {"doc_id": "doc-fail", "error": null, "status": "processed"}
+- retry_attempts: 1
+- final_processed: ["doc-fail"]
+
+== 24.3 作业队列积压与取消 ==
+- all_jobs: [{"created_seq": 1, "doc_id": "doc-a", "error": null, "id": "job-1", "kind": "insert", "status": "processing"}, {"created_seq": 2, "doc_id": "doc-b", "error": null, "id": "job-2", "kind": "insert", "status": "canceled"}, {"created_seq": 3, "doc_id": "doc-c", "error": null, "id": "job-3", "kind": "insert", "status": "pending"}]
+- pending: [{"created_seq": 3, "doc_id": "doc-c", "error": null, "id": "job-3", "kind": "insert", "status": "pending"}]
+- processing: [{"created_seq": 1, "doc_id": "doc-a", "error": null, "id": "job-1", "kind": "insert", "status": "processing"}]
+- canceled: [{"created_seq": 2, "doc_id": "doc-b", "error": null, "id": "job-2", "kind": "insert", "status": "canceled"}]
+- queue_depth: 3
+
+== 24.4 真实侧并发与超时默认常量（静态） ==
+- concurrency: {"embedding_func_max_async": 8, "max_async": 4, "max_parallel_analyze": 5, "max_parallel_insert": 3}
+- timeouts: {"embedding": 30, "llm": 240, "rerank": 30}
+- capacity_limits: {"max_document_text_bytes": "5MiB", "max_pending_documents": 0, "max_request_body_bytes": "1MiB", "max_texts_per_request": 0}

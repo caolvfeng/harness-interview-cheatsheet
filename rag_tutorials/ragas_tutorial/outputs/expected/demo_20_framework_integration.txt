@@ -1,0 +1,25 @@
+demo_20_framework_integration — 框架样本适配与字段名映射
+
+== 1. 三种框架风格样本 → 标准列字典 ==
+- langchain_adapted: {"reference": "华南冷链专线连接广州与深圳。", "response": "华南冷链专线连接广州与深圳。", "retrieved_contexts": ["华南冷链专线连接广州与深圳。"], "user_input": "星舟物流的华南冷链专线连接哪两座城市？"}
+- llamaindex_adapted: {"reference": "自动分拣线每天可处理十二万件包裹。", "response": "自动分拣线每天可处理十二万件包裹。", "retrieved_contexts": ["自动分拣线每天可处理十二万件包裹。"], "user_input": "自动分拣线每天能处理多少件包裹？"}
+- haystack_adapted: {"reference": "冷藏车厢的温控范围为二到八摄氏度。", "response": "冷藏车厢的温控范围为二到八摄氏度。", "retrieved_contexts": ["冷藏车厢的温控范围为二到八摄氏度。"], "user_input": "冷藏车厢的温控范围是多少？"}
+
+== 2. 适配后分别批量评测 ==
+- langchain_eval: {"adapter": "langchain", "aggregate": {"context_precision": 1.0, "faithfulness": 1.0}}
+- llamaindex_eval: {"adapter": "llamaindex", "aggregate": {"context_precision": 1.0, "faithfulness": 1.0}}
+- haystack_eval: {"adapter": "haystack", "aggregate": {"context_precision": 1.0, "faithfulness": 1.0}}
+
+== 3. column_map：上游字段名 → 标准列（方向 {标准列: 用户列名}） ==
+- remapped_keys: ["response", "retrieved_contexts", "user_input"]
+- standard_columns: ["user_input", "retrieved_contexts", "response", "reference"]
+
+== 4. 真实侧接入表（只读源码实测口径） ==
+- integrations_file_count: 15
+- integrations_files: ["ag_ui.py", "amazon_bedrock.py", "griptape.py", "helicone.py", "__init__.py", "langchain.py", "langgraph.py", "langsmith.py", "llama_index.py", "opik.py", "r2r.py", "swarm.py", "tracing/__init__.py", "tracing/langfuse.py", "tracing/mlflow.py"]
+- haystack_location: "haystack 不在 integrations/；适配位于 llms/haystack_wrapper.py 与 embeddings/haystack_wrapper.py"
+
+== 结论 ==
+- 框架集成只做样本字典到标准列的适配；指标打分链路与上游框架解耦。
+- column_map 方向为 {ragas 标准列: 用户列名}，内部反转后把用户列的值搬到标准列。
+- 真实侧模型侧接入走 llm_factory / embedding_factory；mini 用 ScriptedJudge / HashEmbedding 离线替代。

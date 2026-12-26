@@ -1,0 +1,12 @@
+
+== 1. 第 1 版不合格，第 2 版通过（mini） ==
+- mini A: {'answer': '铜价涨 10% 时线束涨 4%–6%', 'passed': True, 'revisions': 2, 'notes': ['critique: 第 1 版 含数字=False', 'critique: 第 2 版 含数字=True']}
+
+== 2. 始终不合格，达到上限后停止（mini） ==
+- mini B: {'answer': '报价需要复核', 'passed': False, 'revisions': 2, 'notes': ['critique: 第 1 版 含数字=False', 'critique: 第 2 版 含数字=False']}
+
+== 3. 真实 langgraph 对照 ==
+- real A: {'answer': '铜价涨 10% 时线束涨 4%–6%', 'passed': True, 'revisions': 2, 'notes': ['critique: 第 1 版 含数字=False', 'critique: 第 2 版 含数字=True']}
+- real B: {'answer': '报价需要复核', 'passed': False, 'revisions': 2, 'notes': ['critique: 第 1 版 含数字=False', 'critique: 第 2 版 含数字=False']}
+- same A: True
+- same B: True

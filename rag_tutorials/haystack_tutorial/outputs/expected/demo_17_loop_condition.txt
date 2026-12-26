@@ -1,0 +1,27 @@
+
+== 1. Harness 层循环：ConditionalRouter 当循环条件，max_steps 当护栏 ==
+- 每轮 (count, 命中路由): [(1, 'again'), (2, 'again'), (3, 'done')]
+- 退出时的 count: 3
+- 断言：again 走 2 轮，done 走 1 轮: True
+
+== 2. 永不满足的条件 + max_steps 护栏 → 自定义异常 ==
+- 护栏触发: MaxLoopStepsError: loop exceeded max_steps=5 at count=5
+- kv 实际执行轮数: 5
+
+== 3. 管线层写反馈边：mini 在 connect 就拒绝；真实侧 connect 过、run 才炸 ==
+- mini 反馈环 connect: 连接成功（每个 socket 只有一个上游，环是能连出来的）
+- mini 反馈环 run（试图给环注入初值）: ValueError: Input 'router.count' is already connected to ['add_one'] and cannot be set directly in Pipeline.
+
+== 4. 组件内循环：把重试/迭代封在组件里（Agent 循环的雏形） ==
+- 组件内循环结果: {'text': '铜价联动 50%', 'attempts': 3}
+- 重试耗尽: RuntimeError: retry exhausted after 2 attempts
+
+== 5. 真实侧对照（haystack 3.6.0） ==
+- 断言：循环轨迹一致: True
+- 真实侧反馈环 connect: 连接成功
+- 真实侧反馈环 run: ValueError: Component 'router' cannot accept multiple inputs to 'count'. It is already connected to component 'add_one', and it can 
+
+== 6. 小结 ==
+- 断言：循环由路由条件决定、由护栏终止: True
+- 断言：管线能连出环，但无法给环的入口 socket 注入初值 → run 报 ValueError: True
+- 断言：组件内循环可独立重试: True

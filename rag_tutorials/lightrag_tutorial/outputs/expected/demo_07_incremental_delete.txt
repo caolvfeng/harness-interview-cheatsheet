@@ -1,0 +1,28 @@
+
+== 7.1 第一批插入：doc-a / doc-b ==
+- extract_calls_batch1: 2
+- stats_batch1: {"chunks": 2, "docstatus": {"failed": 0, "pending": 0, "processed": 2, "processing": 0}, "documents": 2, "entities": 8, "entity_kv": 8, "graph": {"described_nodes": 8, "edges": 6, "nodes": 8}, "llm_cache": {"hits": 0, "misses": 0, "size": 0}, "relation_kv": 6, "relations": 6, "vectors": 16}
+
+== 7.2 第二批增量插入：doc-c / doc-d（只对新增 chunk 调 EXTRACT） ==
+- extract_calls_batch2: 4
+- extract_calls_increment: 2
+- stats_batch2: {"chunks": 4, "docstatus": {"failed": 0, "pending": 0, "processed": 4, "processing": 0}, "documents": 4, "entities": 13, "entity_kv": 13, "graph": {"described_nodes": 13, "edges": 11, "nodes": 13}, "llm_cache": {"hits": 0, "misses": 0, "size": 0}, "relation_kv": 11, "relations": 11, "vectors": 28}
+
+== 7.3 重复 doc_id：固定冲突报错 ==
+- error_type: "ConflictError"
+- error_message: "document already exists: doc-a"
+
+== 7.4 删除 doc-b：孤立实体清理，被引用实体保留 ==
+- delete_result: {"deleted_chunks": 1, "deleted_entities": 3, "deleted_relations": 3}
+- remaining_entities: ["云岭生鲜", "信息部", "冷藏车厢", "南山分拨中心", "年度配送合同", "星舟物流", "星舟科技", "智能调度系统", "次日达时效", "自动分拣线"]
+- 华南冷链专线_retained: false
+- 冷藏车厢_retained: true
+- 运营部_retained: false
+- 陈思远_retained: false
+- stats_after_delete_b: {"chunks": 3, "docstatus": {"failed": 0, "pending": 0, "processed": 3, "processing": 0}, "documents": 3, "entities": 10, "entity_kv": 10, "graph": {"described_nodes": 10, "edges": 8, "nodes": 10}, "llm_cache": {"hits": 0, "misses": 0, "size": 0}, "relation_kv": 8, "relations": 8, "vectors": 21}
+
+== 7.5 删完全部文档：清理口径与计数 ==
+- final_stats: {"chunks": 0, "docstatus": {"failed": 0, "pending": 0, "processed": 0, "processing": 0}, "documents": 0, "entities": 0, "entity_kv": 0, "graph": {"described_nodes": 0, "edges": 0, "nodes": 0}, "llm_cache": {"hits": 0, "misses": 0, "size": 0}, "relation_kv": 0, "relations": 0, "vectors": 0}
+- isolated_remaining_entities: []
+- residual_note: "mini 孤立节点判定：失去全部邻居且来源片段已删除或不在 chunk KV → 同步清理画像 KV 与向量；真实侧按引用计数与多后端一致性处理"
+- zero_checks: {"chunks": true, "documents": true, "entities": true, "entity_kv": true, "relation_kv": true, "relations": true, "vectors": true}

@@ -1,0 +1,51 @@
+
+== 1. 固定回复与列表轮转 ==
+- 固定回复: 铜价按季度调价联动 50%。
+- 列表轮转 3 次: ['A：第一次', 'B：第二次', 'A：第一次']
+- messages 传 list[str]: 铜价按季度调价联动 50%。
+
+== 2. Echo 模式（不给 responses 也不给 response_fn） ==
+- 回显最后一条有文本的消息: 最后一条用户消息
+- 全空消息 → replies 为空: {'replies': []}
+
+== 3. response_fn：读到 messages 与 tools 两个参数 ==
+- response_fn 输出: 收到 1 条消息，工具 1 个
+- response_fn 实际看到的参数: {'n_messages': 1, 'tool_names': ['calc_bom']}
+- 单参 response_fn: 只收 messages 的单参函数
+
+== 4. meta：model / index / finish_reason / usage ==
+- 回复角色: assistant
+- 回复 meta: {'model': 'mock-chat-1', 'index': 0, 'finish_reason': 'stop', 'usage': {'prompt_tokens': 5, 'completion_tokens': 2, 'total_tokens': 7}, 'provider': 'offline'}
+- 断言：usage 是词数估计（无 tokenizer）: True
+
+== 5. 工具调用回复与 finish_reason ==
+- tool_calls 内容: [('calc_bom', {'qty': 100}, 'call_1')]
+- finish_reason: tool_calls
+- text（无文本块）: None
+
+== 6. 流式：StreamingChunk 回调 ==
+- chunk 个数 / 每个 content: (6, ['铜价 ', '按 ', '季度 ', '调价 ', '联动 ', '50%'])
+- 拼接 == 原文: True
+- 首 chunk start=True，尾 chunk finish_reason: (True, 0, 'stop')
+- chunk meta 含 component_info: {'type': 'MockChatGenerator', 'name': 'MockChatGenerator'}
+
+== 7. 错误路径 ==
+- responses 与 response_fn 同时给: ValueError: Pass either 'responses' or 'response_fn', not both.
+- responses=[]: ValueError: 'responses' must not be an empty list.
+- responses 含 user 角色 ChatMessage: ValueError: Each ChatMessage response must have the 'assistant' role, got 'user'.
+- delay<0: ValueError: 'delay' must be zero or greater, got -1.
+- run 传 dict 消息: TypeError: Unsupported message type: <class 'dict'>
+
+== 8. 真实侧对照（haystack 3.6.0） ==
+- 断言：列表轮转一致: True
+- 断言：meta 一致: True
+- 断言：echo 一致: True
+- 断言：流式 chunk 内容一致: True
+- 断言：流式 chunk 个数与首尾标记一致: True
+- 断言：tool_calls 回复一致: True
+- 真实侧 echo 全空消息: {'replies': []}
+
+== 9. 小结 ==
+- 断言：四种模式都可用: True
+- 断言：chunk 拼接还原原文: True
+- 断言：工具调用回复 finish_reason=tool_calls: True

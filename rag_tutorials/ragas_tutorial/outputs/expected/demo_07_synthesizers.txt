@@ -1,0 +1,25 @@
+demo_07_synthesizers — 三类查询合成器与 generate_testset 异常口径
+
+== 7.1 三个合成器：候选条数、前 2 条样例与显式 name ==
+- single_hop_specific_query_synthesizer: {"candidate_count": 76, "first_two": [{"style": "specific", "user_input": "请说明 星舟物流 相关的信息"}, {"style": "specific", "user_input": "请说明 南山分拨中心 相关的信息"}]}
+- multi_hop_abstract_query_synthesizer: {"candidate_count": 4, "first_two": [{"style": "abstract", "user_input": "围绕 分拨与自动化，各节点之间是如何关联的"}, {"style": "abstract", "user_input": "围绕 冷链运输，各节点之间是如何关联的"}]}
+- multi_hop_specific_query_synthesizer: {"candidate_count": 17, "first_two": [{"style": "specific", "user_input": "请对比 星舟物流 与 南山分拨中心 的关联与区别"}, {"style": "specific", "user_input": "请对比 星舟物流 与 华南冷链专线 的关联与区别"}]}
+
+== 7.2 generate_testset：6 条样本的查询 / 角色 / 风格 / 长度 ==
+- testset_size: 6
+- sample_0: {"persona_name": "persona-1", "query_length": "medium", "query_style": "specific", "user_input": "请说明 星舟物流 相关的信息"}
+- sample_1: {"persona_name": "persona-2", "query_length": "medium", "query_style": "specific", "user_input": "请说明 南山分拨中心 相关的信息"}
+- sample_2: {"persona_name": "persona-3", "query_length": "medium", "query_style": "specific", "user_input": "请说明 自动分拣线 相关的信息"}
+- sample_3: {"persona_name": "persona-1", "query_length": "medium", "query_style": "specific", "user_input": "请说明 星舟科技 相关的信息"}
+- sample_4: {"persona_name": "persona-2", "query_length": "medium", "query_style": "specific", "user_input": "请说明 星舟物流 相关的信息"}
+- sample_5: {"persona_name": "persona-3", "query_length": "medium", "query_style": "specific", "user_input": "请说明 华南冷链专线 相关的信息"}
+
+== 7.3 异常路径：非正规模板 / 未知场景 / 缺必填参数 ==
+- nonpositive_size_error: "testset_size must be positive"
+- unknown_scenario_error: "unknown scenario: no_such_scenario"
+- missing_size_error: "generate_testset() missing 1 required positional argument: 'testset_size'"
+
+== 结论 ==
+- 三个合成器 name 显式覆写：single_hop_specific / multi_hop_abstract / multi_hop_specific_query_synthesizer。
+- testset_size 必填（无默认值）；num_personas 默认 3；persona 按 index % num_personas 循环分配。
+- 未知场景名抛 SynthesizerError；testset_size 非正抛 ValidationError；缺参数抛 TypeError。

@@ -1,0 +1,26 @@
+
+== 23.1 诚实口径声明 ==
+- question: "星舟物流的冷链专线与客户配送合同是怎样的？"
+- oracle_keywords: ["星舟物流", "华南冷链专线", "冷藏车厢"]
+- note: "真实仓库无五模式并排评测 harness；评测脚本固定 mode=mix；faithfulness 由外部 RAGAS 计算"
+
+== 23.2 五模式检索对比表 ==
+- mode_run: {"chunks": 4, "citation_coverage": 0.0, "dropped": 0, "entities": 0, "faithfulness_proxy": 1.0, "llm_calls": 1, "mode": "naive", "prompt_tokens": 334, "relations": 0, "response_tokens": 39, "retrieved": 4, "token_estimate": 278}
+- mode_run: {"chunks": 3, "citation_coverage": 0.0, "dropped": 0, "entities": 5, "faithfulness_proxy": 1.0, "llm_calls": 1, "mode": "local", "prompt_tokens": 463, "relations": 2, "response_tokens": 39, "retrieved": 10, "token_estimate": 380}
+- mode_run: {"chunks": 0, "citation_coverage": 0.0, "dropped": 0, "entities": 0, "faithfulness_proxy": 0.473684, "llm_calls": 1, "mode": "global", "prompt_tokens": 282, "relations": 7, "response_tokens": 39, "retrieved": 7, "token_estimate": 222}
+- mode_run: {"chunks": 0, "citation_coverage": 0.0, "dropped": 0, "entities": 3, "faithfulness_proxy": 0.5, "llm_calls": 1, "mode": "hybrid", "prompt_tokens": 639, "relations": 7, "response_tokens": 39, "retrieved": 10, "token_estimate": 286}
+- mode_run: {"chunks": 0, "citation_coverage": 0.0, "dropped": 0, "entities": 3, "faithfulness_proxy": 0.5, "llm_calls": 1, "mode": "mix", "prompt_tokens": 943, "relations": 7, "response_tokens": 39, "retrieved": 10, "token_estimate": 286}
+
+== 23.3 retrieval_report 汇总 ==
+- report: {"global": {"precision": 0.571429, "recall": 0.571429, "relevant": 4, "retrieved": 7}, "hybrid": {"precision": 0.7, "recall": 0.7, "relevant": 7, "retrieved": 10}, "local": {"precision": 1.0, "recall": 1.0, "relevant": 10, "retrieved": 10}, "mean": {"precision": 0.794286, "recall": 0.794286}, "mix": {"precision": 0.7, "recall": 0.7, "relevant": 7, "retrieved": 10}, "naive": {"precision": 1.0, "recall": 1.0, "relevant": 4, "retrieved": 4}}
+- mean_recall: 0.794286
+- mean_precision: 0.794286
+- retrieved_total: 41
+
+== 23.4 答案、来源与代理指标边界 ==
+- answers: {"global": "星舟物流开通华南冷链专线，使用冷藏车厢，并与云岭生鲜签订年度配送合同约定次日达时效。", "hybrid": "星舟物流开通华南冷链专线，使用冷藏车厢，并与云岭生鲜签订年度配送合同约定次日达时效。", "local": "星舟物流开通华南冷链专线，使用冷藏车厢，并与云岭生鲜签订年度配送合同约定次日达时效。", "mix": "星舟物流开通华南冷链专线，使用冷藏车厢，并与云岭生鲜签订年度配送合同约定次日达时效。", "naive": "星舟物流开通华南冷链专线，使用冷藏车厢，并与云岭生鲜签订年度配送合同约定次日达时效。"}
+- sources: {"global": ["relation:信息部->智能调度系统", "relation:华南冷链专线->冷藏车厢", "relation:南山分拨中心->自动分拣线", "relation:星舟物流->华南冷链专线", "relation:星舟物流->智能调度系统", "relation:星舟科技->自动分拣线", "relation:智能调度系统->冷藏车厢"], "hybrid": ["entity:冷藏车厢", "entity:华南冷链专线", "entity:星舟物流", "relation:信息部->智能调度系统", "relation:华南冷链专线->冷藏车厢", "relation:南山分拨中心->自动分拣线", "relation:星舟物流->华南冷链专线", "relation:星舟物流->南山分拨中心", "relation:星舟物流->智能调度系统", "relation:星舟科技->自动分拣线"], "local": ["chunk:chk-0002", "chunk:chk-0003", "chunk:chk-0004", "entity:云岭生鲜", "entity:冷藏车厢", "entity:华南冷链专线", "entity:南山分拨中心", "entity:星舟物流", "relation:华南冷链专线->冷藏车厢", "relation:星舟物流->南山分拨中心"], "mix": ["entity:冷藏车厢", "entity:华南冷链专线", "entity:星舟物流", "relation:信息部->智能调度系统", "relation:华南冷链专线->冷藏车厢", "relation:南山分拨中心->自动分拣线", "relation:星舟物流->华南冷链专线", "relation:星舟物流->南山分拨中心", "relation:星舟物流->智能调度系统", "relation:星舟科技->自动分拣线"], "naive": ["chunk:chk-0001", "chunk:chk-0002", "chunk:chk-0003", "chunk:chk-0004"]}
+- proxy_note: "faithfulness_proxy 为词项覆盖代理，不等于 RAGAS faithfulness；citation_coverage 为字符串出现口径"
+- real_eval_scripts: ["eval_rag_quality.py", "offline_retrieval_check.py", "compare_eval_runs.py"]
+- real_fixed_mode: "eval_rag_quality.py L452 固定 mode=mix，不按五模式分别打分"
+- ragas_metrics: ["faithfulness", "answer_relevance", "context_recall", "context_precision"]

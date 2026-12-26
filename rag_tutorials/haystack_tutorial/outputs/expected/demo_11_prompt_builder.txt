@@ -1,0 +1,51 @@
+
+== 1. 模板 → 自动端口；required_variables='*' 全必填 ==
+- 推断出的变量: ['documents', 'history', 'query', 'template', 'template_variables']
+- 必填变量: *
+- 端口默认值（EMPTY 表示无默认）: {'documents': '<EMPTY>', 'history': '<EMPTY>', 'query': '<EMPTY>', 'template': None, 'template_variables': None}
+- 输出端口: {'prompt': "<class 'str'>"}
+
+== 2. 渲染：for 循环 + if 条件；history 为空串时整段不出现 ==
+- 渲染结果（history 空）: 你是车型成本工程助手。 | 资料： | [1] 线束选型：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%，采购通常按季度调价，报价评审需关注铜价联动条款。 | [2] 材料选型：铝合金冲压件比钢板件轻 30% 左右，但材料单价高 20%，综合成本要看轻量化收益与焊接工艺。 | [3] BOM 成本测算：整车 BOM 中电子电器占比提升到 35%，其中域控制器与传感器是主要增量，测算要区分硬件与软件。 |  | 问题：铜价波动如何传导到线束报价？
+- 渲染结果（history 非空）: 你是车型成本工程助手。 | 资料： | [1] 线束选型：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%，采购通常按季度调价，报价评审需关注铜价联动条款。 | [2] 材料选型：铝合金冲压件比钢板件轻 30% 左右，但材料单价高 20%，综合成本要看轻量化收益与焊接工艺。 | [3] BOM 成本测算：整车 BOM 中电子电器占比提升到 35%，其中域控制器与传感器是主要增量，测算要区分硬件与软件。 |  | 历史：上一轮问过 BOM | 问题：铜价波动如何传导到线束报价？
+- 断言：history 空时不含「历史：」: True
+
+== 3. required_variables 子集：其余变量可选、默认空串 ==
+- 端口默认值: {'documents': '', 'history': '', 'query': '<EMPTY>', 'template': '<EMPTY>', 'template_variables': '<EMPTY>'}
+- 只传 query + documents 也能渲染: 你是车型成本工程助手。 | 资料： | [1] 线束选型：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%，采购通常按季度调价，报价评审需关注铜价联动条款。 |  | 问题：线束调价
+- 缺必填 query: ValueError: Missing required input variables in PromptBuilder: query. Required variables: ['query']. Provide
+
+== 4. 运行期覆盖：template 与 template_variables 的优先级 ==
+- run(template=...) 换模板（在 required_variables=['query'] 的 pb_opt 上）: Q=铜价
+- 坑：换模板不会换校验名单（仍要原 documents/history）: ValueError: Missing required input variables in PromptBuilder: documents, history. Required vari
+- kwargs 与 template_variables 同名：template_variables 赢: q=来自template_variables
+
+== 5. ChatPromptBuilder：角色保留、多条消息共享变量 ==
+- 变量: ['documents', 'query']
+- 角色序列: ['system', 'user']
+- user 消息文本: 资料：[1] 线束选型：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%，采购通常按季度调价，报价评审需关注铜价联动条款。 [2] 材料选型：铝合金冲压件比钢板件轻 30% 左右，但材料单价高 20%，综合成本要看轻量化收益与焊接工艺。 问题：铜价传导
+- user 消息文本类型: ['TextContent']
+- 断言：非 str 契约被保留（msg.text 不为 None）: True
+
+== 6. 序列化往返与错误路径 ==
+- to_dict.type / init_parameters 键: ('mini_haystack.builders.PromptBuilder', ['required_variables', 'template', 'variables'])
+- from_dict 往返后渲染一致: True
+- ChatPromptBuilder template 非 list: ValueError: template must be a list of ChatMessage objects.
+- ChatPromptBuilder template 含 str: ValueError: template must be a list of ChatMessage objects.
+- 新模板变量不在变量名单里（渲染为空串）: {'prompt': 'W='}
+
+== 7. 真实侧对照（haystack 3.6.0） ==
+- 断言：PromptBuilder 渲染一致（history 空）: True
+- 断言：PromptBuilder 渲染一致（history 非空）: True
+- 断言：可选变量渲染一致: True
+- 断言：template 覆盖一致: True
+- 断言：template_variables 优先级一致: True
+- 真实侧同样校验 init 变量名单: ValueError: Missing required input variables in PromptBuilder: documents, history. Required vari
+- 断言：未知模板变量真实侧也渲染成空串: True
+- 真实侧缺必填错误: ValueError: Missing required input variables in PromptBuilder: query. Required variables: ['query']. Provide
+- 断言：ChatPromptBuilder 角色与文本一致: True
+
+== 8. 小结 ==
+- 断言：模板变量自动变端口，外加 run 签名里的 template/template_variables 两个端口: True
+- 断言：可选变量默认空串且整段 if 被跳过: True
+- 断言：template_variables 优先于 kwargs: True

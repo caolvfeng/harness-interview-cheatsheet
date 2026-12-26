@@ -1,0 +1,29 @@
+demo_11_entities_noise — Entity Recall / Noise Sensitivity 近似口径
+
+== 1. ContextEntityRecall：4 条共享样本的实体集合比对 ==
+- sample_0: {"metadata": {"overlap": ["专", "冷", "华", "南", "圳", "州", "广", "接", "深", "线", "连", "链"], "reference": ["专", "冷", "华", "南", "圳", "州", "广", "接", "深", "线", "连", "链"]}, "reason": "12/12 entities recalled", "score": 1.0}
+- sample_1: {"metadata": {"overlap": ["万", "二", "件", "分", "动", "包", "十", "可", "处", "天", "拣", "每", "理", "线", "自", "裹"], "reference": ["万", "二", "件", "分", "动", "包", "十", "可", "处", "天", "拣", "每", "理", "线", "自", "裹"]}, "reason": "16/16 entities recalled", "score": 1.0}
+- sample_2: {"metadata": {"overlap": ["二", "八", "冷", "到", "厢", "围", "度", "控", "摄", "氏", "温", "范", "藏", "车"], "reference": ["二", "八", "冷", "到", "厢", "围", "度", "控", "摄", "氏", "温", "范", "藏", "车"]}, "reason": "14/14 entities recalled", "score": 1.0}
+- sample_3: {"metadata": {"overlap": ["信", "度", "息", "智", "由", "系", "统", "维", "能", "调", "运", "部"], "reference": ["信", "度", "息", "智", "由", "系", "统", "维", "能", "调", "运", "部"]}, "reason": "12/12 entities recalled", "score": 1.0}
+
+== 2. 本地样本：retrieved 缺实体，召回分数下降 ==
+- score: 0.588235
+- metadata: {"overlap": ["专", "冷", "华", "南", "厢", "由", "线", "藏", "车", "链"], "reference": ["专", "冷", "华", "南", "厢", "思", "由", "线", "营", "藏", "负", "责", "车", "运", "远", "链", "陈"]}
+- reason: "10/17 entities recalled"
+
+== 3. NoiseSensitivity：relevant / irrelevant 两种 mode × 排位对比 ==
+- relevant: {"good_rank_1": {"metadata": {"flags": [true, false], "mode": "relevant"}, "score": 0.5}, "good_rank_last": {"metadata": {"flags": [false, true], "mode": "relevant"}, "score": 1.0}}
+- irrelevant: {"good_rank_1": {"metadata": {"flags": [true, false], "mode": "irrelevant"}, "score": 0.0}, "good_rank_last": {"metadata": {"flags": [false, true], "mode": "irrelevant"}, "score": 1.0}}
+
+== 4. 非法 mode：构造即抛 ValidationError ==
+- error: "invalid NoiseSensitivity mode: 'strict' (relevant/irrelevant)"
+- code: "validation_error"
+
+== 5. evaluate：4 条共享样本聚合 ==
+- aggregate: {"context_entity_recall": 1.0, "noise_sensitivity": 1.0}
+- scores: {"context_entity_recall": [1.0, 1.0, 1.0, 1.0], "noise_sensitivity": [1.0, 1.0, 1.0, 1.0]}
+
+== 结论 ==
+- Entity Recall = 交集实体数 / reference 实体数；retrieved 漏掉实体时分数按缺交比例下降。
+- NoiseSensitivity relevant 看相关上下文的平均相对排位，irrelevant 看噪声落在上半区的比例。
+- mode 取值域仅 relevant/irrelevant；其余取值在指标构造阶段直接抛 ValidationError。

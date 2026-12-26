@@ -1,0 +1,25 @@
+
+== 1. 真实侧 CitationQueryEngine（similarity_top_k=3） ==
+- 真实侧 回答: '根据来源 [1] 与 [2]，线束成本随铜价上涨。'
+- 真实侧 source_nodes 数: 3
+- 真实侧 来源 (score, ref_doc_id): [(0.5773, 'd_pred'), (0.5047, 'd_harness'), (0.3302, 'd_logi')]
+- 真实侧 metadata 键: ['<UUID>', '<UUID>', '<UUID>']
+
+== 2. mini 侧 引用引擎可用性与普通引擎对照 ==
+- mini 侧 是否导出 CitationQueryEngine: False
+- mini 侧 说明: 未实现 CitationQueryEngine，下方用普通 RetrieverQueryEngine 对照 source_nodes 契约
+- mini 侧 回答: '根据来源 [1] 与 [2]，线束成本随铜价上涨。'
+- mini 侧 source_nodes 数: 3
+- mini 侧 来源 (score, ref_doc_id): [(0.5773, 'd_pred'), (0.5047, 'd_harness'), (0.3302, 'd_logi')]
+- mini 侧 metadata 键: ['llm_calls', 'packs']
+- 断言 普通引擎 source_nodes 数一致: 真实=3 mini=3 same=True
+
+== 3. SimilarityPostprocessor（similarity_cutoff=0.9）截断现场 ==
+- 真实侧 截断后 source_nodes 数: 0
+- mini 侧 截断后 source_nodes 数: 0
+- 断言 截断后 source_nodes 数一致: 真实=0 mini=0 same=True
+
+== 4. 对照小结 ==
+- 一致性断言通过数: 2 / 2
+- 已知差异 1: mini 未实现 CitationQueryEngine：真实侧在回答里注入 [1]/[2] 编号并把来源节点按编号组织；mini 普通引擎只回传 source_nodes，不生成引用编号。
+- 已知差异 2: metadata 口径不同：真实侧 metadata 以节点 id 为键；mini 记 llm_calls 等合成元信息。

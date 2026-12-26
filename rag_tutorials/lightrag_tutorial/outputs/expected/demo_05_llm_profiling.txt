@@ -1,0 +1,24 @@
+
+== 5.1 实体画像 KV（engine.entity_kv） ==
+- entity_profile_count: 13
+- entity_keys: ["云岭生鲜", "信息部", "冷藏车厢", "华南冷链专线", "南山分拨中心", "年度配送合同", "星舟物流", "星舟科技", "智能调度系统", "次日达时效", "自动分拣线", "运营部", "陈思远"]
+- entity_description_lengths: {"云岭生鲜": 9, "信息部": 13, "冷藏车厢": 16, "华南冷链专线": 14, "南山分拨中心": 15, "年度配送合同": 18, "星舟物流": 13, "星舟科技": 9, "智能调度系统": 14, "次日达时效": 13, "自动分拣线": 21, "运营部": 11, "陈思远": 5}
+- sample_entity_profile: {"community": "c-07", "degree": 1, "description": "星舟物流的长期客户", "name": "云岭生鲜", "source_id": "chk-0003", "type": "organization"}
+
+== 5.2 关系画像 KV（engine.relation_kv） ==
+- relation_profile_count: 11
+- relation_keys: ["信息部->智能调度系统", "华南冷链专线->冷藏车厢", "南山分拨中心->自动分拣线", "年度配送合同->次日达时效", "星舟物流->云岭生鲜", "星舟物流->华南冷链专线", "星舟物流->南山分拨中心", "星舟物流->智能调度系统", "星舟科技->自动分拣线", "智能调度系统->冷藏车厢", "陈思远->运营部"]
+- sample_relation_profile: {"description": "信息部运维智能调度系统", "keywords": ["系统", "运维"], "source_id": "chk-0004", "src": "信息部", "tgt": "智能调度系统", "weight": 1.0}
+
+== 5.3 向量存储分桶条数（engine.vector） ==
+- vector_stats: {"chunk": 4, "entity": 13, "relation": 11}
+- vector_total: 28
+- chunk_vector_count: 4
+- entity_vector_count: 13
+- relation_vector_count: 11
+
+== 5.4 真实侧画像键形态口径 ==
+- entity_key: "实体画像 KV 键 = <entity_name>（规范化后的实体名）"
+- relation_key: "关系画像 KV 键 = src->tgt（规范化端点后的有向关系键）"
+- chunk_key: "chunk 索引键 = chunk_id（chk-0001…，对应真实侧 chunk 记录 id）"
+- default_backends: "KV=JsonKVStorage；向量=NanoVectorDBStorage；图=NetworkXStorage；文档状态=JsonDocStatusStorage"

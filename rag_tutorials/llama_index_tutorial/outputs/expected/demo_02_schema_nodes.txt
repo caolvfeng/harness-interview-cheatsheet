@@ -1,0 +1,46 @@
+
+== 1. 真实侧：Document 与 get_content 四种模式 ==
+- doc.doc_id: d1
+- hash 长度: 64
+- hash 前 12 位: 98e96adda52c
+- get_content(all): 'cat: 线束\nyear: 2026\n\n线束单价随铜价上涨'
+- get_content(embed): 'cat: 线束\n\n线束单价随铜价上涨'
+- get_content(llm): 'cat: 线束\n\n线束单价随铜价上涨'
+- get_content(none): '线束单价随铜价上涨'
+- TextNode 默认 node_id 长度: 36
+- TextNode 默认 node_id 含连字符: True
+- TextNode hash 长度: 64
+- ref_doc_id: d1
+- prev_node.node_id: prev-1
+- next_node.node_id: next-1
+- related_node_info 键: ['class_name', 'hash', 'metadata', 'node_id', 'node_type']
+- related.node_id: <UUID>
+- NodeWithScore.score: 0.7123
+- NodeWithScore.node.node_id: <UUID>
+
+== 2. mini 侧：Document 与 get_content 四种模式 ==
+- doc.node_id: d1
+- hash 长度: 32
+- hash 前 12 位: 73021f6aecae
+- get_content(all): 'cat: 线束, year: 2026\n\n线束单价随铜价上涨'
+- get_content(embed): 'cat: 线束\n\n线束单价随铜价上涨'
+- get_content(llm): 'cat: 线束\n\n线束单价随铜价上涨'
+- get_content(none): '线束单价随铜价上涨'
+- TextNode 默认 node_id 长度: 36
+- TextNode 默认 node_id 含连字符: True
+- TextNode hash 长度: 32
+- ref_doc_id: d1
+- prev_node.node_id: prev-1
+- next_node.node_id: next-1
+- related_node_info 键: ['hash', 'metadata', 'node_id', 'node_type']
+- related.node_id: <UUID>
+- NodeWithScore.score: 0.7123
+- NodeWithScore.node.node_id: <UUID>
+
+== 3. 对照小结 ==
+- 断言1：SOURCE 血缘 ref_doc_id 两侧一致: True
+- 断言2：PREVIOUS/NEXT 邻居 node_id 两侧一致: True
+- 断言3：NodeWithScore.score 两侧一致: True
+- 断言4：NONE 模式正文两侧一致: True
+- 断言5：excluded 键在 embed/llm 剔除、all 保留（两侧同语义）: True
+- 已知差异: 真实 hash 为 sha256（64 位 hex，含 metadata 参与），mini hash 为 md5(text)（32 位 hex）；真实 metadata 拼接用换行符、mini 用 ', '；真实 RelatedNodeInfo.node_type 经枚举序列化，mini 直接存字符串，故 content 串与 hash 不做逐字相等断言。

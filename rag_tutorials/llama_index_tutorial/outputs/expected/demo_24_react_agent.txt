@@ -1,0 +1,32 @@
+
+== 1. 真实侧：两轮收敛的 ReAct 循环 ==
+- 最终答案: 线束单价 12.5 元
+- LLM 调用次数: 2
+- 第一轮 prompt 含 Observation 协议: True
+
+== 2. 真实侧：ReAct 输出解析器三个样例 ==
+- tool 样例: ActionReasoningStep action=price_of action_input={'item': '线束'} response=None
+- answer 样例: ResponseReasoningStep action=None action_input=None response=线束单价 12.5 元
+- 非法 JSON 样例: ValueError: Could not extract tool use from input te
+
+== 3. mini 侧：同一脚本协议的同步循环 ==
+- 最终答案: 线束单价 12.5 元
+- LLM 调用次数: 2
+- 达到的迭代轮次: 2
+
+== 4. mini 侧：解析器三个样例 ==
+- tool 样例: ('tool', ('price_of', {'item': '线束'}))
+- answer 样例: ('response', '线束单价 12.5 元')
+- 非法 JSON 样例: ('tool', ('price_of', {'input': '线束'}))
+
+== 5. max_iterations=1 实测 ==
+- 真实侧 max_iterations=1 异常类型: WorkflowRuntimeError
+- 异常文案（前 40 字）: Max iterations of 1 reached! Either some
+- mini 侧 max_iterations=1 返回: Thought: 查单价
+Action: price_of
+
+
+== 6. 对照小结 ==
+- 一致性 最终答案一致: True
+- 一致性 首轮解析工具名一致: True
+- 已知差异: 真实 ReActAgent 是 Workflow 节点图，迭代上限耗尽抛 WorkflowRuntimeError 并带重试/流式；mini 是同步文本循环，上限到达返回最后一轮文本；非法 JSON 真实侧抛 ValueError 交上层重试，mini 解析失败回退为 {"input": 原文}，不抛错

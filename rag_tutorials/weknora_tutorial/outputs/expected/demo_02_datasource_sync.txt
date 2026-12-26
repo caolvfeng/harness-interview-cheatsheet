@@ -1,0 +1,23 @@
+
+== 2.1 连接器清单（mini 镜像 11 个落地目录） ==
+- connectors: ["confluence", "dingtalk", "feishu", "gitlab", "ima", "nextcloud", "notion", "rss", "seafile", "wecomdrive", "yuque"]
+- connector_count: 11
+
+== 2.2 首次同步（空 cursor） ==
+- config: {"cursor": "", "kind": "feishu", "name": "飞书制度库"}
+- result: {"added": 2, "deleted": 0, "new_cursor": "3", "skipped": 1, "updated": 0}
+
+== 2.3 断点续传：按游标增量（since=cursor） ==
+- since_cursor: "3"
+- result: {"added": 0, "deleted": 0, "new_cursor": "3", "skipped": 0, "updated": 0}
+
+== 2.4 去重：全量重拉（签名不变） ==
+- result: {"added": 0, "deleted": 0, "skipped": 3, "updated": 0}
+
+== 2.5 删除传播：deleted 标记落到已有文档 ==
+- result: {"added": 0, "deleted": 1, "skipped": 2, "updated": 0}
+- knowledge_deleted: [{"deleted": false, "id": "doc-1", "source_ref": "feishu-1"}, {"deleted": false, "id": "doc-2", "source_ref": "feishu-2"}, {"deleted": true, "id": "doc-3", "source_ref": "feishu-3"}]
+
+== 2.6 FakeConnector 条目与游标语义 ==
+- all_entries: [{"deleted": false, "id": "notion-1", "signature": "sig-1"}, {"deleted": true, "id": "notion-2", "signature": "sig-2"}]
+- since_1: ["notion-2"]

@@ -1,0 +1,34 @@
+
+== 1. DocumentCleaner：默认去多余空白 + 去空行 ==
+- 清洗后条数: 2
+- 清洗后 content: '线束 报价 明细 第一行 铜价联动 第二行 端子压接 第三行 报价评审'
+- keep_id=False 时 id 重新按内容算: True
+- strip + remove_substrings 结果: '线束 报价 明细 第一行  第二行 端子压接 第三行 报价评审'
+- keep_id=True 保原 id: True
+- min_content_length=5 丢弃短文档后条数: 1
+- split_overlap >= split_length 的报错: split_overlap must be less than split_length.
+
+== 2. DocumentSplitter：split_by=word，split_length=8，split_overlap=2 ==
+- 分块数: 3
+- split[0]: len=30 start=0 text='线束选型 需核对 端子 与 护套 的匹配 端子压接高度 是 '
+- split[1]: len=27 start=21 text='端子压接高度 是 关键 参数 铜价 波动 影响 线束 '
+- split[2]: len=23 start=42 text='影响 线束 报价 评审 年降 条款 也要 对齐'
+- split[0] meta 键: ['_split_overlap', 'page_number', 'source_id', 'split_id', 'split_idx_start', 'src']
+- split[1] _split_overlap: [{'doc_id': 'f14b3717d6bd0c7de6e4fe6f151dc37b53afc7d8e28d289aa37ec15b06de19f2', 'range': (21, 30)}, {'doc_id': '350418a017e8e438fb96b87045df22694718671bcfefea22e09fdb9a17a0e558', 'range': (0, 6)}]
+- 每块 source_id 都等于原 doc.id: True
+
+== 3. split_by=passage：连续两个换行作为段落边界，分隔符保留在前一段 ==
+- passage 分块: ['第一段 铜价联动\n\n第二段 端子压接\n\n', '第三段 年降条款']
+- mini 不支持 token 分块的报错: split_by='token' is not supported in mini DocumentSplitter (needs optional deps).
+
+== 4. 真实侧对照（haystack 3.6.0） ==
+- 真实清洗后条数 / 文本: (2, '线束 报价 明细 第一行 铜价联动 第二行 端子压接 第三行 报价评审')
+- 断言：清洗文本一致: True
+- 真实分块数 / mini 分块数: (3, 3)
+- 断言：每块 content 与 id 一致: True
+- 断言：_split_overlap 一致: True
+
+== 5. 小结 ==
+- 断言：默认清洗把连续空白压成一个空格: True
+- 断言：分块数 ≥ 2 且有重叠: True
+- 断言：split_idx_start 单调递增: True

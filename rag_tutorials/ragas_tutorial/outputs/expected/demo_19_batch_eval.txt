@@ -1,0 +1,33 @@
+demo_19_batch_eval — 批量评估：配置、分批、失败降级、重试、超时、缓存
+
+== 1. RunConfig 默认值（对齐真实侧 run_config.py） ==
+- defaults: {"max_retries": 10, "max_wait": 60, "max_workers": 16, "seed": 42, "timeout": 180}
+
+== 2. 分批大小：batch_size=2 与 None 结果一致 ==
+- aggregate_batch2: {"context_recall": 1.0, "faithfulness": 0.625}
+- aggregate_none: {"context_recall": 1.0, "faithfulness": 0.625}
+- aggregates_equal: true
+
+== 3. raise_exceptions：缺列校验在跑前；执行器失败降级 ==
+- missing_column_error: "MissingColumnError: missing required columns: reference"
+- degraded_results: [7, "nan"]
+- raise_on_exception: "MetricExecutionError: job failed after 0 retries"
+
+== 4. 重试：前 2 次失败、第 3 次成功 ==
+- retry_value: "ok"
+- call_count: 3
+
+== 5. 超时：timeout=0 确定性触发超时降级 ==
+- timeout_degraded: "nan"
+- timeout_error: "MetricExecutionError: job failed after 0 retries; cause=EvaluatorTimeoutError"
+
+== 6. 缓存：内存缓存命中与文件缓存落盘 ==
+- inmemory_calls: 1
+- inmemory_len: 1
+- filecache_len: 1
+- inmemory_len_after_clear: 0
+
+== 结论 ==
+- RunConfig 默认 180s 超时 / 10 次重试 / 60s 退避上限 / 16 并发 / 种子 42。
+- raise_exceptions=False 时失败 job 记 NaN 且不中断整批；True 时重试耗尽上抛 MetricExecutionError。
+- 缓存键由函数限定名与参数规范化表示哈希生成；FileCache 落盘单 JSON，无 TTL / 过期淘汰。

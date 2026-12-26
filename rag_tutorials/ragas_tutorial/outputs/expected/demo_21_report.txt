@@ -1,0 +1,41 @@
+demo_21_report — 结果分析与报告：Markdown、切片、失败聚类、JSONL 导出
+
+== 1. 全量评测与 Markdown 报告 ==
+## 指标聚合
+
+| 指标 | 均值 | 有效样本数 |
+| --- | --- | --- |
+| answer_relevancy | 0.910667 | 4 |
+| context_precision | 1.000000 | 4 |
+| faithfulness | 0.625000 | 4 |
+| context_recall | 1.000000 | 4 |
+
+## 逐样本得分
+
+| # | answer_relevancy | context_precision | faithfulness | context_recall |
+| --- | --- | --- | --- | --- |
+| 0 | 0.899059 | 1.000000 | 1.000000 | 1.000000 |
+| 1 | 0.923440 | 1.000000 | 1.000000 | 1.000000 |
+| 2 | 0.859722 | 1.000000 | 0.500000 | 1.000000 |
+| 3 | 0.960445 | 1.000000 | 0.000000 | 1.000000 |
+
+run_id: `demo-run`
+
+== 2. 按 persona_name 切片聚合 ==
+- slice_persona-1: {"answer_relevancy": 0.91125, "context_precision": 1.0, "context_recall": 1.0, "faithfulness": 1.0}
+- slice_persona-2: {"answer_relevancy": 0.910084, "context_precision": 1.0, "context_recall": 1.0, "faithfulness": 0.25}
+
+== 3. 失败聚类：faithfulness < 0.5（0.5 本身不计失败） ==
+- cluster_0/1 claims supported by contexts: [{"index": 3, "reason": "0/1 claims supported by contexts", "score": 0.0}]
+
+== 4. 第 4 条样本逐指标得分 ==
+- per_sample_3: {"answer_relevancy": 0.960445, "context_precision": 1.0, "context_recall": 1.0, "faithfulness": 0.0}
+
+== 5. 导出 JSONL 报告 ==
+- jsonl_path: "<WORK>/demo_21/report.jsonl"
+- jsonl_lines: 4
+
+== 结论 ==
+- 切片聚合按调用方给定的键函数分组，组内逐指标求均值（NaN 过滤）。
+- 失败判定为分数严格小于阈值；faithfulness=0.5 的样本不进失败聚类。
+- JSONL 逐行序列化样本与得分，便于回灌回归集或接入外部报告系统。

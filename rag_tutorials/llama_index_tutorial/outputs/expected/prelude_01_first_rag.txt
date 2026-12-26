@@ -1,0 +1,20 @@
+
+== 1. 真实侧（llama-index-core 0.14.27，离线脚本化模型） ==
+- 回答文本: 离线答案：铜价上行会推高低压线束单价，需按季度跟踪铜价。
+- top 节点 (ref_doc_id, score): [('d_harness', 0.5647), ('d_pred', 0.559)]
+- docstore.docs 节点数: 6
+- index_struct.nodes_dict 条数: 6
+
+== 2. mini 侧（mini_llamaindex，同一语料 / 同一参数 / 同一 handler） ==
+- 回答文本: 离线答案：铜价上行会推高低压线束单价，需按季度跟踪铜价。
+- top 节点 (ref_doc_id, score): [('d_harness', 0.5647), ('d_pred', 0.559)]
+- docstore.docs 节点数: 6
+- index_struct.nodes_dict 条数: 6
+
+== 3. 对照小结 ==
+- 断言1：top1 (ref_doc_id, score) 两侧一致: True
+- 断言2：top2 (ref_doc_id, score) 两侧一致: True
+- 断言3：docstore 节点数两侧一致: True
+- 断言4：index_struct.nodes_dict 条数两侧一致: True
+- 断言5：回答文本两侧一致: True
+- 已知差异: 两侧 prompt 包装文本逐字不同（真实走 messages_to_prompt，mini 按 role 拼行）；node_id 真实侧为文档显式 doc_id，mini 侧复用 node_id，节点内部哈希口径也不同，故不比较 id 与 hash。

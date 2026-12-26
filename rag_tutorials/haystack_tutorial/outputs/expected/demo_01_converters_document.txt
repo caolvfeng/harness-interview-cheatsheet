@@ -1,0 +1,29 @@
+
+== 1. TextFileToDocument：默认 store_full_path=False 只存 basename ==
+- documents 数: 2
+- doc0 meta: {'file_path': '线束报价.txt', 'batch': '2026Q4', 'cat': '线束'}
+- doc0 content: 线束报价需拆分铜价、胶料、端子与人工四项。
+- doc0 id: fb0fe2d8f07165f5351f4685742fc66daf4955e9377a8d938b752f236f209f46
+
+== 2. store_full_path=True 时 meta['file_path'] 是完整路径（归一化后为 <WORK> 下） ==
+- file_path: <WORK>\demo_01\线束报价.txt
+
+== 3. Document 的字段与 id 算法（sha256） ==
+- 字段: ['id', 'content', 'blob', 'meta', 'score', 'embedding', 'sparse_embedding', 'multivector_embedding']
+- to_dict(flatten=True) 的键: ['batch', 'blob', 'cat', 'content', 'embedding', 'file_path', 'id', 'multivector_embedding', 'score', 'sparse_embedding']
+- meta 里与字段同名（score）的键在 flatten=True 时留在嵌套 meta 里: {'score': 999}
+- to_dict → from_dict 往返相等: True
+- replace 改 content 后 id 保持不变（dataclasses.replace 语义）: True
+- 用同内容重新构造 id 不同（因为 meta 不同 / id 由全部字段哈希）: True
+
+== 4. 真实侧对照（haystack 3.6.0） ==
+- 真实侧 doc0 id: fb0fe2d8f07165f5351f4685742fc66daf4955e9377a8d938b752f236f209f46
+- mini 侧 doc0 id: fb0fe2d8f07165f5351f4685742fc66daf4955e9377a8d938b752f236f209f46
+- 真实侧与 mini 侧 meta 一致: True
+- 断言：两侧 id 逐字符一致: True
+- 断言：两侧 to_dict(flatten=True) 一致: True
+
+== 5. 小结 ==
+- 断言：documents 数为 2: True
+- 断言：默认 meta.file_path 是 basename: True
+- 断言：batch meta 被合并进去: True

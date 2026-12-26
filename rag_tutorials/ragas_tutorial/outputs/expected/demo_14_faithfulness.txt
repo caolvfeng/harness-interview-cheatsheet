@@ -1,0 +1,30 @@
+demo_14_faithfulness — 回答 claim 对检索上下文的支持率
+
+== 1. 4 条共享样本：score + supported / unsupported claims ==
+- sample_0: {"reason": "1/1 claims supported by contexts", "score": 1.0, "supported_claims": ["华南冷链专线连接广州与深圳"], "unsupported_claims": []}
+- sample_1: {"reason": "1/1 claims supported by contexts", "score": 1.0, "supported_claims": ["自动分拣线每天可处理十二万件包裹"], "unsupported_claims": []}
+- sample_2: {"reason": "1/2 claims supported by contexts", "score": 0.5, "supported_claims": ["冷藏车厢的温控范围是二到八摄氏度"], "unsupported_claims": ["冷藏车厢每月消毒一次"]}
+- sample_3: {"reason": "0/1 claims supported by contexts", "score": 0.0, "supported_claims": [], "unsupported_claims": ["运营部经理是陈思远"]}
+
+== 2. 空回答：拆不出 claim，score 为 NaN ==
+- score: NaN
+- is_nan: true
+- reason: "response has no claims"
+
+== 3. 阈值敏感性：threshold=0.3 vs threshold=0.8 ==
+- threshold_0.3: [1.0, 1.0, 1.0, 0.0]
+- threshold_0.8: [1.0, 1.0, 0.5, 0.0]
+
+== 4. evaluate：批量聚合与 Markdown 报告 ==
+- aggregate: {"faithfulness": 0.625}
+## 指标聚合
+
+| 指标 | 均值 | 有效样本数 |
+| --- | --- | --- |
+| faithfulness | 0.625000 | 4 |
+
+
+== 结论 ==
+- Faithfulness = 被上下文支持的 claim 数 / 全部 claim 数；无 reference 真值参与。
+- 空回答拆不出 claim 记 NaN，聚合时按 NaN 过滤，不会被当成 0 分稀释。
+- 支持判定阈值越低，边界 claim 越容易被判支持；阈值口径需在讲义与报告里固定。

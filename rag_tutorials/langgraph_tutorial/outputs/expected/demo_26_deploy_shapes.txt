@@ -1,0 +1,35 @@
+
+== 1. 形态一：同步 invoke（无中断，一次跑完） ==
+- mini 返回键: ['amount', 'decision', 'draft']
+- mini decision: auto-approved
+- mini draft: 条款复核预算 12000 元
+
+== 2. 形态二：两段式 API（start → interrupt → resume） ==
+- mini start: {"interrupt": {"action": "approve", "amount": 12000.0}, "status": "interrupted", "thread_id": "flow-1"}
+- mini resume: {"decision": "review:approve", "result_keys": ["amount", "decision", "draft"], "status": "done"}
+
+== 3. 形态三：流式 SSE 事件序列（updates 逐节点一行） ==
+- mini 事件条数: 3
+- sse 行1: data: {"keys": ["draft"], "node": "intake"}
+- sse 行2: data: {"keys": ["decision"], "node": "review"}
+- sse 行3: data: {"keys": ["draft"], "node": "finalize"}
+
+== 4. 状态查询接口：挂起线程 / 已完成线程 / 不存在线程 ==
+- mini 挂起线程: {"interrupts": 1, "next": ["review"], "values_keys": ["amount", "decision", "draft"]}
+- mini 已完成线程: {"interrupts": 0, "next": [], "values_keys": ["amount", "decision", "draft"]}
+- mini 不存在线程: {"interrupts": 0, "next": [], "values_keys": []}
+
+== 5. 真实 langgraph 对照（status / 事件条数 / next 对齐） ==
+- real 同步键: ['amount', 'decision', 'draft']
+- real 同步 decision: auto-approved
+- real start: {"interrupt": {"action": "approve", "amount": 12000.0}, "status": "interrupted", "thread_id": "r-flow-1"}
+- real resume: {"decision": "review:approve", "result_keys": ["amount", "decision", "draft"], "status": "done"}
+- real 事件条数: 3
+- real 挂起线程: {"interrupts": 1, "next": ["review"], "values_keys": ["amount", "decision", "draft"]}
+- real 已完成线程: {"interrupts": 0, "next": [], "values_keys": ["amount", "decision", "draft"]}
+- real 不存在线程: {"interrupts": 0, "next": [], "values_keys": []}
+- same 同步键: True
+- same start 状态: True
+- same resume 状态: True
+- same 事件条数: True
+- same 挂起 next: True

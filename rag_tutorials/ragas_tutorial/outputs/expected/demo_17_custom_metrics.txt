@@ -1,0 +1,25 @@
+demo_17_custom_metrics — 自定义指标：离散档 / 方面评审 / 打分细则 / 自定义单轮指标
+
+== 1. DiscreteMetric：默认取值域与两种判定 ==
+- allowed_values: ["pass", "fail"]
+- output_type: "discrete"
+- verdict_pass: {"metadata": {"allowed_values": ["pass", "fail"], "verdict": "pass"}, "reason": "verdict='pass'", "score": 1.0}
+- verdict_fail: {"metadata": {"allowed_values": ["pass", "fail"], "verdict": "fail"}, "reason": "verdict='fail'", "score": 0.0}
+- empty_allowed_values_error: "ValidationError: allowed_values must not be empty"
+
+== 2. AspectCritic：方面二值评审 ==
+- aspect_good: {"reason": "aspect='事实一致性', verdicts=['pass']", "score": 1.0}
+- aspect_bad: {"reason": "aspect='事实一致性', verdicts=['fail']", "score": 0.0}
+
+== 3. RubricsScore：按细则分档匹配 ==
+- rubric_level: {"metadata": {"level": "5", "levels": ["5", "1"]}, "reason": "rubric level='5'", "score": 1.0}
+
+== 4. 自定义 SingleTurnMetric：KeyTermCoverage 走 evaluate() ==
+- custom_metric_contract: {"name": "key_term_coverage", "output_type": "continuous", "required_columns": ["user_input", "response"]}
+- aggregate: {"key_term_coverage": 0.556109}
+- sample_0: {"key_term_coverage": 0.470588}
+
+== 结论 ==
+- DiscreteMetric 第一档记 1.0、其余记 0.0；取值域为空时构造期抛 ValidationError。
+- AspectCritic 与 RubricsScore 同样继承 SingleTurnMetric，judge 脚本优先、缺省回落文本归一。
+- 自定义指标只需实现 name / required_columns / _score，即可直接传入 evaluate() 的 metrics 列表。

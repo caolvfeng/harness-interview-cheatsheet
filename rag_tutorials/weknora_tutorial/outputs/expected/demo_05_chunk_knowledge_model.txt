@@ -1,0 +1,36 @@
+
+== 5.1 支持的分块策略 ==
+- strategies: ["fixed", "heading", "parent_child", "faq", "table"]
+
+== 5.2 策略 fixed ==
+- chunk_count: 3
+- chunks: [{"content": "# 报销常见问题\n\n## 报销时限\n出差返程后 7 个工作日内提交报销，逾期须说明原因。\n\n## 标准问答\nQ: 住宿费标准是多少\nA: 一线城市 350 元/晚，其他城市 260 元/晚。\nQ: 餐补按什么标准\nA: 一线城市 60 元/", "heading_path": [], "id": "chk-0001", "kind": "text", "knowledge_id": "doc-1", "parent_id": "", "tokens": 120}, {"content": "补按什么标准\nA: 一线城市 60 元/天，其他城市 50 元/天。\n\n| 费用类别 | 一线城市 | 其他城市 |\n| --- | --- | --- |\n| 市内交通 | 80 元/天 | 50 元/天 |\n| 住宿 | 350 元/晚", "heading_path": [], "id": "chk-0002", "kind": "text", "knowledge_id": "doc-1", "parent_id": "", "tokens": 120}, {"content": "元/天 |\n| 住宿 | 350 元/晚 | 260 元/晚 |", "heading_path": [], "id": "chk-0003", "kind": "text", "knowledge_id": "doc-1", "parent_id": "", "tokens": 32}]
+
+== 5.2 策略 heading ==
+- chunk_count: 4
+- chunks: [{"content": "# 报销常见问题", "heading_path": ["报销常见问题"], "id": "chk-0004", "kind": "text", "knowledge_id": "doc-1", "parent_id": "", "tokens": 8}, {"content": "## 报销时限\n出差返程后 7 个工作日内提交报销，逾期须说明原因。", "heading_path": ["报销常见问题", "报销时限"], "id": "chk-0005", "kind": "text", "knowledge_id": "doc-1", "parent_id": "", "tokens": 34}, {"content": "## 标准问答\nQ: 住宿费标准是多少\nA: 一线城市 350 元/晚，其他城市 260 元/晚。\nQ: 餐补按什么标准\nA: 一线城市 60 元/天，其他城市 50 元/天。\n\n| 费用类别 | 一线城市 | 其他城市 |\n| --- |", "heading_path": ["报销常见问题", "标准问答"], "id": "chk-0006", "kind": "text", "knowledge_id": "doc-1", "parent_id": "", "tokens": 120}, {"content": "线城市 | 其他城市 |\n| --- | --- | --- |\n| 市内交通 | 80 元/天 | 50 元/天 |\n| 住宿 | 350 元/晚 | 260 元/晚 |", "heading_path": ["报销常见问题", "标准问答"], "id": "chk-0007", "kind": "text", "knowledge_id": "doc-1", "parent_id": "", "tokens": 86}]
+
+== 5.2 策略 parent_child ==
+- chunk_count: 5
+- chunks: [{"content": "# 报销常见问题\n## 报销时限\n出差返程后 7 个工作日内提交报销，逾期须说明原因。\n## 标准问答\nQ: 住宿费标准是多少\nA: 一线城市 350 元/晚，其他城市 260 元/晚。\nQ: 餐补按什么标准\nA: 一线城市 60 元/天，其他城市 50 元/天。\n\n| 费用类别 | 一线城市 | 其他城市 |\n| --- |\n线城市 | 其他城市 |\n| --- | --- | --- |\n| 市内交通 | 80 元/天 | 50 元/天 |\n| 住宿 | 350 元/晚 | 260 元/晚 |", "heading_path": [], "id": "chk-0008", "kind": "parent_text", "knowledge_id": "doc-1", "parent_id": "", "tokens": 251}, {"content": "# 报销常见问题", "heading_path": ["报销常见问题"], "id": "chk-0009", "kind": "text", "knowledge_id": "doc-1", "parent_id": "chk-0008", "tokens": 8}, {"content": "## 报销时限\n出差返程后 7 个工作日内提交报销，逾期须说明原因。", "heading_path": ["报销常见问题", "报销时限"], "id": "chk-0010", "kind": "text", "knowledge_id": "doc-1", "parent_id": "chk-0008", "tokens": 34}, {"content": "## 标准问答\nQ: 住宿费标准是多少\nA: 一线城市 350 元/晚，其他城市 260 元/晚。\nQ: 餐补按什么标准\nA: 一线城市 60 元/天，其他城市 50 元/天。\n\n| 费用类别 | 一线城市 | 其他城市 |\n| --- |", "heading_path": ["报销常见问题", "标准问答"], "id": "chk-0011", "kind": "text", "knowledge_id": "doc-1", "parent_id": "chk-0008", "tokens": 120}, {"content": "线城市 | 其他城市 |\n| --- | --- | --- |\n| 市内交通 | 80 元/天 | 50 元/天 |\n| 住宿 | 350 元/晚 | 260 元/晚 |", "heading_path": ["报销常见问题", "标准问答"], "id": "chk-0012", "kind": "text", "knowledge_id": "doc-1", "parent_id": "chk-0008", "tokens": 86}]
+
+== 5.2 策略 faq ==
+- chunk_count: 2
+- chunks: [{"content": "Q: 住宿费标准是多少\nA: 一线城市 350 元/晚，其他城市 260 元/晚。", "heading_path": ["住宿费标准是多少"], "id": "chk-0013", "kind": "faq", "knowledge_id": "doc-1", "parent_id": "", "tokens": 41}, {"content": "Q: 餐补按什么标准\nA: 一线城市 60 元/天，其他城市 50 元/天。", "heading_path": ["餐补按什么标准"], "id": "chk-0014", "kind": "faq", "knowledge_id": "doc-1", "parent_id": "", "tokens": 38}]
+
+== 5.2 策略 table ==
+- chunk_count: 3
+- chunks: [{"content": "费用类别 | 一线城市 | 其他城市", "heading_path": ["table-1"], "id": "chk-0015", "kind": "table_summary", "knowledge_id": "doc-1", "parent_id": "", "tokens": 18}, {"content": "市内交通 | 80 元/天 | 50 元/天", "heading_path": ["table-1"], "id": "chk-0016", "kind": "table_summary", "knowledge_id": "doc-1", "parent_id": "", "tokens": 22}, {"content": "住宿 | 350 元/晚 | 260 元/晚", "heading_path": ["table-1"], "id": "chk-0017", "kind": "table_summary", "knowledge_id": "doc-1", "parent_id": "", "tokens": 22}]
+
+== 5.3 heading_path 累积标题层级 ==
+- path: ["报销常见问题", "标准问答"]
+
+== 5.4 FAQ 对抽取 ==
+- pairs: [{"answer": "一线城市 350 元/晚，其他城市 260 元/晚。", "question": "住宿费标准是多少"}, {"answer": "一线城市 60 元/天，其他城市 50 元/天。", "question": "餐补按什么标准"}]
+
+== 5.5 父子块聚合（make_parent_child） ==
+- parent_count: 4
+- child_parent_ids: ["parent-1", "parent-2", "parent-3", "parent-4"]
+
+== 5.6 配置校验：overlap 不得大于等于 chunk_size ==
+- overlap_invalid: {"message": "overlap must be smaller than chunk_size"}

@@ -1,0 +1,13 @@
+
+== 27.1 RAG 批次评测（检索命中 + 拒答判定） ==
+- row: {"gold_refusal": false, "pred_refusal": false, "question": "审批权限如何划分", "recall@3": 0.3}
+- row: {"gold_refusal": true, "pred_refusal": true, "question": "和本制度无关的外星法律", "recall@3": 0.0}
+- refusal_accuracy: 1.0
+
+== 27.2 Agent 工具成功率 ==
+- agent_status: [{"status": "completed", "tools": ["kb_search"]}, {"status": "completed", "tools": ["kb_search"]}]
+- tool_success: 1.0
+
+== 27.3 人工抽检表（人工判定列留待标注，占位口径） ==
+- spot: {"answer": "按职级与金额分级审批", "citations": 1, "faithfulness": "待人工核", "human_verdict": "待标注", "question": "审批权限如何划分"}
+- spot: {"answer": "费用发生后规定时限内提交", "citations": 1, "faithfulness": "待人工核", "human_verdict": "待标注", "question": "报销时限是多久"}

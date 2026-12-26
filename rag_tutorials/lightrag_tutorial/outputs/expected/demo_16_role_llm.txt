@@ -1,0 +1,21 @@
+
+== 16.1 角色枚举与默认路由表 ==
+- role_values: ["extract", "query", "keywords", "vlm"]
+- role_names: {"extract": "extract", "keywords": "keywords", "query": "query", "vlm": "vlm"}
+- model_routes: {"extract": "scripted-extract-model", "keywords": "scripted-keywords-model", "query": "scripted-query-model", "vlm": "scripted-vlm-model"}
+
+== 16.2 一次导入 + 查询后的路由计数与用量 ==
+- summary: {"model_routes": {"extract": "scripted-extract-model", "keywords": "scripted-keywords-model", "query": "scripted-query-model", "vlm": "scripted-vlm-model"}, "routes": {"extract": 4, "keywords": 1, "query": 1, "vlm": 0}, "token_usage": {"calls": 6, "prompt_tokens": 1630, "response_tokens": 966}}
+- routes: {"extract": 4, "keywords": 1, "query": 1, "vlm": 0}
+- token_usage: {"calls": 6, "prompt_tokens": 1630, "response_tokens": 966}
+
+== 16.3 ScriptedLLM 队列耗尽：空串与剩余条数 ==
+- first_response: "第一条脚本回答"
+- second_response: ""
+- remaining: {"query": 0}
+- calls: 2
+
+== 16.4 真实侧口径（只读锚点，未运行真实模型） ==
+- real_role_keys: ["extract", "keyword", "query", "vlm"]
+- real_env_prefixes: ["EXTRACT", "KEYWORD", "QUERY", "VLM"]
+- fallback: "未配置角色回落基础 llm_model_func；mini 未配置角色为空脚本 ScriptedLLM，返回空串并记账"

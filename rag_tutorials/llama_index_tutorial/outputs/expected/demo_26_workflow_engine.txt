@@ -1,0 +1,21 @@
+
+== 1. 真实侧：StartEvent 扇出两个 TaskEvent，collect_events 收齐后 StopEvent ==
+- Workflow.__module__: workflows.workflow
+- 汇聚结果: ['a', 'b']
+
+== 2. 真实侧：永不发 StopEvent 的拓扑（超时观察） ==
+- 异常类型: workflows.errors.WorkflowTimeoutError
+- 异常文案（前 40 字）: Operation timed out after 2.0 seconds. N
+
+== 3. mini 侧：同名事件流 ==
+- Workflow.__module__: mini_llamaindex.workflow
+- 汇聚结果: ['a', 'b']
+
+== 4. mini 侧：队列耗尽但无 StopEvent ==
+- 异常类型: mini_llamaindex.workflow.WorkflowRuntimeError
+- 异常文案: no stop event
+
+== 5. 对照小结 ==
+- 一致性 汇聚结果一致: True
+- 一致性 扇出/汇聚机制一致: True
+- 已知差异: 真实 Workflow 实体在独立包 workflows（core 仅一行再导出），构造期静态校验事件拓扑（produced/consumed 配对、必须出现 StopEvent），运行期不发 StopEvent 超时抛 WorkflowTimeoutError；mini 是单线程顺序主循环，无静态拓扑校验，队列耗尽抛 WorkflowRuntimeError(no stop event)；真实 collect_events 按 Counter 计数重复类型，mini 每种期望类型只取一条，同类多事件需拆成不同类型

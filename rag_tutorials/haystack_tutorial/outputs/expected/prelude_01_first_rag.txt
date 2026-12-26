@@ -1,0 +1,19 @@
+
+== 1. mini 侧：7 个组件 + 6 条连线 ==
+- 写入文档数: 6
+- 组件数 / 连线数: (7, 7)
+- mini 命中文档 id: ['doc::d_alum']
+- mini 答案文本: 线束单价随铜价上行，通常按季度调价[1]。
+- mini 引用编号 source_index: [1]
+
+== 2. 真实侧（haystack 3.6.0）并排 ==
+- 真实侧写入文档数: 6
+- real 命中文档 id: ['doc::d_alum']
+- real 答案文本: 线束单价随铜价上行，通常按季度调价[1]。
+- real 引用编号 source_index: [1]
+
+== 3. 小结 ==
+- 管道输入端口: ['expand_reference_ranges', 'filters', 'filters', 'generation_kwargs', 'meta', 'pattern', 'query', 'query', 'query', 'reference_pattern', 'return_embedding', 'scale_score', 'scale_score', 'streaming_callback', 'template', 'template_variables', 'text', 'tools', 'tools_strict', 'top_k', 'top_k', 'top_k']
+- 管道叶子输出端口: ['answer', 'q_embed']
+- 断言：答案带了 1 篇被引用文档: True
+- 断言：被引文档 referenced=True: True

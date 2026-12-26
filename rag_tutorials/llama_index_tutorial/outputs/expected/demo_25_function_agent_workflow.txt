@@ -1,0 +1,25 @@
+
+== 1. 真实侧：FunctionAgent 用脚本化 FC LLM 跑通一轮工具调用 ==
+- FunctionAgent 最终答案: 线束单价 12.5 元
+- FC LLM 调用次数: 2
+
+== 2. 真实侧：AgentWorkflow 单代理编排再跑一次 ==
+- AgentWorkflow 最终答案: 线束单价 12.5 元
+
+== 3. 真实侧：普通 LLM 传给 FunctionAgent 的校验报错 ==
+- 异常类型: ValueError
+- 异常文案: LLM must be a FunctionCallingLLM
+
+== 4. mini 侧：ScriptedFunctionLLM + FunctionAgent 同流程 ==
+- FunctionAgent 最终答案: 线束单价 12.5 元
+- FC LLM 规划次数: 2
+- AgentWorkflow 最终答案: 线束单价 12.5 元
+
+== 5. mini 侧：普通 LLM 缺少 plan 协议的报错 ==
+- 异常类型: TypeError
+- 异常文案: LLM must implement plan()
+
+== 6. 对照小结 ==
+- 一致性 单代理答案一致: True
+- 一致性 FC 调用次数一致: True
+- 已知差异: 真实侧校验 llm.metadata.is_function_calling_model，不满足抛 ValueError；mini 侧校验 LLM 是否实现 plan() 方法，缺失抛 TypeError；真实 FunctionAgent/AgentWorkflow 跑在 Workflow 事件循环上（async handler），mini 侧是同步循环，handoff 工具名约定为 transfer_to_<name>

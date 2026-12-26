@@ -1,0 +1,18 @@
+
+== 4.1 八种分块模板逐一运行 ==
+- template: {"first_chunk": {"content": "线束选型原则：铜价联动条款怎么谈，报价评审要关注哪些口径。\n年降假设对齐：良率口径统一，包装物流如何分档计费。\n材料选型权衡：轻量化收益与焊接工艺成本分别怎么算。", "doc_name": "naive.txt", "id": "chunk-0001", "page_num": 1, "title_path": "", "tokens": 57}, "method": "naive", "stats": {"avg_tokens": 57.0, "chunks": 1, "max_tokens": 57, "pages": [1], "tokens": 57}}
+- template: {"first_chunk": {"content": "问：铜价上涨如何影响线束？\n答：每上涨 10%，线束单价上涨 4% 到 6%。", "doc_name": "qa.txt", "id": "chunk-0002", "page_num": 1, "title_path": "", "tokens": 28}, "method": "qa", "stats": {"avg_tokens": 25.0, "chunks": 2, "max_tokens": 28, "pages": [1], "tokens": 50}}
+- template: {"first_chunk": {"content": "料号 | 单价 | 年降 :: 端子 | 0.32 | 3%", "doc_name": "table.txt", "id": "chunk-0004", "page_num": 1, "title_path": "", "tokens": 21}, "method": "table", "stats": {"avg_tokens": 21.5, "chunks": 2, "max_tokens": 22, "pages": [1], "tokens": 43}}
+- template: {"first_chunk": {"content": "第一条\n 适用范围与口径。", "doc_name": "laws.txt", "id": "chunk-0006", "page_num": 1, "title_path": "", "tokens": 10}, "method": "laws", "stats": {"avg_tokens": 9.0, "chunks": 3, "max_tokens": 10, "pages": [1], "tokens": 27}}
+- template: {"first_chunk": {"content": "背景正文一行。", "doc_name": "manual.txt", "id": "chunk-0009", "page_num": 1, "title_path": "第一章 概述", "tokens": 5}, "method": "manual", "stats": {"avg_tokens": 6.0, "chunks": 3, "max_tokens": 8, "pages": [1], "tokens": 18}}
+- template: {"first_chunk": {"content": "背景正文一行。", "doc_name": "book.txt", "id": "chunk-0012", "page_num": 1, "title_path": "第一章 概述", "tokens": 5}, "method": "book", "stats": {"avg_tokens": 6.0, "chunks": 3, "max_tokens": 8, "pages": [1], "tokens": 18}}
+- template: {"first_chunk": {"content": "背景正文一行。", "doc_name": "paper.txt", "id": "chunk-0015", "page_num": 1, "title_path": "第一章 概述", "tokens": 5}, "method": "paper", "stats": {"avg_tokens": 6.0, "chunks": 3, "max_tokens": 8, "pages": [1], "tokens": 18}}
+- template: {"first_chunk": {"content": "整篇一块：BOM 成本测算中电子电器占比提升到 35%，域控制器与传感器是主要增量。", "doc_name": "one.txt", "id": "chunk-0018", "page_num": 1, "title_path": "", "tokens": 30}, "method": "one", "stats": {"avg_tokens": 30.0, "chunks": 1, "max_tokens": 30, "pages": [1], "tokens": 30}}
+
+== 4.2 naive 模板：chunk_token_num 与 overlap 对块数的影响 ==
+- naive_window: {"chunk_token_num": 100, "overlap": 16, "second_chunk": null, "stats": {"avg_tokens": 57.0, "chunks": 1, "max_tokens": 57, "pages": [1], "tokens": 57}}
+- naive_window: {"chunk_token_num": 8, "overlap": 0, "second_chunk": {"content": "年降假设对齐：良率口径统一，包装物流如何分档计费。", "doc_name": "naive.txt", "id": "chunk-0021", "page_num": 1, "title_path": "", "tokens": 18}, "stats": {"avg_tokens": 19.0, "chunks": 3, "max_tokens": 21, "pages": [1], "tokens": 57}}
+- naive_window: {"chunk_token_num": 8, "overlap": 4, "second_chunk": {"content": "哪些口径。\n年降假设对齐：良率口径统一，包装物流如何分档计费。", "doc_name": "naive.txt", "id": "chunk-0024", "page_num": 1, "title_path": "", "tokens": 22}, "stats": {"avg_tokens": 21.6667, "chunks": 3, "max_tokens": 22, "pages": [1], "tokens": 65}}
+
+== 4.3 未知分块模板抛 ValidationError ==
+- unknown_method: {"error_type": "ValidationError", "message": "unknown chunk method: general", "raised": true}

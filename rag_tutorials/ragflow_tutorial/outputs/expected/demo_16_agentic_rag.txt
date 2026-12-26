@@ -1,0 +1,14 @@
+
+== 正常工具循环：search_chunks → grep_chunks → think → todo_write ==
+- answer: "结合已检索依据作答。"
+- iterations: 4
+- used_tools: ["grep_chunks", "search_chunks", "think", "todo_write"]
+- steps: [{"args": {"query": "铜价 线束 报价"}, "result_size": 5, "step": 1, "tool": "search_chunks"}, {"args": {"pattern": "铝合金"}, "result_size": 1, "step": 2, "tool": "grep_chunks"}, {"args": {"thought": "线束与材料两类依据已定位，可以汇总"}, "result_size": 1, "step": 3, "tool": "think"}, {"args": {"todos": ["复核 BOM 增量假设"]}, "result_size": 1, "step": 4, "tool": "todo_write"}]
+- citations: [{"chunk_id": "chunk-0001", "doc_name": "d_harness"}, {"chunk_id": "chunk-0004", "doc_name": "d_quote"}, {"chunk_id": "chunk-0003", "doc_name": "d_bom"}, {"chunk_id": "chunk-0005", "doc_name": "d_pred"}, {"chunk_id": "chunk-0002", "doc_name": "d_alum"}, {"chunk_id": "chunk-0002", "doc_name": ""}]
+- evidence: [{"result_size": 5, "tool": "search_chunks"}, {"result_size": 1, "tool": "grep_chunks"}, {"result_size": 1, "tool": "think"}, {"result_size": 1, "tool": "todo_write"}]
+
+== 迭代上限：plan 长于 max_iterations，记 stop=max_iterations ==
+- steps: [{"args": {"query": "材料成本预测"}, "result_size": 5, "step": 1, "tool": "search_chunks"}, {"args": {"pattern": "碳酸锂"}, "result_size": 1, "step": 2, "tool": "grep_chunks"}, {"reason": "max_iterations", "step": 3, "tool": "stop"}]
+- iterations: 3
+- used_tools: ["grep_chunks", "search_chunks"]
+- answer: "依据召回分块作答 [ID:0]"

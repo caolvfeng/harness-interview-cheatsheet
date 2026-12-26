@@ -1,0 +1,23 @@
+
+== 1. Command(update, goto='left')：节点自带跳转，替代普通出边 ==
+- mini: {"log": ["router", "left"], "route": "x"}
+- real: {"log": ["router", "left"], "route": "x"}
+- same: True
+
+== 2. Command(goto=[...])：同一节点派发两个后继并行执行 ==
+- mini: {"log": ["p1", "p2"], "route": "x"}
+- real: {"log": ["p1", "p2"], "route": "x"}
+- same: True
+
+== 3. 条件边返回 Send 列表：map 扇出，reducer 汇总 items ==
+- mini invoke: {"items": ["v1", "v2", "v3"]}
+- mini updates 条数: 3
+- mini updates: [{"work": {"items": ["v1"]}}, {"work": {"items": ["v2"]}}, {"work": {"items": ["v3"]}}]
+- real invoke: {"items": ["v1", "v2", "v3"]}
+- real updates 条数: 3
+- real updates: [{"work": {"items": ["v1"]}}, {"work": {"items": ["v2"]}}, {"work": {"items": ["v3"]}}]
+- same: True
+
+== 4. 失败路径：节点直接返回 Send 列表（Send 只能来自条件边 path） ==
+- mini: InvalidUpdateError: Expected dict, got [Send(node='work', arg={'n': 1})]
+- real: InvalidUpdateError: Expected dict, got [Send(node='work', arg={'n': 1})]

@@ -1,0 +1,32 @@
+
+== 1. 底层检索器（r1 top_k=2，r2 top_k=3） ==
+- 真实侧 可用融合模式 FUSION_MODES: ['reciprocal_rerank', 'relative_score', 'dist_based_score', 'simple']
+- mini 侧 可用融合模式: ['reciprocal_rerank', 'relative_score', 'dist_based_score', 'simple']
+
+== 2. reciprocal_rerank 融合（num_queries=1） ==
+- 真实侧 RRF 结果: [(0.0333, 'd_harness'), (0.0328, 'd_logi'), (0.0161, 'd_pred')]
+- 真实侧 暴露 last_queries 属性: False
+- mini 侧 RRF 结果: [(0.0333, 'd_harness'), (0.0328, 'd_logi'), (0.0161, 'd_pred')]
+- mini 侧 last_queries: ['线束 铜价 单价 上涨']
+- 断言 RRF 融合后结果条数一致: 真实=3 mini=3 same=True
+- 断言 RRF top1 命中文档一致: 真实=d_harness mini=d_harness same=True
+- 断言 RRF top1 融合分数一致: 真实=0.0333 mini=0.0333 same=True
+- 断言 RRF (score, ref) 序列一致: 真实=[(0.0333, 'd_harness'), (0.0328, 'd_logi'), (0.0161, 'd_pred')] mini=[(0.0333, 'd_harness'), (0.0328, 'd_logi'), (0.0161, 'd_pred')] same=True
+
+== 3. relative_score 融合（num_queries=2） ==
+- 真实侧 relative_score 条数: 3
+- 真实侧 relative_score 分数多重集(升序): [0.0, 0.5, 0.5]
+- 真实侧 query 生成 LLM 调用次数: 1
+- mini 侧 relative_score 条数: 3
+- mini 侧 relative_score 分数多重集(升序): [0.0, 0.5, 0.5]
+- mini 侧 query 生成 LLM 调用次数: 1
+- 断言 扩展问题生成 LLM 调用次数一致: 真实=1 mini=1 same=True
+- 断言 relative_score 结果条数一致: 真实=3 mini=3 same=True
+- 断言 relative_score 分数多重集一致: 真实=[0.0, 0.5, 0.5] mini=[0.0, 0.5, 0.5] same=True
+
+== 4. 对照小结 ==
+- 一致性断言通过数: 7 / 7
+- 已知差异 1: mini 不支持检索器权重：权重恒为 1；真实侧 QueryFusionRetriever 可传 retriever_weights 按权重加权各检索器贡献。
+- 已知差异 2: dist_based_score 口径：mini 复用 relative_score 的 MinMax 归一化实现；真实侧按分数均值 ±3σ 的距离分做融合。
+- 已知差异 3: relative_score 平局/零分节点的 tie-break 顺序不稳定：mini 以随机 uuid 节点 id 排序，真实按结果集插入顺序；因此本案例对 relative_score 只比较条数与分数多重集，不比较文档顺序。
+- 已知差异 4: 真实侧不暴露 last_queries；mini 通过 last_queries 记录本轮生成的扩展问题。

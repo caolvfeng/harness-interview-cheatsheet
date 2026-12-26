@@ -1,0 +1,18 @@
+
+== 12.1 默认脑：一轮 kb_search 后收口（completed） ==
+- result: {"answer": "## 出差申请与审批权限；## 采购方式与报价评审", "status": "completed", "steps": [{"action": "kb_search", "observation": "## 出差申请与审批权限；## 采购方式与报价评审", "thought": "需要在知识库中检索证据。"}, {"action": null, "observation": "", "thought": "已有足够证据，收口回答。"}], "used_tools": ["kb_search"]}
+
+== 12.2 脚本化 plan：kb_search → web_search 多步后收口 ==
+- result: {"answer": "[web] 联网检索「审批权限和联网标准」的占位结果（mini 不接真实搜索）", "status": "completed", "steps": [{"action": "kb_search", "observation": "## 出差申请与审批权限；## 账号与权限", "thought": "按计划第 1 步调用 kb_search。"}, {"action": "web_search", "observation": "[web] 联网检索「审批权限和联网标准」的占位结果（mini 不接真实搜索）", "thought": "按计划第 2 步调用 web_search。"}, {"action": null, "observation": "", "thought": "已有足够证据，收口回答。"}], "used_tools": ["kb_search", "web_search"]}
+
+== 12.3 max_steps=1：未收口即触步数上限（max_steps） ==
+- result: {"answer": "", "status": "max_steps", "steps": [{"action": "kb_search", "observation": "## 报销材料与流程；## 出差申请与审批权限", "thought": "需要在知识库中检索证据。"}], "used_tools": ["kb_search"]}
+
+== 12.4 repeat_last：重复末动作观察无变化，触 no_new_evidence ==
+- result: {"answer": "# 供应商准入与考核办法；## 适用范围", "status": "no_new_evidence", "steps": [{"action": "kb_search", "observation": "# 供应商准入与考核办法；## 适用范围", "thought": "按计划第 1 步调用 kb_search。"}, {"action": "kb_search", "observation": "# 供应商准入与考核办法；## 适用范围", "thought": "重复上一动作 kb_search（演示无新证据收口）。"}], "used_tools": ["kb_search"]}
+
+== 12.5 reject_tool：首轮打被拒工具，错误进观察后继续收口 ==
+- result: {"answer": "tool failed: tool ghost_tool not found", "status": "completed", "steps": [{"action": "ghost_tool", "observation": "tool failed: tool ghost_tool not found", "thought": "尝试调用 ghost_tool（演示不存在 / 被拒工具分支）。"}, {"action": null, "observation": "", "thought": "已有足够证据，收口回答。"}], "used_tools": ["ghost_tool"]}
+
+== 12.6 五态口径 ==
+- statuses: ["completed", "max_steps", "no_new_evidence", "pending_approval", "failed"]

@@ -1,0 +1,28 @@
+
+== 6.1 KV 画像存储：写 → 读 → 删 ==
+- after_upsert_count: 1
+- read_back: "演示画像"
+- after_delete_count: 0
+
+== 6.2 向量存储：写 → 读 → 删 ==
+- after_upsert_count: 1
+- read_back: ["chk-9999"]
+- after_delete_count: 0
+
+== 6.3 图存储：写 → 读 → 删 ==
+- after_upsert_stats: {"described_nodes": 1, "edges": 1, "nodes": 2}
+- neighbors: ["另一实体"]
+- after_delete_stats: {"described_nodes": 0, "edges": 0, "nodes": 0}
+
+== 6.4 文档状态存储：写 → 读 → 删 ==
+- after_upsert_count: 1
+- read_back: "pending"
+- after_delete_count: 0
+
+== 6.5 引擎基线：插入 4 篇 → 删除 doc-b 前后对比 ==
+- before_delete: {"chunks": 4, "docstatus": {"failed": 0, "pending": 0, "processed": 4, "processing": 0}, "documents": 4, "entities": 13, "entity_kv": 13, "graph": {"described_nodes": 13, "edges": 11, "nodes": 13}, "llm_cache": {"hits": 0, "misses": 0, "size": 0}, "relation_kv": 11, "relations": 11, "vectors": 28}
+- delete_result: {"deleted_chunks": 1, "deleted_entities": 3, "deleted_relations": 3}
+- after_delete: {"chunks": 3, "docstatus": {"failed": 0, "pending": 0, "processed": 3, "processing": 0}, "documents": 3, "entities": 10, "entity_kv": 10, "graph": {"described_nodes": 10, "edges": 8, "nodes": 10}, "llm_cache": {"hits": 0, "misses": 0, "size": 0}, "relation_kv": 8, "relations": 8, "vectors": 21}
+
+== 6.6 真实侧默认后端 ==
+- default_backends: {"doc_status": "JsonDocStatusStorage", "graph": "NetworkXStorage", "kv": "JsonKVStorage", "vector": "NanoVectorDBStorage"}

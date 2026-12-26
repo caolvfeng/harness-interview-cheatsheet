@@ -1,0 +1,53 @@
+
+== 1. PromptHelper（context_window=2048, num_output=50） ==
+- 真实侧 context_window / num_output: 2048 / 50
+- 真实侧 chunk_overlap_ratio: 0.1
+- 真实侧 是否暴露 max_input_size 属性: False
+- mini 侧 context_window / num_output: 2048 / 50
+- mini 侧 max_input_size: 1998
+- 断言 context_window 一致: 真实=2048 mini=2048 same=True
+- 断言 num_output 预留一致: 真实=50 mini=50 same=True
+
+== 2. text_qa_template 格式化 ==
+- 模板占位符: ['context_str', 'query_str']
+- 真实侧 完整 prompt 长度: 296
+- mini 侧 完整 prompt 长度: 296
+- 真实侧 完整 prompt 前 80 字: 'Context information is below.\n---------------------\n线束选型：铜价每上涨 10%，低压线束单价大约上涨 4%'
+- 断言 格式化后完整 prompt 一致: 真实=Context information is below.
+---------------------
+线束选型：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%。
+材料选型：铝合金冲压件比钢板件轻 30% 左右，但材料单价高 20%。
+BOM 成本测算：整车 BOM 中电子电器占比提升到 35%。
+供应商报价分析：报价差异常来自良率假设与年降条款。
+---------------------
+Given the context information and not prior knowledge, answer the query.
+Query: 成本构成
+Answer:  mini=Context information is below.
+---------------------
+线束选型：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%。
+材料选型：铝合金冲压件比钢板件轻 30% 左右，但材料单价高 20%。
+BOM 成本测算：整车 BOM 中电子电器占比提升到 35%。
+供应商报价分析：报价差异常来自良率假设与年降条款。
+---------------------
+Given the context information and not prior knowledge, answer the query.
+Query: 成本构成
+Answer:  same=True
+
+== 3. repack 装箱（4 个短节点） ==
+- 真实侧 装箱数（返回 List[str]）: 1
+- mini 侧 装箱数（返回 List[List[NodeWithScore]]）: 1
+- 断言 repack 装箱数一致: 真实=1 mini=1 same=True
+
+== 4. compact 合成器（PromptHelper 装箱） ==
+- 真实侧 LLM 调用次数: 1
+- 真实侧 回答: 'ANSWER'
+- mini 侧 LLM 调用次数: 1
+- mini 侧 回答: 'ANSWER'
+- 断言 compact 模式 LLM 调用次数一致: 真实=1 mini=1 same=True
+- 断言 合成回答文本一致: 真实=ANSWER mini=ANSWER same=True
+
+== 5. 对照小结 ==
+- 一致性断言通过数: 6 / 6
+- 已知差异 1: 真实侧 PromptHelper 没有 max_input_size 属性，可用上下文在切块时临时扣除模板 token；mini 直接以 context_window - num_output 作为 max_input_size。
+- 已知差异 2: repack 返回结构不同：真实侧返回重打包后的文本块列表 List[str]；mini 返回按箱分组的节点列表 List[List[NodeWithScore]]。
+- 探测备注: 实测真实侧 PromptHelper(context_window=200, num_output=50) 在 refine/compact 装箱时会因扣除模板 token 后 chunk_size 为负而抛 ValueError，本案例按可用口径取 2048/50。

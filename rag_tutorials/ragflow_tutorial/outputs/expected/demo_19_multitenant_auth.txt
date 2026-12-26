@@ -1,0 +1,24 @@
+
+== 租户 API Key 形态 ==
+- tenant_a: {"api_key": "sk--0001-key", "id": "tenant-0001", "name": "成本工程部"}
+- tenant_b: {"api_key": "sk--0002-key", "id": "tenant-0002", "name": "外部供应商"}
+
+== 跨租户访问被拒（PermissionDeniedError） ==
+- kb_cross: {"message": "knowledgebase kb-0001 belongs to another tenant", "raised": "PermissionDeniedError"}
+- doc_cross: {"message": "document doc-0001 belongs to another tenant", "raised": "PermissionDeniedError"}
+
+== 资源不存在（NotFoundError） ==
+- kb_missing: {"message": "knowledgebase not found: kb-9999", "raised": "NotFoundError"}
+- doc_missing: {"message": "document not found: doc-9999", "raised": "NotFoundError"}
+
+== list_chunks 按 tenant_id 过滤 ==
+- chunks_tenant_a: ["chunk-0001"]
+- chunks_tenant_b: ["chunk-0002"]
+- isolated: []
+
+== 知识库列表隔离与全局统计 ==
+- kbs_tenant_a: ["内部知识库"]
+- kbs_tenant_b: ["外部知识库"]
+- chunk_count_a: 1
+- chunk_count_b: 1
+- db_stats: {"chunks": 2, "conversations": 0, "docs": 2, "kbs": 2, "models": 0, "tasks": 0, "tenants": 2}

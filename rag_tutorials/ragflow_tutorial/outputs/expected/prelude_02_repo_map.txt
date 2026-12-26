@@ -1,0 +1,21 @@
+
+== 0.1.1 mini_ragflow 包内 Python 文件与真实 Go 锚点对照 ==
+- mini_python_files: [{"mini_file": "__init__.py", "real_anchor": "包入口：re-export 全部公开符号（真实侧由 internal/server 装配路由与依赖）"}, {"mini_file": "agent.py", "real_anchor": "internal/agent（工具循环/规划/证据）、internal/mcp"}, {"mini_file": "chunker.py", "real_anchor": "internal/parser/splitter、internal/parser/chunk"}, {"mini_file": "deepdoc.py", "real_anchor": "internal/deepdoc（版面分析、表格结构、OCR、阅读顺序）"}, {"mini_file": "dialog.py", "real_anchor": "internal/service（会话管理、prompt 组装、reference、拒答）"}, {"mini_file": "docengine.py", "real_anchor": "internal/engine（Infinity/ES/OpenSearch 后端抽象）"}, {"mini_file": "embedding.py", "real_anchor": "internal/service（embedding 模型驱动）、internal/engine（向量索引）"}, {"mini_file": "entities.py", "real_anchor": "internal/entity/dataset.go、document.go、tenant.go、tenant_model.go"}, {"mini_file": "errors.py", "real_anchor": "internal/handler、internal/common（错误类型与 code）"}, {"mini_file": "evalmetrics.py", "real_anchor": "internal/observability 与检索/生成评测脚本"}, {"mini_file": "knowledge.py", "real_anchor": "internal/agentic_rag（GraphRAG）、摄取管线 RAPTOR 层级编译"}, {"mini_file": "llm.py", "real_anchor": "internal/service（OpenAI 兼容模型驱动、SSE 流式）"}, {"mini_file": "queue.py", "real_anchor": "internal/ingestion（broker/租约/心跳/重试/过期回收）"}, {"mini_file": "repo.py", "real_anchor": "internal/dao（GORM 仓储）、internal/service（访问层）"}, {"mini_file": "retrieval.py", "real_anchor": "internal/rag（向量/全文召回、RRF、rerank、阈值过滤）"}, {"mini_file": "security.py", "real_anchor": "internal/permission、internal/handler（上传校验）、internal/common/http.go（SSRF）"}, {"mini_file": "workflow.py", "real_anchor": "internal/agent/canvas、internal/agent/component"}]
+- mini_file_count: 17
+
+== 0.1.2 mini_ragflow 版本 ==
+- version: "0.1.0"
+
+== 0.1.3 真实 RAGFlow 仓库规模（commit 229eb4dc，硬编码实测） ==
+- internal_go_files: 4254
+- internal_go_lines: 1329168
+- cmd_go_files: 9
+- cmd_go_lines: 1290
+- sdk_python_files: 21
+
+== 0.1.4 多语言读法口径 ==
+- languages: ["Go：internal/ + cmd/，服务端解析、引擎、检索、Agent 全部在 Go", "Python：sdk/python/ragflow_sdk（SDK）与 test/ 下用例，无独立 Python 服务", "TypeScript：web/ 前端（不在本教程稀疏检出内，仅作概念引用）"]
+
+== 0.1.5 真实源码检出位置（只读锚点，不在快照中探测是否存在） ==
+- refs_dir: "../_refs/ragflow（Windows 为 ../_refs/ragflow_src）"
+- refs_note: "按 README 的稀疏检出命令自行准备，教程不依赖其可导入"

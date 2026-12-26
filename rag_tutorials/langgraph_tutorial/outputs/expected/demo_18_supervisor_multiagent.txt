@@ -1,0 +1,13 @@
+
+== 1. Supervisor 两轮调度轨迹（mini） ==
+- mini log: ['supervisor: 第 1 轮派给 worker_a', 'worker_a: 检索到 d_harness：线束选型：铜价每上涨 10%，低压线', 'supervisor: 第 2 轮派给 worker_b', 'worker_b: 核算线束单价区间，复核报价良率假设与年降条款', 'supervisor: 已完成 2 轮调度，收口']
+- mini messages: ['ai', 'ai']
+
+== 2. 真实 langgraph 对照 ==
+- real log: ['supervisor: 第 1 轮派给 worker_a', 'worker_a: 检索到 d_harness：线束选型：铜价每上涨 10%，低压线', 'supervisor: 第 2 轮派给 worker_b', 'worker_b: 核算线束单价区间，复核报价良率假设与年降条款', 'supervisor: 已完成 2 轮调度，收口']
+- real messages: ['ai', 'ai']
+- same: True
+
+== 3. 失败路径：Command.goto 指向不存在的节点 ==
+- mini: InvalidUpdateError: Command.goto target 'ghost_worker' not found in graph.
+- real: 未报错

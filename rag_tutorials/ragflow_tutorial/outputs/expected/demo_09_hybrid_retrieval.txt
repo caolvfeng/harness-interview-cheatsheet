@@ -1,0 +1,26 @@
+
+== 多路召回 hybrid_search ==
+- hybrid: {"chunks": ["chunk-0001", "chunk-0004", "chunk-0003", "chunk-0005", "chunk-0002"], "scores": [1.0, 0.3012, 0.1104, 0.102, 0.0], "stats": {"fused": 5, "kept": 5, "keyword_hits": 5, "rerank": 0, "vector_hits": 5}}
+- vector: {"chunks": ["chunk-0001", "chunk-0004", "chunk-0003", "chunk-0005", "chunk-0002"], "scores": [0.4899, 0.1849, 0.1803, 0.1666, 0.0], "stats": {"fused": 5, "kept": 5, "keyword_hits": 5, "rerank": 0, "vector_hits": 5}}
+- keyword: {"chunks": ["chunk-0001", "chunk-0004", "chunk-0002", "chunk-0003", "chunk-0005"], "scores": [5.4387, 1.4611, 0.0, 0.0, 0.0], "stats": {"fused": 5, "kept": 5, "keyword_hits": 5, "rerank": 0, "vector_hits": 5}}
+
+== rrf_fuse 手算小例子 ==
+- rankings: {"keyword": ["chunk-0004", "chunk-0006", "chunk-0001"], "vector": ["chunk-0001", "chunk-0004", "chunk-0003"]}
+- rrf: [{"chunk_id": "chunk-0004", "score": 0.0325}, {"chunk_id": "chunk-0001", "score": 0.0323}, {"chunk_id": "chunk-0006", "score": 0.0161}, {"chunk_id": "chunk-0003", "score": 0.0159}]
+
+== weighted_fuse 归一化 ==
+- vector_hits: [["chunk-0001", 0.9], ["chunk-0004", 0.2]]
+- keyword_hits: [["chunk-0004", 0.8], ["chunk-0006", 0.5]]
+- weighted: [{"chunk_id": "chunk-0004", "score": 0.7667}, {"chunk_id": "chunk-0006", "score": 0.4375}, {"chunk_id": "chunk-0001", "score": 0.3}]
+
+== rerank 覆盖度重排 ==
+- reranked: [{"chunk_id": "chunk-0002", "score": 1.2}, {"chunk_id": "chunk-0001", "score": 0.1}, {"chunk_id": "chunk-0003", "score": 0.1}, {"chunk_id": "chunk-0004", "score": 0.1}, {"chunk_id": "chunk-0005", "score": 0.1}, {"chunk_id": "chunk-0006", "score": 0.1}]
+
+== hybrid rerank=True 统计 ==
+- rerank_off: {"chunks": ["chunk-0002", "chunk-0006", "chunk-0003", "chunk-0005", "chunk-0001"], "scores": [1.0, 0.1865, 0.0757, 0.0757, 0.0423], "stats": {"fused": 5, "kept": 5, "keyword_hits": 5, "rerank": 0, "vector_hits": 4}}
+- rerank_on: {"chunks": ["chunk-0002", "chunk-0006", "chunk-0003", "chunk-0005", "chunk-0001"], "scores": [1.3, 0.0373, 0.0151, 0.0151, 0.0085], "stats": {"fused": 5, "kept": 5, "keyword_hits": 5, "rerank": 1, "vector_hits": 4}}
+
+== similarity_threshold 截断 ==
+- threshold_0.0: {"chunks": ["chunk-0001", "chunk-0004", "chunk-0003", "chunk-0005", "chunk-0002"], "scores": [1.0, 0.3012, 0.1104, 0.102, 0.0], "stats": {"fused": 5, "kept": 5, "keyword_hits": 5, "rerank": 0, "vector_hits": 5}}
+- threshold_0.5: {"chunks": ["chunk-0001"], "scores": [1.0], "stats": {"fused": 1, "kept": 1, "keyword_hits": 5, "rerank": 0, "vector_hits": 5}}
+- kept_after_threshold: 1

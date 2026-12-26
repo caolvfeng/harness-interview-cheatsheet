@@ -1,0 +1,11 @@
+
+== 26.1 忠实度 faithfulness：答案陈述是否落在检索上下文内 ==
+- case: {"answer": "线束单价随铜价上涨，低压线束单价大约上涨 4% 到 6%。", "label": "高忠实度（表述来自上下文）", "score": 0.7857}
+- case: {"answer": "动力电池包季度成本预测下调 8%，碳酸锂价格回落。", "label": "低忠实度（引入上下文外结论）", "score": 0.0}
+
+== 26.2 引用准确率 citation_accuracy：引用与黄金 (chunk_id, page_num) 对匹配 ==
+- case: {"citations": [{"chunk_id": "chunk-0001", "page_num": 1}, {"chunk_id": "chunk-0002", "page_num": 2}], "gold_pairs": [["chunk-0001", 1], ["chunk-0002", 2]], "label": "全部命中", "score": 1.0}
+- case: {"citations": [{"chunk_id": "chunk-0001", "page_num": 1}, {"chunk_id": "chunk-0002", "page_num": 2}], "gold_pairs": [["chunk-0001", 1], ["chunk-0009", 3]], "label": "部分错位（1 对匹配，1 对引到错误块）", "score": 0.5}
+
+== 26.3 拒答准确率 refusal_accuracy：含拒答正确与误拒答 ==
+- case: {"breakdown": {"应答正确": 1, "拒答正确": 1, "漏拒答": 1, "误拒答": 1}, "labels": [true, true, false, false], "predicted": [true, false, false, true], "score": 0.5}

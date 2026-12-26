@@ -1,0 +1,23 @@
+
+== 4.1 Markdown 解析：标题 / 表格 / 块 / OCR 事件 ==
+- kind: "markdown"
+- tables: [[["费用类别", "一线城市标准", "其他城市标准", "报销时限"], ["市内交通", "80 元/天", "50 元/天", "返程后 7 个工作日内"], ["住宿", "350 元/晚", "260 元/晚", "返程后 7 个工作日内"], ["餐补", "60 元/天", "50 元/天", "随交通住宿一并申报"]]]
+- images: []
+- block_count: 6
+- ocr_events: []
+- error: ""
+
+== 4.2 HTML → Markdown（标题 / 列表 / 表格） ==
+- markdown: "| 档位 | 评级 |\n\n|--- | ---|\n\n| A 档 | 优先采购 |\n\n# 供应商准入说明\n\n- 提交资质材料\n\n- 现场质量审核"
+- html_tables: [[["档位", "评级"]], [["A 档", "优先采购"]]]
+
+== 4.3 图片抽取（![alt](src)） ==
+- images: [{"alt": "组织架构图", "src": "images/org.png"}, {"alt": "流程图", "src": "images/flow.svg"}]
+
+== 4.4 演示 OCR 纠错（独立误识别字符 → 数字） ==
+- fixed: "0 100 5 50 住宿费"
+- events: [{"from": "O", "position": "0", "to": "0"}, {"from": "S", "position": "2", "to": "5"}]
+
+== 4.5 错误返回：不支持的扩展名 / 空解析 ==
+- unsupported: {"error": "unsupported file: slides.ppt", "kind": "unknown"}
+- csv: {"error": "", "kind": "csv", "tables": [[["类别", "金额"], ["交通", "80"], ["住宿", "260"]]]}

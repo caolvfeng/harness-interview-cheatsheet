@@ -1,0 +1,31 @@
+demo_23_feedback_loop — 生产反馈闭环：bad case → 数据集 → 回归评测
+
+== 1. 首轮评测与 bad case 挖掘 ==
+- old_aggregate: {"faithfulness": 0.625}
+- bad_cases: [{"index": 3, "reason": "0/1 claims supported by contexts", "score": 0.0}]
+
+== 2. bad case 还原为新样本 ==
+- new_sample_count: 1
+- first_user_input: "智能调度系统由哪个部门运维？"
+
+== 3. 回写数据集并回归评测 ==
+- len_before: 4
+- appended: 1
+- len_after: 5
+- new_aggregate: {"faithfulness": 0.5}
+- aggregate_delta: {"faithfulness": -0.125}
+
+== 4. 闭环流程说明 ==
+- 步骤一：在生产 / 评测集上跑指标，按阈值挖 bad case（分数严格低于阈值）。
+- 步骤二：把 bad case 深拷贝为新样本，字段不与原样本共享可变对象。
+- 步骤三：追加进回归数据集，随版本迭代持续保留这些失败样本。
+- 步骤四：下一轮评测回归同一批样本，确认问题修复且未引入新回归。
+
+== 5. 回归数据集 JSONL 落盘 ==
+- jsonl_path: "<WORK>/demo_23/regression.jsonl"
+- jsonl_lines: 5
+
+== 结论 ==
+- bad case 回写是深拷贝；追加进数据集后可直接进入下一轮 evaluate。
+- 回归集只增不减：历史失败样本被固化，防止同类问题在后续版本复发。
+- 真实 ragas 不内置该闭环；本模块为 mini 教学补充，生产侧可对接内部样本库。

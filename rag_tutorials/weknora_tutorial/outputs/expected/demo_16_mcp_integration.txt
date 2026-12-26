@@ -1,0 +1,14 @@
+
+== 16.1 内置 MCP 服务端登记知识库工具 ==
+- tools: ["kb_search", "list_docs"]
+
+== 16.2 客户端调用工具（call） ==
+- reply: "## 出差申请与审批权限；## 禁止事项"
+- docs_reply: "差旅费报销制度.md；采购管理办法.md；信息安全管理制度.md；考勤与休假管理制度.md；供应商准入与考核办法.md；研发项目立项管理办法.md"
+
+== 16.3 边界：未注册工具返回 NotFoundError ==
+- error: {"message": "mcp tool nonexistent_tool not found", "type": "NotFoundError"}
+
+== 16.4 工具声明边界（只读优先口径，对应真实端点默认只开放只读工具） ==
+- endpoint_default: "新端点默认只开放只读工具；写工具需显式授权（真实侧见 mcp_endpoint_tools.go#L80-L90）"
+- note: "mini MCP 为内存占位，不走真实 JSON-RPC；工具参数校验由调用方在 Agent 层完成"

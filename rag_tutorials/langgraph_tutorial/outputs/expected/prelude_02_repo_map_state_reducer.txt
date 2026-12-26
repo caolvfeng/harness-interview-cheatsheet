@@ -1,0 +1,23 @@
+
+== 1. 版本与模块地图 ==
+- mini_langgraph.__version__: 0.1.0
+- mini modules: ['errors', 'types', 'channels', 'messages', 'graph', 'checkpointer', 'store', 'prebuilt', 'tools', 'config']
+- real langgraph: 1.3.6
+- real langchain-core: 1.9.6
+- real modules: ['langgraph.graph', 'langgraph.pregel', 'langgraph.channels', 'langgraph.checkpoint', 'langgraph.store', 'langgraph.prebuilt', 'langgraph.types', 'langgraph.config']
+- real checkpoint: 4.4.2
+- real prebuilt: 1.2.0
+
+== 2. 同一超步两个节点写同一 LastValue 字段 → 冲突 ==
+- mini: InvalidUpdateError: At key 'x': Can receive only one value per step. Use an Annotated key to handle multiple values.
+- real: InvalidUpdateError: At key 'x': Can receive only one value per step. Use an Annotated key to handle multiple values.
+
+== 3. reducer 字段并行写：operator.add 折叠 ==
+- mini: {'ticket_id': 'T-2026-001', 'tags': ['线束', '铜价'], 'notes': ['A: 核价', 'B: 调价条款']}
+- real: {'ticket_id': 'T-2026-001', 'tags': ['线束', '铜价'], 'notes': ['A: 核价', 'B: 调价条款']}
+- same: True
+
+== 4. add_messages：消息合账 reducer ==
+- mini: {'turn1_types': ['human', 'ai'], 'turn2_types': ['human', 'ai', 'human', 'ai'], 'turn2_last': '已收到：铝件呢'}
+- real: {'turn1_types': ['human', 'ai'], 'turn2_types': ['human', 'ai', 'human', 'ai'], 'turn2_last': '已收到：铝件呢'}
+- same: True

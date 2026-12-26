@@ -1,0 +1,24 @@
+
+== 1. debug 流事件序列（mini） ==
+- mini debug: [{'type': 'task', 'step': 0, 'name': 'review'}, {'type': 'task_result', 'step': 0, 'name': 'review'}, {'type': 'task', 'step': 1, 'name': 'check'}, {'type': 'task_result', 'step': 1, 'name': 'check'}]
+
+== 2. tasks 流 start/end 序列（mini） ==
+- mini tasks: [{'phase': 'start', 'name': 'review'}, {'phase': 'end', 'name': 'review'}, {'phase': 'start', 'name': 'check'}, {'phase': 'end', 'name': 'check'}]
+
+== 3. 节点元数据（mini） ==
+- mini metadata: {'review': {'owner': '成本工程部'}, 'check': {'owner': '成本工程部'}}
+
+== 4. 检查点账本：step / source / next（mini） ==
+- mini history: [{'step': 1, 'source': 'loop', 'next': []}, {'step': 0, 'source': 'loop', 'next': ['check']}, {'step': -1, 'source': 'input', 'next': ['review']}]
+
+== 5. 模型调用账本与 trace 摘要（mini） ==
+- mini model: {'calls': 2, 'per_call': [{'messages': 1, 'chars': 8}, {'messages': 1, 'chars': 8}]}
+- mini summary: {'nodes': 2, 'debug_events': 4, 'model_calls': 2}
+
+== 6. 真实 langgraph 对照 ==
+- real debug: [{'type': 'checkpoint', 'step': -1, 'name': None}, {'type': 'checkpoint', 'step': 0, 'name': None}, {'type': 'task', 'step': 1, 'name': 'review'}, {'type': 'task_result', 'step': 1, 'name': 'review'}, {'type': 'checkpoint', 'step': 1, 'name': None}, {'type': 'task', 'step': 2, 'name': 'check'}, {'type': 'task_result', 'step': 2, 'name': 'check'}, {'type': 'checkpoint', 'step': 2, 'name': None}]
+- real tasks: [{'phase': 'start', 'name': 'review'}, {'phase': 'end', 'name': 'review'}, {'phase': 'start', 'name': 'check'}, {'phase': 'end', 'name': 'check'}]
+- real history: [{'step': 2, 'source': 'loop', 'next': []}, {'step': 1, 'source': 'loop', 'next': ['check']}, {'step': 0, 'source': 'loop', 'next': ['review']}, {'step': -1, 'source': 'input', 'next': ['__start__']}]
+- real model: {'calls': 2, 'per_call': [{'messages': 1, 'chars': 8}, {'messages': 1, 'chars': 8}]}
+- same debug names: True
+- same task names: True

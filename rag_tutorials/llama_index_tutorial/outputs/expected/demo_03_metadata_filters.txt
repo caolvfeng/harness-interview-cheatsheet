@@ -1,0 +1,25 @@
+
+== 1. 真实侧：四类过滤条件命中节点 ==
+- eq cat=线束: ['d_harness']
+- GT year>2025: ['d_bom', 'd_harness', 'd_pred']
+- OR cat=线束/材料: ['d_alum', 'd_harness']
+- eq 缺字段 supplier: []
+
+== 2. mini 侧：四类过滤条件命中节点 ==
+- eq cat=线束: ['d_harness']
+- GT year>2025: ['d_bom', 'd_harness', 'd_pred']
+- OR cat=线束/材料: ['d_alum', 'd_harness']
+- eq 缺字段 supplier: []
+
+== 3. excluded_llm_metadata_keys 语义（两侧同语义） ==
+- 真实 LLM 模式含 year: False
+- 真实 ALL 模式含 year: True
+- mini LLM 模式含 year: False
+- mini ALL 模式含 year: True
+
+== 4. 对照小结 ==
+- 断言1：eq 命中集合两侧一致: True
+- 断言2：GT 命中集合两侧一致: True
+- 断言3：OR 命中集合两侧一致: True
+- 断言4：缺字段 eq 两侧都为空: True
+- 已知差异: 真实 FilterCondition 是枚举（.value 为 and/or/not），mini condition 直接用字符串；真实 FilterOperator 还含 any/all/text_match/contains/is_empty 等算子，mini 仅实现 eq/ne/gt/gte/lt/lte/in/nin/contains；缺字段时两侧都判 False（不命中），语义一致。

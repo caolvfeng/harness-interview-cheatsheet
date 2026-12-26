@@ -1,0 +1,53 @@
+
+== 1. 评测集与检索结果：5 条 query，BM25 top_k=3 ==
+- ground truth 条数 / 每条期望数: (5, [1, 1, 1, 2, 2])
+- query=铜价 线束: {'expect': ['doc::d_harness'], 'bm25_top3': ['doc::d_harness', 'doc::d_quote', 'doc::d_pred'], 'hit': [True]}
+- query=铝件 调价: {'expect': ['doc::d_alum'], 'bm25_top3': ['doc::d_alum', 'doc::d_harness', 'doc::d_pred'], 'hit': [True]}
+- query=BOM 成本 测算: {'expect': ['doc::d_bom'], 'bm25_top3': ['doc::d_bom', 'doc::d_pred', 'doc::d_logi'], 'hit': [True]}
+- query=报价 铜价: {'expect': ['doc::d_harness', 'doc::d_quote'], 'bm25_top3': ['doc::d_harness', 'doc::d_quote', 'doc::d_pred'], 'hit': [True, True]}
+- query=包装 物流: {'expect': ['doc::d_logi', 'doc::d_bom'], 'bm25_top3': ['doc::d_logi', 'doc::d_pred'], 'hit': [True, False]}
+
+== 2. MRR：DocumentMRREvaluator（content 字段 vs id 字段） ==
+- MRR(content) score / individual: (1.0, [1.0, 1.0, 1.0, 1.0, 1.0])
+- MRR(id) score / individual: (1.0, [1.0, 1.0, 1.0, 1.0, 1.0])
+- 断言：content 与 id 结果一致（同一文档池）: True
+
+== 3. Recall：SINGLE_HIT vs MULTI_HIT，枚举与字符串两种传参 ==
+- Recall SINGLE_HIT: (1.0, [1.0, 1.0, 1.0, 1.0, 1.0])
+- Recall MULTI_HIT: (0.9, [1.0, 1.0, 1.0, 1.0, 0.5])
+- 断言：字符串 'multi_hit' 与枚举 MULTI_HIT 等价: True
+
+== 4. top_k 截断：评测器的 top_k 只看前 k 条检索结果 ==
+- MRR(top_k=1): (1.0, [1.0, 1.0, 1.0, 1.0, 1.0])
+- MRR(top_k=2): (1.0, [1.0, 1.0, 1.0, 1.0, 1.0])
+- 断言：top_k 越小分数不升（单调非增）: True
+
+== 5. meta 字段比较 + 评测器作为 Pipeline 节点 ==
+- 按 meta.key 比较 MRR（第 2 名命中 → 0.5）: 0.5
+- 评测 Pipeline 顶层键: ['mrr', 'recall']
+- Pipeline 内 mrr.score == 直接调: True
+
+== 6. AnswerExactMatchEvaluator：逐字相等（'241.0' ≠ '241'） ==
+- AEM individual / score: ([1, 0, 1], 0.666667)
+
+== 7. 错误路径 ==
+- 构造 top_k=0: ValueError: top_k must be a positive integer or None, got 0.
+- 构造 top_k=True（bool 不是合法 int）: ValueError: top_k must be a positive integer or None, got True.
+- ground_truth 为空: ValueError: ground_truth_documents and retrieved_documents must be provided.
+- 长度不一致: ValueError: The length of ground_truth_documents and retrieved_documents must be the sam
+- Recall mode 非法字符串: ValueError: Unknown recall mode 'first_hit'. Supported modes are: ['single_hit', 'multi_
+- 比较字段不支持: ValueError: Unsupported document_comparison_field: 'title'. Use 'content', 'id', or 'met
+
+== 8. 真实侧对照（haystack 3.6.0） ==
+- 真实侧检索 top3 id: [['doc::d_harness', 'doc::d_quote', 'doc::d_pred'], ['doc::d_alum', 'doc::d_harness', 'doc::d_pred'], ['doc::d_bom', 'doc::d_pred', 'doc::d_logi'], ['doc::d_harness', 'doc::d_quote', 'doc::d_pred'], ['doc::d_logi', 'doc::d_pred']]
+- 断言：检索结果与 mini 一致: True
+- 断言：MRR 一致: True
+- 断言：Recall SINGLE/MULTI 一致: True
+- 断言：AEM 一致: True
+- 真实侧 top_k=0 报错: ValueError: top_k must be a positive integer or None, got 0.
+
+== 9. 小结 ==
+- 断言：MRR 与 Recall 都是 [0,1] 分数: True
+- 断言：MULTI_HIT 不高于 SINGLE_HIT: True
+- 断言：评测器可作管线节点运行: True
+- 断言：AEM 不做数值归一化（"50" ≠ "50%"）: True

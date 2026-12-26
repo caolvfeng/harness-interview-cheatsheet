@@ -1,0 +1,41 @@
+
+== 1. @component 自定义类：run 签名 → 输入端口；output_types → 输出端口 ==
+- 输入端口 (name, type, mandatory?, default): [('documents', 'list', True, ), ('query', 'str', True, ), ('max_items', 'int | None', False, None)]
+- 输出端口: [('summary', 'str'), ('count', 'int')]
+- run 返回: {'summary': '[铜价] doc::d_harness:铜价上涨带动线束报价上调。 | doc::d_alum:铝件季度调价机制。', 'count': 2}
+
+== 2. 塞进 Pipeline：连到下游组件，run 走多跳 ==
+- 连线后的叶子: ['buckets', 'fmt', 'shout']
+- fmt 传入 max_items=1 覆盖默认: 1
+- shout.line: [铜价] DOC::D_HARNESS:铜价上涨带动线束报价上调。
+- buckets 输出: {'hit': ['铜价', '线束'], 'miss': []}
+
+== 3. 动态端口组件单独跑：桶名来自构造参数 ==
+- 动态输出端口: ['alum', 'wire']
+- kb.run: {'wire': ['铜价', '线束'], 'alum': ['铝件']}
+
+== 4. 错误路径：未声明输出键 / 缺 run / 缺注解 / 未加 @component ==
+- 未声明键：留在叶子输出里: {'sloppy': {'good': 'a', 'typo': 'should be dropped'}}
+- @component 类缺 run(): ComponentError: NoRun must have a 'run()' method. See the docs for more information.
+- 未加 @component 的类进 Pipeline: ValueError: 'NotDecorated' doesn't seem to be a component. Is it decorated with @component?
+- run 参数缺类型注解：照样能建组件，端口类型退化为 inspect 空: ('doc', 'typing.Any')
+
+== 5. 序列化：to_dict / dumps / loads 与 __main__ 白名单坑 ==
+- components.fmt 序列化: {'type': '__main__.CostFormatter', 'init_parameters': {'max_items': 2, 'sep': ' | '}}
+- components.buckets 序列化: {'type': '__main__.KeywordBuckets', 'init_parameters': {'buckets': {'hit': ['铜价', '线束'], 'miss': ['铝件']}}}
+- mini loads 往返可跑: [铜价] DOC::D_HARNESS:铜价上涨带动线束报价上调。 | DOC::D_ALUM:铝件季度调价机制。
+
+== 6. 真实侧对照（haystack 3.6.0） ==
+- 真实侧输入端口: [('documents', 'list[RDocument]', True, <class 'haystack.core.component.types._empty'>), ('query', 'str', True, <class 'haystack.core.component.types._empty'>), ('max_items', 'int | None', False, None)]
+- 真实侧输出端口: [('summary', 'str'), ('count', 'int')]
+- 真实侧 run 输出一致: True
+- 真实侧未声明键输出: {'sloppy': {'good': 'a', 'typo': 'should be dropped'}}
+- 真实侧 dumps 中 fmt 的 type: __main__.RCostFormatter
+- 真实侧 loads（不带白名单）: DeserializationError: Refusing to deserialize a class from module '__main__': the ...
+- 真实侧 loads(allowed_modules=['__main__']) 后可跑: {'fmt': {'summary': '[铜价] doc::d_harness:铜价上涨带动线束报价上调。 | doc::d_alum:铝件季度调价机制。', 'count': 2}}
+
+== 7. 小结 ==
+- 断言：输入端口来自 run 签名（documents/query/max_items）: True
+- 断言：输出端口来自 output_types（count/summary）: True
+- 断言：动态端口按构造参数生成: True
+- 断言：max_items 入参覆盖构造默认值: True

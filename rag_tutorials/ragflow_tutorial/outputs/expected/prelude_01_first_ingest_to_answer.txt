@@ -1,0 +1,28 @@
+
+== 0.4.1 建租户与知识库 ==
+- tenant: {"api_key": "sk--0001-key", "id": "tenant-0001", "name": "成本工程部"}
+- knowledgebase: {"chunk_method": "naive", "chunk_num": 0, "doc_num": 0, "embedding_model": "bge-m3@local", "id": "kb-0001", "name": "成本工程知识库", "tenant_id": "tenant-0001", "token_num": 0}
+
+== 0.4.2 上传文档 ==
+- document: {"chunk_count": 0, "id": "doc-0001", "kb_id": "kb-0001", "name": "d_harness", "parser_id": "naive", "size": 58, "status": "0", "tenant_id": "tenant-0001", "token_count": 0, "type": "pdf"}
+
+== 0.4.3 任务队列：claim → heartbeat → complete ==
+- task: {"digest": "fixture-digest", "doc_id": "doc-0001", "id": "task-0001", "progress": 1.0, "retry_count": 0, "status": "3", "task_type": "parse"}
+
+== 0.4.4 DeepDoc 解析 ==
+- parsed: {"blocks": 1, "ocr_failed": 0, "ocr_fixed": 0, "page_count": 1, "tables": 0}
+- block_types: ["text"]
+
+== 0.4.5 分块 ==
+- chunk_stats: {"avg_tokens": 41.0, "chunks": 1, "max_tokens": 41, "pages": [1], "tokens": 41}
+- chunk: {"content": "线束选型：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%，采购通常按季度调价，报价评审需关注铜价联动条款。", "doc_name": "d_harness", "id": "chunk-0001", "page_num": 1, "title_path": "", "tokens": 41}
+
+== 0.4.6 仓储与引擎写入 ==
+- engine: {"count": 1, "stats": {"avg_tokens": 41.0, "chunks": 1, "inverted_terms": 37, "kbs": ["kb-0001"]}}
+
+== 0.4.7 DialogService.ask ==
+- answer: {"hits": 1, "question": "铜价上涨对低压线束单价有什么影响", "refused": false, "rewritten_query": "铜价上涨对低压线束单价有什么影响", "text": "铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%，采购通常按季度调价 [ID:0]"}
+- citations: [{"chunk_id": "chunk-0001", "content": "线束选型：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%，采购通常按季度调价，报价评审需关注铜价联动条款。", "doc_name": "d_harness", "page_num": 1, "score": 1.8229}]
+
+== 0.4.8 仓储统计 db.stats() ==
+- stats: {"chunks": 1, "conversations": 1, "docs": 1, "kbs": 1, "models": 0, "tasks": 1, "tenants": 1}

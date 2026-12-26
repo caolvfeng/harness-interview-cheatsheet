@@ -1,0 +1,51 @@
+
+== 1. write_documents 与四种 DuplicatePolicy ==
+- 默认 policy=NONE 实际按 FAIL 处理：写入 6 条: 6
+- 重复写入（NONE/FAIL）抛 DuplicateDocumentError: ID 'doc::d_harness' already exists.…
+- SKIP 重复写入：written=0: 0
+- OVERWRITE：written=1: 1
+- 覆盖后 storage[id].content: 线束报价：改写后的内容（覆盖）
+- count 仍为 6: 6
+
+== 2. 删除：delete_documents 同步维护 BM25 统计量 ==
+- 删除前 _total_doc_len: 239
+- 删除 doc::d_logi 后 count: 5
+- 删除后 _total_doc_len 变小: True
+- 查询「包装物流」不再命中已删文档: ['doc::d_pred']
+- 删除不存在的 id 不报错: True
+
+== 3. 过滤器：比较条件 + 逻辑条件 ==
+- dept==采购 AND year==2026: ['d_quote']
+- cat==预测 OR checks==x（checks 字段不存在，视为 None，不命中）: ['d_pred']
+- meta.cat != 线束 条数: 5
+- meta.year < 2026 的 key: ['d_alum', 'd_logi']
+- bool 与 int 不混淆：year == False 命中条数: 0
+- 旧式过滤器（缺 operator/conditions/field）报错: Invalid filter syntax. See https://docs.haystack.dee…
+
+== 4. update_by_filter / delete_by_filter ==
+- update_by_filter 命中条数: 1
+- 带 reviewed=True 的 key: ['d_logi']
+- delete_by_filter 删除 reviewed=True: 1
+- 删除后 count: 5
+- 断言：按过滤器删除后 d_logi 已不在库中: True
+
+== 5. 持久化：save_to_disk / load_from_disk ==
+- 重新加载后 count: 5
+- 重新加载后 bm25「铜价」top1（统计量随文档重建）: ['doc::d_quote']
+
+== 5b. 删除后再补回：BM25 统计随写入重建 ==
+- 补回后 count: 6
+- 补回后 BM25「包装 物流」命中: ['doc::d_logi', 'doc::d_pred']
+
+== 6. 真实侧对照（haystack 3.6.0） ==
+- 真实侧 count: 6
+- 真实侧 dept==采购: ['d_harness', 'd_logi', 'd_quote']
+- 真实侧 bm25「铜价 线束」top3: ['doc::d_harness', 'doc::d_quote', 'doc::d_pred']
+- 断言：过滤结果与 mini 侧一致: True
+- 真实侧 bm25 top3 与 mini 侧一致: True
+- 真实侧 DuplicatePolicy 枚举项: ['NONE', 'SKIP', 'OVERWRITE', 'FAIL']
+
+== 7. 小结 ==
+- 断言：SKIP 不改变计数、OVERWRITE 覆盖内容: True
+- 断言：删除再补回后 count==6: True
+- 断言：被删过的文档不会残留 BM25 统计（doc::d_logi 已重新写入）: True

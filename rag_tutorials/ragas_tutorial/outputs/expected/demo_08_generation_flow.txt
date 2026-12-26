@@ -1,0 +1,26 @@
+demo_08_generation_flow — 语料 → 图谱 → 变换 → 合成测试集 → 回填评测
+
+== 8.1 建图与抽取变换 ==
+- n_nodes: 17
+- n_relationships: 17
+
+== 8.2 合成 5 条测试集并落 JSONL 往返 ==
+- file_name: "testset.jsonl"
+- n_generated: 5
+- round_trip_equal: true
+- sample_0: {"persona_name": "persona-1", "user_input": "请说明 星舟物流 相关的信息"}
+- sample_1: {"persona_name": "persona-2", "user_input": "请说明 南山分拨中心 相关的信息"}
+- sample_2: {"persona_name": "persona-3", "user_input": "请说明 自动分拣线 相关的信息"}
+- sample_3: {"persona_name": "persona-1", "user_input": "请说明 星舟科技 相关的信息"}
+- persona_cycle: ["persona-1", "persona-2", "persona-3", "persona-1", "persona-2"]
+
+== 8.3 回填 response / reference / retrieved_contexts 后评测两条 ==
+- n_eval_samples: 2
+- backfilled_fields: ["retrieved_contexts", "response", "reference"]
+- row0_response: "星舟物流开通了华南冷链专线，连接广州与深"
+- aggregate: {"answer_relevancy": 0.202164, "context_precision": 1.0, "context_recall": 1.0, "faithfulness": 1.0}
+
+== 结论 ==
+- 合成链路：文档 → KnowledgeGraph → 抽取变换 enrich → 合成器按场景产出 SingleTurnSample。
+- 测试集经 JSONL 落盘复用；合成样本默认不带 response/reference，评测前需回填检索上下文与真值。
+- num_personas=3 时 persona_name 按 persona-1 / persona-2 / persona-3 循环，第 4、5 条回到 persona-1 / persona-2。

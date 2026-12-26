@@ -1,0 +1,34 @@
+demo_18_multiturn_tools — 多轮 / Agent 指标：工具调用、主题贴合、目标达成
+
+== 1. ToolCallAccuracy：严格顺序 vs 忽略顺序 ==
+- shared_strict: {"metadata": {"matches": 1, "reference": 1, "strict_order": true}, "reason": "1/1 calls aligned", "score": 1.0}
+- shared_non_strict: {"metadata": {"matches": 1, "reference": 1, "strict_order": false}, "reason": "1/1 calls aligned", "score": 1.0}
+- swapped_strict: {"reason": "0/2 calls aligned", "score": 0.0}
+- swapped_non_strict: {"reason": "2/2 calls aligned", "score": 1.0}
+
+== 2. ToolCallF1：tp / fp / fn 对比 ==
+- f1_shared: {"metadata": {"fn": 0, "fp": 0, "tp": 1}, "reason": "tp=1, fp=0, fn=0", "score": 1.0}
+- f1_extra_call: {"metadata": {"fn": 0, "fp": 1, "tp": 2}, "reason": "tp=2, fp=1, fn=0", "score": 0.8}
+- f1_missing_call: {"metadata": {"fn": 1, "fp": 0, "tp": 1}, "reason": "tp=1, fp=0, fn=1", "score": 0.666667}
+
+== 3. TopicAdherence：precision / recall / f1 ==
+- topic_precision: {"metadata": {"actual": ["4", "二", "八", "到", "前", "围", "常", "度", "当", "控", "摄", "正", "氏", "温", "范"], "precision": 0.0, "recall": 0.0, "reference": ["冷链", "温控"]}, "reason": "mode=precision, intersection=0", "score": 0.0}
+- topic_recall: {"metadata": {"actual": ["4", "二", "八", "到", "前", "围", "常", "度", "当", "控", "摄", "正", "氏", "温", "范"], "precision": 0.0, "recall": 0.0, "reference": ["冷链", "温控"]}, "reason": "mode=recall, intersection=0", "score": 0.0}
+- topic_f1: {"metadata": {"actual": ["4", "二", "八", "到", "前", "围", "常", "度", "当", "控", "摄", "正", "氏", "温", "范"], "precision": 0.0, "recall": 0.0, "reference": ["冷链", "温控"]}, "reason": "mode=f1, intersection=0", "score": 0.0}
+- topic_local_precision: {"metadata": {"actual": ["常", "控", "正", "温"], "precision": 0.5, "recall": 1.0, "reference": ["控", "温"]}, "score": 0.5}
+- topic_local_recall: {"metadata": {"actual": ["常", "控", "正", "温"], "precision": 0.5, "recall": 1.0, "reference": ["控", "温"]}, "score": 1.0}
+- topic_local_f1: {"metadata": {"actual": ["常", "控", "正", "温"], "precision": 0.5, "recall": 1.0, "reference": ["控", "温"]}, "score": 0.666667}
+
+== 4. GoalAccuracy：token 重合近似（缺省阈值 0.5） ==
+- goal_accuracy: {"metadata": {"goal": "运单在途，温控正常。", "response": "温控范围二到八摄氏度，当前 4 摄氏度，正常。"}, "reason": "token overlap=0.571429", "score": 1.0}
+
+== 5. 四指标批量 evaluate ==
+- aggregate: {"goal_accuracy": 1.0, "tool_call_accuracy": 1.0, "tool_call_f1": 1.0, "topic_adherence": 0.0}
+
+== 6. 非法 ToolMessage 顺序校验 ==
+- invalid_order_error: "ValidationError: ToolMessage cannot appear before any AIMessage (position 1)"
+
+== 结论 ==
+- ToolCallAccuracy 默认严格顺序；strict_order=False 先按 name 排序再对齐，调换顺序也能对齐。
+- ToolCallF1 是无序集合匹配：tp=交集、fp=多出、fn=漏掉，顺序不影响 F1。
+- TopicAdherence 的 actual 来自最后一条 AIMessage；GoalAccuracy 缺省按回答与目标的 token 重合 ≥ 0.5 判达成。

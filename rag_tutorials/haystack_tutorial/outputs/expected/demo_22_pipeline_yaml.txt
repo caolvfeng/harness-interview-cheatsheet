@@ -1,0 +1,49 @@
+
+== 1. 搭建 2 组件管线并 dumps 成 YAML 文本 ==
+- YAML 行数: 32
+- YAML 顶层键（按 to_dict 键序）: ['metadata', 'max_runs_per_component', 'components', 'connections', 'connection_type_validation']
+- components 键: ['bm25', 'prompt']
+- bm25 的 type: mini_haystack.retrievers.InMemoryBM25Retriever
+- bm25.init_parameters 顶层键: ['document_store', 'filters', 'top_k', 'scale_score', 'filter_policy']
+- bm25.init_parameters.top_k / scale_score / filter_policy: (3, False, 'replace')
+- document_store 也展开成信封: mini_haystack.document_store.InMemoryDocumentStore
+- YAML 前 6 行: ['metadata:', '  name: cost-qa', '  owner: cost-eng', 'max_runs_per_component: 100', 'components:', '  bm25:']
+- connections 段: [{'sender': 'bm25.documents', 'receiver': 'prompt.documents'}]
+
+== 2. 往返：loads(dumps()) 结构等价；mini 需重新灌数据，真实侧靠 shared index 保留 ==
+- mini：to_dict 往返相等: True
+- loads 回来的 store 文档数（序列化不含文档）: 0
+- 原始管线 run 顶层键: ['prompt']
+- 重新灌入文档后 loads 管线 run 的文档 id: ['doc::d_harness', 'doc::d_quote', 'doc::d_pred']
+- 断言：往返后 run 结果一致: True
+
+== 3. 手工改 YAML → 改配置即改行为（top_k: 3 → 1） ==
+- 被替换的行数: 1
+- 改 top_k=1 后 top 文档: ['doc::d_harness']
+- p_k1 的 top_k 字段: 1
+- prompt 渲染首行: 问：铜价 线束
+- prompt 渲染行数（top_k=1 → 1 条文档）: 3
+
+== 4. 错误路径：坏 YAML / 未知组件类型 / 缺必填 init 参数 / 断端口 ==
+- YAML 缩进坏了: DeserializationError: Unexpected indentation at line: bad_indent
+- type 指向不存在的类: PipelineError: Component 'no.such.Module' (name: 'bm25') not imported. Please check that the 
+- 连接指向不存在端口: PipelineConnectError: 'prompt.nope' does not exist. Input connections of prompt are: documents (type
+- 缺必填 init 参数（删掉 template）: TypeError: PromptBuilder.__init__() missing 1 required positional argument: 'template'
+
+== 5. 真实侧对照（haystack 3.6.0） ==
+- 真实侧 to_dict 顶层键: ['metadata', 'max_runs_per_component', 'components', 'connections', 'connection_type_validation']
+- 真实侧 bm25.type: haystack.components.retrievers.in_memory.bm25_retriever.InMemoryBM25Retriever
+- 真实侧 prompt.type: haystack.components.builders.prompt_builder.PromptBuilder
+- 真实侧 bm25.init_parameters 键: ['document_store', 'filters', 'top_k', 'scale_score', 'filter_policy']
+- 真实侧 loads 后 store 文档数（shared=True + index 写进 YAML → 与旧 store 共用同一内存索引）: 6
+- 真实侧结构键集合一致: True
+- 真实侧往返 to_dict 相等？: True
+- 真实侧改 top_k=1 后 top 文档: ['doc::d_harness']
+- 真实侧未知组件类型: DeserializationError: Refusing to deserialize a class from module 'no.such': the module is n
+
+== 6. 小结 ==
+- 断言：dumps 顶层键与 to_dict 一致: True
+- 断言：往返后结构相等且行为一致: True
+- 断言：改 YAML top_k=1 生效: True
+- 断言：store 内容不被序列化（loads 后为空）: True
+- 断言：r6 保持 6 位小数口径: True

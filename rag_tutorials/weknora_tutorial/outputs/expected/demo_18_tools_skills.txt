@@ -1,0 +1,17 @@
+
+== 18.1 工具目录与 schema ==
+- specs: [{"description": "检索知识库", "name": "kb_search", "parameters_schema": {"properties": {"query": {"type": "string"}}, "required": ["query"]}}, {"description": "创建工单（需审批）", "name": "create_ticket", "parameters_schema": {"properties": {"priority": {"type": "number"}, "title": {"type": "string"}}, "required": ["title"]}}]
+
+== 18.2 schema 校验：缺必填 / 类型错误 ==
+- missing_arg: {"message": "tool kb_search missing required argument: query"}
+- bad_type: {"message": "argument priority of tool create_ticket must be number"}
+
+== 18.3 审批闸门：挂起 → 批准 / 拒绝 ==
+- pending: {"approval_id": "approval-1", "state": "pending"}
+- after_approve: "approved"
+- after_reject: "rejected"
+
+== 18.4 技能目录与来源约束 ==
+- sources: ["zip", "git", "clawhub"]
+- installed: [{"name": "skill-from-zip", "source": "zip"}, {"name": "skill-from-git", "source": "git"}, {"name": "skill-from-clawhub", "source": "clawhub"}]
+- bad_source: {"message": "unsupported skill source: docker-image"}

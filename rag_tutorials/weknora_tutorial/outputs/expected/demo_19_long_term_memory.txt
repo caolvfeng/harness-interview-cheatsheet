@@ -1,0 +1,22 @@
+
+== 19.1 写入三条记忆（初始均为 pending） ==
+- items: [{"id": "mem-1", "status": "pending", "subject": "contributor"}, {"id": "mem-2", "status": "pending", "subject": "contributor"}, {"id": "mem-3", "status": "pending", "subject": "viewer"}]
+
+== 19.2 审批：一条批准、一条拒绝、一条保留 pending ==
+- statuses: {"mem-1": "approved", "mem-2": "rejected", "mem-3": "pending"}
+
+== 19.3 召回：仅 approved 且关键词命中的条目进入召回集合 ==
+- recalled: [{"content": "偏好中文回答，引用制度条款编号", "id": "mem-1"}]
+- pending_not_recalled: []
+- content_keyword_recall: [{"id": "mem-1"}]
+
+== 19.4 跨租户隔离：他租户记忆不可召回 ==
+- cross_tenant_recalled: []
+
+== 19.5 长期记忆 vs 知识库 ==
+- row: {"dimension": "内容", "kb": "制度文档、条款、案例", "memory": "用户/主体偏好、习惯、上下文"}
+- row: {"dimension": "生命周期", "kb": "文档版本与 chunk 生命周期", "memory": "pending/approved/rejected，可被新记忆取代"}
+- row: {"dimension": "召回条件", "kb": "检索打分 + 过滤 + 重排", "memory": "审批通过 + 关键词命中主体/内容"}
+- row: {"dimension": "用途", "kb": "作为回答证据与引用来源", "memory": "注入对话个性化"}
+- kb_chunk_count: 26
+- note: "mini 记忆为租户 + approved + 子串匹配，无记忆向量化；真实侧召回预算与条目上限见 memory.go#L68-L76"

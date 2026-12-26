@@ -1,0 +1,25 @@
+
+== 1. 真实侧：insert → delete_ref_doc → 刷新 ==
+- 初始三库计数: {'docstore': 3, 'vector_store': 3, 'nodes_dict': 3}
+- insert 后三库计数: {'docstore': 4, 'vector_store': 4, 'nodes_dict': 4}
+- 新文档三库均可定位: True
+- delete 后三库计数: {'docstore': 3, 'vector_store': 3, 'nodes_dict': 3}
+- 被删文档三库均不含: True
+- 真实侧是否存在 refresh_ref_doc: False
+- refresh_ref_docs 返回: [True]
+- 刷新后新文本已入库: True
+
+== 2. mini 侧：insert → delete_ref_doc → refresh_ref_doc ==
+- 初始三库计数: {'docstore': 3, 'vector_store': 3, 'nodes_dict': 3}
+- insert 后三库计数: {'docstore': 4, 'vector_store': 4, 'nodes_dict': 4}
+- 新文档三库均可定位: True
+- delete 后三库计数: {'docstore': 3, 'vector_store': 3, 'nodes_dict': 3}
+- 被删文档三库均不含: True
+- mini 是否存在 refresh_ref_doc: True
+- 刷新后新文本已入库: True
+
+== 3. 对照小结 ==
+- 一致性 insert 后三库计数 real=mini: True
+- 一致性 delete 后三库计数 real=mini: True
+- 一致性 刷新后新文本均入库: True
+- 已知差异: 真实侧无单数 refresh_ref_doc 方法，用已弃用的 refresh_ref_docs 返回 List[bool]；mini 提供 refresh_ref_doc 单数方法；真实 delete_ref_doc 默认 delete_from_docstore=False（节点留 docstore），mini 默认删除 docstore

@@ -1,0 +1,34 @@
+
+== 1. 真实侧：HyDE 拼接串长度、TransformQueryEngine 的 LLM 调用增量 ==
+- HyDE include_original=True 串数: 2
+- HyDE include_original=False 串数: 1
+- 裸查询 LLM 调用次数: 1
+- HyDE 包装后 LLM 调用次数: 2
+- 变换引擎比裸查询多 1 次: True
+
+== 2. 真实侧：SubQuestionQueryEngine 子问题拆解 ==
+Generated 2 sub questions.
+[1;3;38;2;237;90;200m[cost_engine] Q: 铝合金材料选型
+[0m[1;3;38;2;237;90;200m[cost_engine] A: 汇总回答：材料价格影响成本。
+[0m[1;3;38;2;90;149;237m[cost_engine] Q: 线束铜价影响
+[0m[1;3;38;2;90;149;237m[cost_engine] A: 汇总回答：材料价格影响成本。
+[0m- SubQ 命中出处: ['d_alum', 'd_harness', 'd_quote']
+- SubQ 计划阶段 LLM 调用次数: 1
+
+== 3. mini 侧：HyDE 拼接串长度、TransformQueryEngine 的 LLM 调用增量 ==
+- HyDE include_original=True 串数: 2
+- HyDE include_original=False 串数: 1
+- 裸查询 LLM 调用次数: 1
+- HyDE 包装后 LLM 调用次数: 2
+- 变换引擎比裸查询多 1 次: True
+
+== 4. mini 侧：SubQuestionQueryEngine 子问题拆解 ==
+- SubQ 命中出处: ['d_alum', 'd_harness', 'd_quote']
+- SubQ 子问题: ['铝合金材料选型', '线束铜价影响']
+- SubQ LLM 调用次数: 2
+
+== 5. 对照小结 ==
+- 一致性 HyDE=True 串数 real=mini: True
+- 一致性 HyDE=False 串数 real=mini: True
+- 一致性 SubQ 子问题数量: True
+- 已知差异: 真实 HyDE 无 .transform 方法、经 .run(bundle) 调用，查询串属性为 custom_embedding_strs；mini 提供 .transform(bundle)，属性为 embedding_strs；真实 SubQ 经 LLMQuestionGenerator + response_synthesizer 构造、子问题走 JSON 列表；mini SubQ 直接以 (tools 字典, llm) 构造、子问题走 `问题|工具名` 文本行，且按 node_id 去重

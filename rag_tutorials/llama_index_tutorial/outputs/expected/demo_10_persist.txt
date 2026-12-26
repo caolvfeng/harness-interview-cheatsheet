@@ -1,0 +1,21 @@
+
+== 1. 真实侧：persist 落盘 → 重载 → 查询一致 ==
+- 落盘文件: ['default__vector_store.json', 'docstore.json', 'graph_store.json', 'image__vector_store.json', 'index_store.json']
+- 重载前 top: [(0.5647, 'd_harness'), (-0.0426, 'd_alum')]
+- 重载后 top: [(0.5647, 'd_harness'), (-0.0426, 'd_alum')]
+- 重载前后分数一致: True
+
+== 2. mini 侧：persist 落盘 → 重载 → 查询一致 ==
+- 落盘文件: ['docstore.json', 'index_store.json', 'kvstore.json', 'vector_store.json']
+- 重载前 top: [(0.5647, 'd_harness'), (-0.0426, 'd_alum')]
+- 重载后 top: [(0.5647, 'd_harness'), (-0.0426, 'd_alum')]
+- 重载前后分数一致: True
+
+== 3. SimpleKVStore 落盘与读回（两条轨道） ==
+- 真实 KVStore 读回: {'part': '线束', 'unit': 12.5}
+- mini KVStore 读回: {'part': '线束', 'unit': 12.5}
+
+== 4. 对照小结 ==
+- 一致性 重载后 top1 real=mini: True
+- 一致性 KVStore 读回值相等: True
+- 已知差异: 真实 persist 写出 5 个文件（含 default__vector_store / image__vector_store / graph_store），mini 写 4 个 json；真实经 load_index_from_storage(StorageContext.from_defaults(persist_dir=...)) 重载，mini 内核无独立加载入口，重载后需把 index_struct 挂回索引对象

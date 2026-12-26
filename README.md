@@ -1,6 +1,6 @@
-# Agent 工程面试速记（Harness · RAG）与七套产品级教程 + 七样本横向对照
+# Agent 工程面试速记（Harness · RAG）与十四套产品级教程 + 七样本横向对照
 
-面向面试的**机制级**概念速记（两篇姊妹文档），外加七套可运行的 Agent 产品/框架工程化教程与一份七样本横向对照。概念文档均采用"先总后分、以关系带概念"的结构：先用一张分层总图讲清各组件职责与数据流，再每章用"本章导览"四件套展开（问题定位 → 子部件清单 → 组件内关系图 → 对外接口），落到字段契约、失败路径与设计取舍。
+面向面试的**机制级**概念速记（两篇姊妹文档），外加两批可运行的工程化教程——七套 Agent 产品/框架教程（`harness_tutorial/`）与七套 RAG 产品/框架教程（`rag_tutorials/`），以及一份七样本横向对照。概念文档均采用"先总后分、以关系带概念"的结构：先用一张分层总图讲清各组件职责与数据流，再每章用"本章导览"四件套展开（问题定位 → 子部件清单 → 组件内关系图 → 对外接口），落到字段契约、失败路径与设计取舍。
 
 ## 文档导航
 
@@ -71,7 +71,26 @@
 
 ---
 
+## 五、七套 RAG 产品/框架工程化教程（`rag_tutorials/`）
+
+每套教程同一套方法论：以真实开源 RAG 产品为基线，配套 `mini_*` 教学内核逐段复刻其骨架，含可运行 demo、确定性快照与单元测试，全部离线、无需 API Key。每套只保留四类内容：**讲义（Markdown，代码片段已内嵌）、示例代码与教学内核、测试与快照、README**。
+
+| 教程 | 基线产品 | 教学内核 | 讲义 | 入口 |
+|---|---|---|---|---|
+| LlamaIndex | `llama-index-core 0.14.27` | `mini_llamaindex`（Python，22 文件，32 案例 / 310 测试） | [讲义](./rag_tutorials/llama_index_tutorial/LlamaIndex_工程化教程_基于真实llama-index-core与mini_llamaindex源码.md) | [README](./rag_tutorials/llama_index_tutorial/README.md) |
+| Haystack | `haystack-ai 3.6.0` | `mini_haystack`（Python，23 文件，32 案例 / 200 测试） | [讲义](./rag_tutorials/haystack_tutorial/Haystack_工程化教程_基于真实haystack与mini_haystack源码.md) | [README](./rag_tutorials/haystack_tutorial/README.md) |
+| LangGraph | `langgraph 1.3.6` | `mini_langgraph`（Python，11 文件，32 案例 / 233 测试） | [讲义](./rag_tutorials/langgraph_tutorial/LangGraph_工程化教程_基于真实langgraph与mini_langgraph源码.md) | [README](./rag_tutorials/langgraph_tutorial/README.md) |
+| RAGFlow | `infiniflow/ragflow`（Go 服务） | `mini_ragflow`（Python，17 文件，32 案例 / 297 测试） | [讲义](./rag_tutorials/ragflow_tutorial/RAGFlow_工程化教程_基于真实RAGFlow与mini_ragflow源码.md) | [README](./rag_tutorials/ragflow_tutorial/README.md) |
+| WeKnora | `Tencent/WeKnora 0.9.3`（Go 服务） | `mini_weknora`（Python，21 文件，32 案例 / 292 测试） | [讲义](./rag_tutorials/weknora_tutorial/WeKnora_工程化教程_基于真实WeKnora与mini_weknora源码.md) | [README](./rag_tutorials/weknora_tutorial/README.md) |
+| LightRAG | `HKUDS/LightRAG v1.5.9`（MIT） | `mini_lightrag`（Python，21 文件，29 案例 / 300 测试） | [讲义](./rag_tutorials/lightrag_tutorial/LightRAG_工程化教程_基于真实LightRAG与mini_lightrag源码.md) | [README](./rag_tutorials/lightrag_tutorial/README.md) |
+| RAGAS | `vibrantlabsai/ragas v0.4.4`（Apache-2.0） | `mini_ragas`（Python，21 文件，25 案例 / 341 测试） | [讲义](./rag_tutorials/ragas_tutorial/RAGAS_工程化教程_基于真实ragas与mini_ragas源码.md) | [README](./rag_tutorials/ragas_tutorial/README.md) |
+
+总览与运行方式见 [rag_tutorials/README.md](./rag_tutorials/README.md)：合计 **206 章**、**214 个离线案例**、**1,973 条单元测试**。
+
+---
+
 ## 阅读建议
 
 - 面试速记：先读每篇的"总图"建立全局心智模型，再按章看"本章导览"与章末问答、追问链。
 - 工程落地：先读两篇概念文档建立框架，再进入 `harness_tutorial/` 选一套产品，读讲义、跑通 demo 与测试，对照 mini 内核与真实源码精读；最后用 `harness_comparison_tutorial` 的七样本对照表把所有产品串起来横向对比。
+- RAG 落地：先读 `RAG与AgenticRAG_概念框架.md`，再进 `rag_tutorials/` 按 检索链路（LlamaIndex → Haystack → LangGraph）→ 产品服务化（RAGFlow → WeKnora）→ 图检索与评测（LightRAG → RAGAS）的顺序推进。

@@ -1,0 +1,37 @@
+
+== 1. MockDocumentEmbedder：确定性伪随机（sha256 前 8 字节作 seed） ==
+- 向量维度: 16
+- doc::d_harness 前 4 维: [-0.3064, -0.1187, 0.3113, 0.3198]
+- 向量 L2 范数: 1.0
+- meta（模型名 + 估算用量）: {'model': 'mock-16d', 'usage': {'prompt_tokens': 22, 'total_tokens': 22}}
+- 同文本两次嵌入完全相等: True
+- 原文档未被就地修改（返回的是替换后的新对象）: True
+
+== 2. 影响「嵌入什么文本」的三个开关：prefix / suffix / meta_fields_to_embed ==
+- prefix/suffix 改变向量: True
+- meta_fields_to_embed 改变向量（cat=线束 拼到了正文前）: True
+- 同参数同文本仍相等: True
+
+== 3. MockTextEmbedder：查询侧（与文档侧同算法，无 meta 拼接时文本相同则向量相同） ==
+- 查询嵌入 == 文档嵌入: True
+- 查询侧 meta: {'model': 'mock-16d', 'usage': {'prompt_tokens': 5, 'total_tokens': 5}}
+- embedding 与 embedding_fn 互斥报错: Only one of 'embedding' or 'embedding_fn' can be set.
+
+== 4. DocumentWriter 写入 + embedding_retrieval 检索 ==
+- documents_written: 6
+- 写入后 storage 里的 embedding 维度: 16
+- dot_product 原始分 top3: [('doc::d_alum', 0.1007), ('doc::d_pred', 0.0774), ('doc::d_bom', 0.058)]
+- dot_product scale_score=True（expit(score/100)）top3: [('doc::d_alum', 0.5003), ('doc::d_pred', 0.5002), ('doc::d_bom', 0.5001)]
+- 返回文档默认不带 embedding: True
+- retriever.return_embedding=True 时带 embedding: 16
+
+== 5. 真实侧对照（haystack 3.6.0） ==
+- 断言：6 条文档向量逐一相等: True
+- 断言：meta（model/usage）相等: True
+- 断言：查询向量相等: True
+- 断言：真实侧 top3 与 mini 侧同 id 同分: True
+
+== 6. 小结 ==
+- 断言：16 维单位向量: True
+- 断言：写入 6 条: True
+- 断言：scale 后分数在 0–1 之间: True

@@ -1,0 +1,21 @@
+
+== 会话变量 variables 写入与回读 ==
+- conv_a_variables: {"round": 1, "topic": "线束成本联动"}
+- conv_b_variables: {}
+
+== 消息追加：role / 内容 / reference 引用保存 ==
+- conv_a_messages: [{"content": "铜价上涨如何影响线束单价？", "reference": [], "role": "user"}, {"content": "铜价每涨 10%，低压线束单价约涨 4%–6%。", "reference": [{"chunk_id": "chunk-0001", "doc_name": "d_harness"}], "role": "assistant"}]
+- conv_b_messages: [{"content": "铝合金件的轻量化收益如何？", "reference": [], "role": "user"}]
+
+== 多会话隔离：A 的消息不出现在 B ==
+- conv_a_msg_count: 2
+- conv_b_msg_count: 1
+
+== 继续追加：消息数增长，引用随 assistant 消息保留 ==
+- conv_a_msg_count_after: 3
+- last_assistant_reference: [{"chunk_id": "chunk-0001", "doc_name": "d_harness"}]
+
+== 跨租户读取被拒 ==
+- cross_tenant_kb: {"message": "knowledgebase kb-0001 belongs to another tenant", "raised": "PermissionDeniedError"}
+- cross_tenant_doc: {"message": "document doc-0001 belongs to another tenant", "raised": "PermissionDeniedError"}
+- permission_denied_type: "PermissionDeniedError"

@@ -1,0 +1,29 @@
+
+== 1. ChatMemoryBuffer（token_limit=12） ==
+- 真实侧 保留消息数: 2
+- 真实侧 保留消息: [('user', '第三轮用户'), ('assistant', '第三轮助手')]
+- 真实侧 暴露 last_truncated 属性: False
+- mini 侧 保留消息数: 2
+- mini 侧 保留消息: [('user', '第三轮用户'), ('assistant', '第三轮助手')]
+- mini 侧 last_truncated: 4
+- 断言 保留最近消息条数一致: 真实=2 mini=2 same=True
+
+== 2. ChatSummaryMemoryBuffer（token_limit=12） ==
+- 真实侧 输出消息数: 2
+- 真实侧 输出消息: [('system', '对话摘要：成本讨论'), ('user', '长对话用户三')]
+- 真实侧 暴露 included_summary 属性: False
+- mini 侧 输出消息数: 1
+- mini 侧 输出消息: [('system', 'Summary: 对话摘要：成本讨论')]
+- mini 侧 included_summary: True
+- 断言 首条消息角色均为 system 摘要: 真实=system mini=system same=True
+
+== 3. SimpleComposableMemory（主记忆 + 次记忆源） ==
+- 真实侧 输出消息: [('system', 'You are a helpful assistant.\n\nBelow are a set of relevant dialogues retrieved from potentially several memory sources:\n\n=====Relevant messages from memory source 1=====\n\n\tUSER: 次记忆消息\n\n=====End of relevant messages from memory source 1======\n\nThis is the end of the retrieved message dialogues.'), ('user', '主记忆消息')]
+- mini 侧 输出消息: [('user', '次记忆消息'), ('user', '主记忆消息')]
+- 断言 两侧都同时包含主/次记忆内容: 真实=True mini=True same=True
+
+== 4. 对照小结 ==
+- 一致性断言通过数: 3 / 3
+- 已知差异 1: 摘要缓冲保留条数不同：真实侧摘要消息后仍保留最新一条用户消息；mini 预算紧张时只保留摘要消息，且摘要内容带 `Summary: ` 前缀；真实侧无此前缀、无 included_summary 属性。
+- 已知差异 2: 可组合记忆拼接方式不同：真实侧把次记忆格式化成一条 system 消息（带 intro/outro 模板）再挂主记忆；mini 直接把次记忆消息列表拼在主记忆之前。
+- 已知差异 3: 写入范围不同：真实侧 put 同时写主记忆与所有次记忆源；mini 只写主记忆。

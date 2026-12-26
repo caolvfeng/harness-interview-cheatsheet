@@ -1,0 +1,28 @@
+demo_15_answer_relevancy — 反向问题与原问题的余弦相关性
+
+== 1. strictness=3：4 条共享样本的问题 / 相似度 / 分数 ==
+- sample_0: {"all_noncommittal": false, "questions": ["华南冷链专线连接哪两座城市？", "星舟物流的华南冷链专线连接哪两座城市？", "华南冷链专线连接了广州与哪座城市？"], "score": 0.899059, "similarities": [0.915249, 1.0, 0.781929]}
+- sample_1: {"all_noncommittal": false, "questions": ["自动分拣线每天能处理多少件包裹？", "星舟物流的自动分拣线每天可处理多少件包裹？", "自动分拣线每天可以处理多少件包裹？"], "score": 0.92344, "similarities": [1.0, 0.851064, 0.919255]}
+- sample_2: {"all_noncommittal": false, "questions": ["冷藏车厢的温控范围是多少？", "华南冷链专线的冷藏车厢温控范围是多少？", "冷藏车厢的温控范围为几度到几度？"], "score": 0.859722, "similarities": [1.0, 0.854704, 0.724462]}
+- sample_3: {"all_noncommittal": false, "questions": ["智能调度系统由哪个部门运维？", "哪个部门负责运维智能调度系统？", "智能调度系统由哪一个部门运维？"], "score": 0.960445, "similarities": [1.0, 0.909509, 0.971825]}
+
+== 2. strictness=1 vs strictness=3 分数对照 ==
+- strictness_1: [0.915249, 1.0, 1.0, 1.0]
+- strictness_3: [0.899059, 0.92344, 0.859722, 0.960445]
+
+== 3. noncommittal 回答：全部反向问题含糊 → score=0.0 ==
+- score: 0.0
+- all_noncommittal: true
+- questions: ["我不知道这个问题的答案", "我不知道这个问题的答案", "我不知道这个问题的答案"]
+
+== 4. strictness=0：构造即抛 ValidationError ==
+- error: "strictness must be positive"
+- code: "validation_error"
+
+== 5. evaluate：批量聚合 ==
+- aggregate: {"answer_relevancy": 0.910667}
+
+== 结论 ==
+- Answer Relevancy = 反向生成问题与原问题余弦相似度的均值，strictness 决定反向问题条数。
+- 反向问题全部含糊（noncommittal）时分数乘 0；含糊程度需在评测记录里可追溯。
+- strictness 必须为正整数；默认值 3，不是 5。

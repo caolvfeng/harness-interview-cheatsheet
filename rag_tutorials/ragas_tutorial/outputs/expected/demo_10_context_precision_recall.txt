@@ -1,0 +1,31 @@
+demo_10_context_precision_recall — Context Precision / Recall 近似口径
+
+== 1. 无 judge：token 重合近似标注相关性 ==
+- score: 0.583333
+- flags: [false, true, true]
+- reason: "average precision@k over relevant ranks"
+
+== 2. ScriptedJudge 指定 flags 顺序：irrelevant / relevant / relevant ==
+- flags: [false, true, true]
+- precision_at_ranks: [0.5, 0.666667]
+- hand_avg: 0.583333
+- mini_score: 0.583333
+- assert: "ContextPrecision 分数与手算 precision@k 平均一致"
+
+== 3. 没有相关上下文：score 为 NaN，reason=no relevant context ==
+- score: NaN
+- is_nan: true
+- reason: "no relevant context"
+
+== 4. ContextRecall：reference claim 被上下文支持的比例 ==
+- full: {"metadata": {"supported": 1, "total": 1}, "reason": "1/1 claims supported", "score": 1.0}
+- partial: {"metadata": {"supported": 1, "total": 2}, "reason": "1/2 claims supported", "score": 0.5}
+
+== 5. evaluate：4 条共享样本同时跑 precision + recall ==
+- aggregate: {"context_precision": 1.0, "context_recall": 1.0}
+- scores: {"context_precision": [1.0, 1.0, 1.0, 1.0], "context_recall": [1.0, 1.0, 1.0, 1.0]}
+
+== 结论 ==
+- Precision 看相关上下文的排位靠前程度（precision@k 平均）；Recall 看 reference claim 被上下文覆盖的比例。
+- 无相关上下文时 precision 记 NaN 而不是 0；Recall 缺失 claim 记 fn 但不返回 NaN。
+- judge 缺省时 mini 用 token 重合阈值 0.5 兜底；真实侧由 LLM 逐段判定相关性。

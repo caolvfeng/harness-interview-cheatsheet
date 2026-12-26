@@ -1,0 +1,55 @@
+
+== 1. 用类型标注定义工具：Annotated 描述、默认值、docstring ==
+- tool 类型 / name: ('Tool', 'estimate_bom')
+- description: 估算单个零部件的 BOM 成本（件数 × 单价，加急上浮 10%）。
+- parameters（JSON Schema）: {"properties": {"item": {"description": "零部件名称，例如 线束", "type": "string"}, "qty": {"description": "用量（件/台）", "type": "integer"}, "unit_price": {"default": 100.0, "type": "number"}, "urgent": {"default": false, "type": "boolean"}}, "required": ["item", "qty"], "type": "object"}
+- invoke 结果: {'item': '线束', 'total': 241.0}
+- invoke 用默认值 + urgent: {'item': '线束', 'total': 220.0}
+
+== 2. Tool 数据类手工定义 + Toolset ==
+- Toolset 长度 / 成员名: (2, ['estimate_bom', 'lookup_price'])
+- 按索引取工具: lookup_price
+- Tool.to_dict 键: ['description', 'name', 'parameters']
+
+== 3. 工具调用错误路径 ==
+- 缺 required 参数 qty: ToolInvocationError: Tool 'estimate_bom' missing required parameters: ['qty']
+- 函数体内部抛异常（被包成 ToolInvocationError）: ToolInvocationError: Failed to invoke tool 'boom': division by zero
+- 手工 Tool 无 function: ToolInvocationError: Tool 'x' has no function to invoke.
+- Toolset 重名: ComponentError: Tool names must be unique within a Toolset.
+
+== 4. JsonSchemaValidator：校验模型输出的最后一条消息 ==
+- 输入端口: ['error_template', 'json_schema', 'messages']
+- 输出端口: {'validated': 'list[mini_haystack.datatypes.ChatMessage]', 'validation_error': 'list[mini_haystack.datatypes.ChatMessage]'}
+- 合法 JSON → 输出键: ['validated']
+-   assistant 消息: {"item": "线束", "qty": 2, "unit_price": 120.5}
+- 字段类型/下界/枚举违规 → 输出键: ['validation_error']
+-   assistant 消息: The following generated JSON does not conform to the provided schema. | Generated JSON: {"item": "线束", "qty": 0, "unit_price": "120.5"} | Error details: | -
+
+== 5. 最后一条不是 JSON：返回 from_user 的纠错提示 ==
+- 输出键: ['validation_error']
+- 提示消息角色 / 文本: ('user', "The message '大概 240 元吧' is not a valid JSON object. Please provide only a valid JSON objec")
+- 参数级覆盖：run(json_schema=...) 换 schema: ['validation_error']
+- 只看最后一条：前面消息是脏 JSON 也不影响: ['validated']
+- 多字段错误路径用点号：$ .properties.item: True
+
+== 6. 真实侧对照（haystack 3.6.0） ==
+- 断言：name/description 一致: True
+- 断言：parameters JSON Schema 一致: True
+- 断言：invoke 结果一致: True
+- 真实侧 Toolset 类型: Toolset
+- 断言：合法 输出键一致: True
+-   合法 真实侧键: ['validated']
+- 断言：违规 输出键一致: True
+-   违规 真实侧键: ['validation_error']
+- 断言：非 JSON 时同样走 validation_error 且返回 from_user 提示: True
+- 真实侧非 JSON 提示: The message '大概 240 元吧' is not a valid JSON object. Please provide onl
+- 断言：参数级 json_schema 覆盖一致: True
+
+== 7. 口径对照：3.6.0 没有 ToolInvoker 组件 ==
+- haystack.components.tools.ToolInvoker 导入结果: ModuleNotFoundError: 3.6.0 无该组件（工具调用内嵌在 Agent 循环里）
+- mini 的对应设计: Agent 循环里直接 Tool.invoke，与真实 3.6.0 一致
+
+== 8. 小结 ==
+- 断言：required 只含无默认值参数: True
+- 断言：Annotated 描述进入 schema: True
+- 断言：合法 → validated，非法 → validation_error: True

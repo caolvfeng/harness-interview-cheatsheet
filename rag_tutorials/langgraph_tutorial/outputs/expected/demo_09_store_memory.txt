@@ -1,0 +1,20 @@
+
+== 1. mini InMemoryStore：命名空间 get / 前缀 search / 关键词检索 / 数值 filter ==
+- mini: {"by_filter": ["profile"], "by_ns": [[["users", "u1"], "profile"], [["users", "u2"], "profile"]], "by_query": ["profile"], "miss": null, "missing_ns": []}
+
+== 2. 跨线程复用：同一 store 注入图，不同 thread_id 各自 invoke，画像不随线程消失 ==
+- mini t1 preference: 成本类，关注线束/BOM
+- mini t2 preference: 成本类，关注线束/BOM
+- mini 跨线程一致: True
+
+== 3. 真实 langgraph InMemoryStore 对照（命中命名空间/filter key 集合对齐） ==
+- real: {"by_filter": ["profile"], "by_ns": [[["users", "u1"], "profile"], [["users", "u2"], "profile"]], "by_query": ["profile", "profile"], "miss": null, "missing_ns": []}
+- same by_ns: True
+- same by_filter: True
+- note by_query: mini 子串严格匹配；real 词重叠打分，命中 key 集合可能不同，仅分别打印
+- real t2 preference: 成本类，关注线束/BOM
+- same preference: True
+
+== 4. 边界：不存在的命名空间/key 返回 None 或空列表；非 dict 值在 mini 被拒绝 ==
+- mini bad put: TypeError: Store value must be a dict.
+- real bad put: ValueError: dictionary update sequence element #0 has length 1; 2 is required

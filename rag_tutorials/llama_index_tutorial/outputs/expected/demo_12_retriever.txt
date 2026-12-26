@@ -1,0 +1,21 @@
+
+== 1. 真实侧：top3 检索结果、异步检索、filters、引擎回填 ==
+- similarity_top_k 可读: 3
+- top3 (score, ref, text[:20]): [(0.6335, 'd_pred', '成本预测：碳酸锂价格回落后，动力电池包的'), (0.2172, 'd_harness', '线束选型：铜价每上涨 10%，低压线束单'), (0.2132, 'd_alum', '材料选型：铝合金冲压件比钢板件轻 30%')]
+- aretrieve 与 retrieve 结果相同: True
+- filters=材料 命中: ['d_alum']
+- qe.retrieve 与 retriever.retrieve 出处一致: True
+
+== 2. mini 侧：top3 检索结果、异步检索、filters、引擎回填 ==
+- similarity_top_k 可读: 3
+- top3 (score, ref, text[:20]): [(0.6335, 'd_pred', '成本预测：碳酸锂价格回落后，动力电池包的'), (0.2172, 'd_harness', '线束选型：铜价每上涨 10%，低压线束单'), (0.2132, 'd_alum', '材料选型：铝合金冲压件比钢板件轻 30%')]
+- aretrieve 与 retrieve 结果相同: True
+- filters=材料 命中: ['d_alum']
+- qe.retrieve 与 retriever.retrieve 出处一致: True
+
+== 3. 对照小结 ==
+- 一致性 top3 出处序列 real=mini: True
+- 一致性 filters=材料 命中出处 real=mini: True
+- 一致性 top1 分数 real=mini: True
+- 一致性 qe.retrieve 出处一致（两侧各自回填）: True
+- 已知差异: 真实 retrieve 不接受 filters 调用参数（只能构造检索器时传入），mini 支持 retrieve 调用时覆盖；真实/mini 查询引擎均暴露 retrieve() 回填检索结果；filters 在两侧都以私有属性保存

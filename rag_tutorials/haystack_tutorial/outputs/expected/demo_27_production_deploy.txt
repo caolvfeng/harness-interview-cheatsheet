@@ -1,0 +1,40 @@
+
+== 1. 配置外置：默认配置 + 环境变量覆盖 → 工厂函数造管线 ==
+- 默认配置 top_k: 3
+- env 覆盖后 top_k / fallback: (1, '（env 降级文案）')
+- top_k=1 时检索文档: ['doc::d_harness']
+- top_k=1 时 prompt 渲染行数: 2
+- 生成的回复: （主生成器）铜价与线束报价联动。
+
+== 2. 生命周期：warm_up() / close() 逐组件传播 ==
+- warm_up 后 probe.warmed: 1
+- run 时 probe.ready: True
+- close 后 probe.closed: 1
+
+== 3. 并发：8 线程 × 20 次共享同一条 Pipeline，只读 store，结果必须全一致 ==
+- 20 次结果去重: ['（主生成器）铜价与线束报价联动。']
+- 断言：并发结果全部一致: True
+
+== 4. 重试有界 + 降级：FlakyGenerator 前 2 次 503，FallbackAnswer 兜住 ==
+- 4 次调用的 degraded 标志: [True, True, False, False]
+- 4 次调用的回答: ['（降级答案）暂时无法生成详细回答，请稍后再试。', '（降级答案）暂时无法生成详细回答，请稍后再试。', '主生成器恢复后的答案', '主生成器恢复后的答案']
+- FlakyGenerator.calls / FallbackAnswer.metrics: (4, {'ok': 2, 'fallback': 2})
+- 降级组件也能进管线（叶子输出）: {'fallback': {'answer': '主生成器恢复后的答案', 'degraded': False}}
+
+== 5. 健康检查函数 ==
+- health(正常管线): {'store_docs': 6, 'components': 4, 'ok': True}
+- health(空 store): {'store_docs': 0, 'components': 3, 'ok': False}
+
+== 6. 真实侧对照（haystack 3.6.0） ==
+- 真实侧 warm_up 后 probe.warmed / probe.run: (1, True)
+- 真实侧 top_k=1 检索文档: ['doc::d_harness']
+- 真实侧 prompt 文本行数: 2
+- 断言：真实侧并发 20 次结果一致且与 mini 相同: True
+- 真实侧 close 后 probe.closed: 1
+
+== 7. 小结 ==
+- 断言：env 覆盖 top_k=1 生效: True
+- 断言：warm_up/close 传播到组件: True
+- 断言：并发 20 次结果一致: True
+- 断言：降级链 4 次里 2 次降级 2 次成功: True
+- 断言：健康检查正常: True

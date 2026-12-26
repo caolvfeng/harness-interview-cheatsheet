@@ -1,0 +1,32 @@
+
+== 27.1 上传文档 ==
+- document: {"id": "doc-0001", "kb_id": "kb-0001", "size": 340, "tenant_id": "tenant-0001", "type": "pdf"}
+
+== 27.2 任务入队与认领 ==
+- task: {"claimed_by": "worker-1", "claimed_status": "1", "doc_id": "doc-0001", "enqueued": "0", "id": "task-0001"}
+
+== 27.3 DeepDoc 解析（表格 / 块 / OCR 计数） ==
+- parsed: {"blocks": 11, "ocr_failed": 1, "ocr_fixed": 2, "page_count": 3, "tables": 1}
+- table: {"page": 1, "rows": [["料号", "单价（元）", "年降条款"], ["HX-101", "12.50", "年降 5%"], ["HX-102", "18.00", "年降 3%"]]}
+
+== 27.4 分块 ==
+- chunk: {"content": "# 采购合同要点\n合同编号：HT-2026-001，供方为线束供应商，采购方为整车成本工程部。\n问：线束料号 HX-101 的单价是多少？\n答：HX-101 单价 12.50 元，年降条款 5%。\n# 交付与验收", "doc_name": "采购合同要点.pdf", "id": "chunk-0001", "page_num": 2, "title_path": "", "tokens": 75}
+- chunk: {"content": ".50 元，年降条款 5%。\n# 交付与验收\n交付周期为合同生效后 30 天，包装采用可循环包装，不良率超过 2% 时供方承担退换。\n铜介[OCR]波动时按季度联动调价，良宰[OCR]统计以批次检验为准。\n# 付款与违约", "doc_name": "采购合同要点.pdf", "id": "chunk-0002", "page_num": 3, "title_path": "", "tokens": 77}
+- chunk: {"content": "OCR]统计以批次检验为准。\n# 付款与违约\n付款账期 60 天，逾期违约金按日万分之三计算；电池件不在本合同范围内。\n问：逾期违约金如何计算？\n答：逾期违约金按日万分之三计算。", "doc_name": "采购合同要点.pdf", "id": "chunk-0003", "page_num": 3, "title_path": "", "tokens": 63}
+
+== 27.5 知识编译：文档摘要 + 知识库 wiki / 图 / 树 ==
+- doc_compile: {"doc_id": "doc-0001", "keywords": ["供应商", "包装", "的单价", "线束", "良率"], "summary": "# 采购合同要点"}
+- kb_compile_stats: {"graph": {"edges": 1, "entities": 7, "relations": 1}, "kb_id": "kb-0001", "tree": {"levels": 2, "nodes": [3, 1]}, "wiki_entries": 1}
+
+== 27.6 检索命中 ==
+- hit: {"content": "# 采购合同要点\n合同编号：HT-2026-001，供方为线束供应商，采购方为整车成本工程部。\n问：线束料号 HX-101 的单价是多少？\n答：HX-101 单价 12.50 元，年降条款 5%。\n# 交付与验收", "doc_name": "采购合同要点.pdf", "id": "chunk-0001", "score": 1.0}
+- hit: {"content": "OCR]统计以批次检验为准。\n# 付款与违约\n付款账期 60 天，逾期违约金按日万分之三计算；电池件不在本合同范围内。\n问：逾期违约金如何计算？\n答：逾期违约金按日万分之三计算。", "doc_name": "采购合同要点.pdf", "id": "chunk-0003", "score": 0.0927}
+- hit: {"content": ".50 元，年降条款 5%。\n# 交付与验收\n交付周期为合同生效后 30 天，包装采用可循环包装，不良率超过 2% 时供方承担退换。\n铜介[OCR]波动时按季度联动调价，良宰[OCR]统计以批次检验为准。\n# 付款与违约", "doc_name": "采购合同要点.pdf", "id": "chunk-0002", "score": 0.0657}
+
+== 27.7 对话服务回答（含引用） ==
+- answer: {"hits": 1, "question": "线束料号 HX-101 的单价是多少？", "refused": false, "text": "HX-101 单价 12.50 元，年降条款 5%。[ID:0]"}
+- citations: [{"chunk_id": "chunk-0001", "doc_name": "采购合同要点.pdf", "page_num": 2, "score": 1.0}]
+
+== 27.8 第二租户隔离：跨租户取文档被拒 + 空知识库拒答 ==
+- cross_tenant: {"blocked": true, "error_code": "permission_denied", "message": "document doc-0001 belongs to another tenant"}
+- tenant_b_answer: {"hits": 0, "refused": true, "text": "抱歉，知识库中未找到与该问题相关的依据，无法回答。"}

@@ -1,0 +1,20 @@
+
+== 17.1 sidecar 条目与角色分流（VLM 已配置脚本） ==
+- sidecar_items: 5
+- type_counts: {"drawing": 2, "formula": 1, "table": 1, "text": 1}
+- drawing_role: "vlm"
+- structure_role: "extract"
+- routing: [{"action": "called", "item": "img-01", "response": "图：冷链网络拓扑示意图", "role": "vlm", "type": "drawing"}, {"action": "called", "item": "tbl-01", "response": "{\"entities\": [], \"relations\": []}", "role": "extract", "type": "table"}, {"action": "called", "item": "formula-01", "response": "{\"entities\": [], \"relations\": []}", "role": "extract", "type": "formula"}, {"action": "called", "item": "img-02", "response": "图：分拣线布局示意图", "role": "vlm", "type": "drawing"}, {"action": "text-skip", "item": "txt-01", "role": null, "type": "text"}]
+- routes: {"extract": 2, "keywords": 0, "query": 0, "vlm": 2}
+
+== 17.2 VLM 关闭对照：空脚本跳过并记 warning（教学模拟） ==
+- skipped_drawings: 2
+- disabled_vlm_calls: 2
+- warnings: ["warning: VLM_PROCESS_ENABLE=false, skip img-01", "warning: VLM_PROCESS_ENABLE=false, skip img-02"]
+- vlm_remaining: {"vlm": 0}
+
+== 17.3 真实侧口径（只读锚点，未运行真实模型） ==
+- real_vlm_process_enable_default: false
+- real_split: "drawing→vlm；table/formula→extract；MinerU/Docling 只产出 sidecar JSON"
+- parser_role: "MinerU/Docling 是文档解析器引擎，产出 sidecar JSON，不等于 VLM 生成图描述"
+- note: "VLM 关闭时逐条记 warning 跳过、不调 VLM；mini 用空脚本 + 教学 warning 模拟该分支"

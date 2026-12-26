@@ -1,0 +1,27 @@
+demo_02_load_align — v1 列名转换、列名映射方向与缺失列校验
+
+== 2.1 v1 旧列名自动转换为 v2 标准列 ==
+- v1_row: {"answer": "自动分拣线每天可处理十二万件包裹。", "contexts": ["自动分拣线每天可处理十二万件包裹。"], "ground_truth": "自动分拣线每天可处理十二万件包裹。", "persona_name": "persona-1", "question": "自动分拣线每天能处理多少件包裹？"}
+- v2_row: {"persona_name": "persona-1", "reference": "自动分拣线每天可处理十二万件包裹。", "response": "自动分拣线每天可处理十二万件包裹。", "retrieved_contexts": ["自动分拣线每天可处理十二万件包裹。"], "user_input": "自动分拣线每天能处理多少件包裹？"}
+- dataset_keys: ["persona_name", "reference", "response", "retrieved_contexts", "user_input"]
+
+== 2.2 remap_column_names 映射方向：{标准列: 用户列名} ==
+- column_map: {"reference": "真值", "response": "答案", "user_input": "问题"}
+- inverse_map: {"真值": "reference", "答案": "response", "问题": "user_input"}
+- user_input_after: "冷藏车厢的温控范围是多少？"
+- response_after: "二到八摄氏度。"
+
+== 2.3 缺失列校验：缺 reference 抛 MissingColumnError ==
+- missing_columns: ["reference"]
+- validate_error: "missing required columns: reference"
+
+== 2.4 JSONL 往返与空 JSONL 数据集 ==
+- file_name: "aligned.jsonl"
+- round_trip_equal: true
+- empty_file_name: "empty.jsonl"
+- empty_len: 0
+
+== 结论 ==
+- v1 旧列名 question/contexts/answer/ground_truth 由 convert_v1_to_v2 自动转 v2，不需要手工对齐。
+- remap_column_names 方向为 {标准列: 用户列名}，内部反转为 {用户列: 标准列} 后搬运值。
+- 数据集只提供 JSONL 存取（to_jsonl/from_jsonl），空文件读回为空数据集，len==0。

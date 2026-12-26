@@ -1,0 +1,24 @@
+
+== 5.1 引擎写入与全局统计 ==
+- count: 3
+- stats: {"avg_tokens": 24.0, "chunks": 3, "inverted_terms": 56, "kbs": ["kb-0001"]}
+
+== 5.2 三种检索模式对比（query=铜价） ==
+- mode: {"hits": [{"content": "线束选型：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%。", "doc_name": "d_harness", "id": "chunk-0001", "score": 1.0}, {"content": "材料选型：铝合金冲压件比钢板件轻 30% 左右，材料单价高 20%。", "doc_name": "d_alum", "id": "chunk-0002", "score": 0.0}, {"content": "BOM 成本测算：电子电器占比提升到 35%，域控制器是主要增量。", "doc_name": "d_bom", "id": "chunk-0003", "score": 0.0}], "mode": "hybrid"}
+- mode: {"hits": [{"content": "线束选型：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%。", "doc_name": "d_harness", "id": "chunk-0001", "score": 0.2041}, {"content": "材料选型：铝合金冲压件比钢板件轻 30% 左右，材料单价高 20%。", "doc_name": "d_alum", "id": "chunk-0002", "score": 0.0}, {"content": "BOM 成本测算：电子电器占比提升到 35%，域控制器是主要增量。", "doc_name": "d_bom", "id": "chunk-0003", "score": 0.0}], "mode": "vector"}
+- mode: {"hits": [{"content": "线束选型：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%。", "doc_name": "d_harness", "id": "chunk-0001", "score": 0.9881}, {"content": "材料选型：铝合金冲压件比钢板件轻 30% 左右，材料单价高 20%。", "doc_name": "d_alum", "id": "chunk-0002", "score": 0.0}, {"content": "BOM 成本测算：电子电器占比提升到 35%，域控制器是主要增量。", "doc_name": "d_bom", "id": "chunk-0003", "score": 0.0}], "mode": "keyword"}
+
+== 5.3 过滤器：精确匹配 / in / gte / lt / 未知字段 ==
+- filter: {"case": "exact_doc_id", "filters": {"doc_id": "doc-0001"}, "hits": ["chunk-0001"]}
+- filter: {"case": "in_doc_id", "filters": {"doc_id": {"in": ["doc-0001", "doc-0002"]}}, "hits": ["chunk-0001", "chunk-0002"]}
+- filter: {"case": "gte_tokens", "filters": {"tokens": {"gte": 8}}, "hits": ["chunk-0001", "chunk-0002", "chunk-0003"]}
+- filter: {"case": "lt_tokens", "filters": {"tokens": {"lt": 8}}, "hits": []}
+- filter: {"case": "unknown_field", "filters": {"nonexistent": 1}, "hits": []}
+
+== 5.4 未知检索模式抛 RetrievalError ==
+- unknown_mode: {"error_type": "RetrievalError", "message": "unknown retrieval mode: semantic", "raised": true}
+
+== 5.5 删除文档后 count / stats 变化 ==
+- count_after_delete: 2
+- stats_after_delete: {"avg_tokens": 24.0, "chunks": 2, "inverted_terms": 56, "kbs": ["kb-0001"]}
+- doc_stats: {"harness": {"chunk_count": 0, "token_count": 0}, "kb": {"chunk_num": 2, "token_num": 48}}

@@ -1,0 +1,30 @@
+
+== 26.1 故障一：抽取错漏（recall < 1） ==
+- phenomenon: {"entity_precision": 1.0, "entity_recall": 0.846154}
+- root_cause: "抽取脚本 / 模型漏掉 2 个实体，召回缺口直接体现在 entity recall"
+- fix: "补 gleaning 二轮补抽 / 校验实体类型覆盖；评测侧按实体名集合统计 recall"
+
+== 26.2 故障二：归并过度（同名被归一） ==
+- raw_names: ["星舟物流", "星舟物流", "星舟物流　"]
+- normalized_sample: ["星舟物流", "星舟物流", "星舟物流"]
+- phenomenon: {"merged_entities": 1, "raw_records": 3}
+- root_cause: "normalize_name 做 NFKC / 全角转半角 / 空白折叠 / 小写，同名即合并，无别名表"
+- fix: "跨文档实体消歧需别名映射与描述对齐；mini 不做同义词聚类，同名即视为同一实体"
+
+== 26.3 故障三：删除残留（被引用实体保留，全删回 0） ==
+- after_delete_doc_b: {"entities": 10, "entity_kv": 10, "relation_kv": 8, "relations": 8, "vectors": 21}
+- refrigerator_car_kept: true
+- refrigerator_car_source: "chk-0002"
+- refrigerator_car_degree: 1
+- root_cause: "冷藏车厢仍被 doc-d 的调度系统关系引用（degree>0），删除时按邻居存在性保留；其来源片段 chk-0002 已随 doc-b 移除"
+- after_delete_all: {"chunks": 0, "documents": 0, "entities": 0, "entity_kv": 0, "relation_kv": 0, "relations": 0, "vectors": 0}
+- fix: "修复口径：孤立判定按来源片段是否存活（无邻居 且 source_id 所属 chunk 已不在 chunk_kv）；被其他文档引用的实体 / 关系保留，四篇删完计数回基线零点"
+- old_rule_note: "旧口径只按本次被删 chunk 的 source_id 判定孤立，会留下后来失去引用的孤儿节点；该口径已判为错误实现"
+
+== 26.4 故障四：token 爆炸（预算裁剪对比） ==
+- raw_candidates: 23
+- budget_200: {"dropped": 11, "kept": 7, "token_estimate": 195}
+- budget_1200: {"dropped": 0, "kept": 18, "token_estimate": 672}
+- budget_100000: {"dropped": 0, "kept": 18, "token_estimate": 672}
+- root_cause: "上下文预算有限时超预算证据被裁剪；预算过大则上下文膨胀、prompt token 与成本上升"
+- fix: "按 entity/relation/chunk 子预算分配；超预算条目计入 dropped，评测侧同时记录召回与裁剪条数"

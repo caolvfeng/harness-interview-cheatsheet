@@ -1,0 +1,34 @@
+
+== 1. 故障①：两个并行节点写同一个 LastValue 字段 ==
+- mini 现象: InvalidUpdateError: At key 'x': Can receive only one value per step. Use an Annotated key to handle multiple values.
+- mini 根因: LastValue 通道同一步只收一个值，并发写第二次触发 InvalidUpdateError
+- mini 修复后(reducer 追加): {"tags": ["线束", "铜价"]}
+
+== 2. 故障②：a→a 自循环超过 recursion_limit 不收敛 ==
+- mini 现象: GraphRecursionError: Recursion limit of 5 reached without hitting a stop condition. You can increase the limit by setting
+- mini 根因: 缺少终止条件，超递归上限仍未命中 END
+- mini 修复后(计数+条件边终止): {"steps": ["s0", "s1"], "x": 2}
+
+== 3. 故障③：同一 thread 连续 6 次 invoke 的 checkpoint 膨胀 ==
+- mini 膨胀线程: {"checkpoints": 12, "state_keys": 2, "state_size_chars": 29}
+- mini 新线程对照: {"checkpoints": 2, "state_keys": 2, "state_size_chars": 29}
+- mini 裁剪建议: 长会话换 thread_id；定期 prune 旧 checkpoint；只保留最近 N 个；大对象不要进 state
+
+== 4. 故障④：无 checkpointer 的图 interrupt 后无法恢复 ==
+- mini 现象: {"first_interrupt": true, "invoke_none_fresh": "EmptyInputError: Received no input for ['amount', 'decision']", "resume_without_saver": "GraphValueError: Cannot resume with Command(resume=...) without a checkpointer."}
+- mini 根因: 未挂 checkpointer，挂起状态未落盘，resume 找不到上下文；全新线程收到 None 输入也无快照可恢复
+- mini 修复后(挂 checkpointer + 同一 thread_id): {"decision": "review:yes", "status": "done"}
+
+== 5. 真实 langgraph 对照（异常类型与修复结果对齐） ==
+- real 冲突现象: InvalidUpdateError: At key 'x': Can receive only one value per step. Use an Annotated key to handle multiple values.
+- real 修复后: {"tags": ["线束", "铜价"]}
+- real 循环现象: GraphRecursionError: Recursion limit of 5 reached without hitting a stop condition. You can increase the limit by setting
+- real 修复后: {"steps": ["s0", "s1"], "x": 2}
+- real 膨胀线程: {"checkpoints": 18, "state_keys": 2, "state_size_chars": 29}
+- real 新线程对照: {"checkpoints": 3, "state_keys": 2, "state_size_chars": 29}
+- real 丢状态现象: {"first_interrupt": true, "invoke_none_fresh": "EmptyInputError: Received no input for __start__", "resume_without_saver": "RuntimeError: Cannot use Command(resume=...) without checkpointer"}
+- real 修复后: {"decision": "review:yes", "status": "done"}
+- same 冲突修复: True
+- same 循环修复: True
+- same 膨胀 state 大小: True
+- same 修复后决策: True

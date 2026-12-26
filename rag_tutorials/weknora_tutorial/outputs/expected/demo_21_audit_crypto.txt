@@ -1,0 +1,21 @@
+
+== 21.1 审计日志：只追加，按租户读取 ==
+- audit_records: [{"action": "kb.created", "actor": "user-3", "id": "audit-1", "resource": "kb-1", "result": "success"}, {"action": "rbac.access_denied", "actor": "user-4", "id": "audit-2", "resource": "kb-1", "result": "denied"}]
+
+== 21.2 系统密钥校验（raw / 64 hex / base64 → 恰好 32 字节） ==
+- key_bytes: 32
+- bad_key: {"message": "system key must decode to 32 bytes (raw / 64 hex / base64), got 13 chars"}
+
+== 21.3 AEAD 封装：seal → open（AAD 参与校验） ==
+- sealed: {"ct": "ae742c4d3bbfb38c92e87ad4ab926270a6c1e6", "n": "ab422e4aa20e17d53443bdef", "tag": "<HEX32>"}
+- roundtrip: true
+- wrong_aad: {"message": "credential tag verification failed: wrong key or aad"}
+
+== 21.4 掩码展示 ==
+- mask_long: "sk-1****cdef"
+- mask_short: "***"
+
+== 21.5 授权签名 HMAC-SHA256 ==
+- grant: "fk_SPm-im5DkY86OPJ5lCy3phppg1hQ9W7s6vZNdjmI"
+- verify_ok: true
+- verify_tampered: false

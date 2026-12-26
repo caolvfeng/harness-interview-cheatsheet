@@ -1,0 +1,23 @@
+
+== 1. 三步图 a -> b -> c：遍历 get_state_history（新到旧） ==
+- mini 历史条数: 4
+- mini 历史: [{"next": [], "source": "loop", "step": 2, "values": {"x": 111}}, {"next": ["c"], "source": "loop", "step": 1, "values": {"x": 11}}, {"next": ["b"], "source": "loop", "step": 0, "values": {"x": 1}}, {"next": ["a"], "source": "input", "step": -1, "values": {"x": 0}}]
+- real 历史条数: 5
+- real 历史: [{"next": [], "source": "loop", "step": 3, "values": {"x": 111}}, {"next": ["c"], "source": "loop", "step": 2, "values": {"x": 11}}, {"next": ["b"], "source": "loop", "step": 1, "values": {"x": 1}}, {"next": ["a"], "source": "loop", "step": 0, "values": {"x": 0}}, {"next": ["__start__"], "source": "input", "step": -1, "values": {}}]
+- 终态相同: True
+- loop 链 values 对齐: True
+- loop 链 next 对齐: True
+
+== 2. 取历史检查点重放：invoke(None, old_config) 从该状态继续跑完 ==
+- mini 重放结果: {"x": 111}
+- real 重放结果: {"x": 111}
+- same: True
+
+== 3. update_state 分叉：把 x 改成 5，as_node='a'，按 a 的出边重算 next ==
+- mini 分叉后 values: {"x": 5}
+- mini 分叉后 next: ["b"]
+- mini 分叉续跑: {"x": 115}
+- real 分叉后 values: {"x": 5}
+- real 分叉后 next: ["b"]
+- real 分叉续跑: {"x": 115}
+- same: True

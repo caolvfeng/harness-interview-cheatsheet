@@ -1,0 +1,33 @@
+
+== 24.1 真实 RAGFlow 部署组件与角色（端口为 docs 核实值） ==
+- component: {"component": "Nginx（Web 入口）", "port": "80 / 443（SVR_WEB_HTTP_PORT / HTTPS_PORT 默认）", "role": "公共 HTTP/HTTPS 入口，托管 Web UI 并转发 API", "source": "configuration.md"}
+- component: {"component": "Go API server", "port": "9380（SVR_HTTP_PORT）", "role": "业务 API：检索、对话、知识库、文档管理", "source": "admin_service.md；configuration.md"}
+- component: {"component": "Go Admin Service", "port": "9381（ADMIN_SVR_HTTP_PORT）", "role": "管理 API、/healthz 健康检查、服务注册表", "source": "admin_service.md；configuration.md"}
+- component: {"component": "MySQL", "port": "3306（MYSQL_PORT）", "role": "业务元数据：dataset / document / tenant / model", "source": "configuration.md"}
+- component: {"component": "Kvrocks", "port": "6379（KVROCKS_PORT）", "role": "Redis 兼容缓存：签名密钥、租约、分布式锁、媒体缓存", "source": "configuration.md"}
+- component: {"component": "NATS JetStream", "port": "客户端 4222；监控 8222", "role": "消息队列：Go 服务间摄取任务与异步事件", "source": "configuration.md"}
+- component: {"component": "文档引擎（ES 默认）", "port": "ES 1200、Kibana 6601；Infinity/OpenSearch 端口未核实不写", "role": "分块向量 + 全文索引召回；可切换 Infinity / OpenSearch", "source": "configuration.md；develop/switch_doc_engine.md"}
+- component: {"component": "MinIO", "port": "API 9000；Console 9001", "role": "对象存储：原始文件与解析产物", "source": "configuration.md"}
+- component: {"component": "ClickHouse", "port": "TCP 9900；HTTP 8123", "role": "分析与观测数据存储（可选）", "source": "configuration.md"}
+
+== 24.2 mini_ragflow 17 个模块 → 真实 Go 包映射 ==
+- mapping: {"go_package": "internal/handler、internal/service 错误类型；internal/common 错误定义", "mini_module": "errors.py"}
+- mapping: {"go_package": "internal/entity（dataset.go / document.go / tenant.go / model.go）", "mini_module": "entities.py"}
+- mapping: {"go_package": "internal/dao（GORM 仓储）；internal/service 访问层", "mini_module": "repo.py"}
+- mapping: {"go_package": "internal/ingestion（broker/租约/心跳/重试/回收）；internal/common/constants.go:38-44", "mini_module": "queue.py"}
+- mapping: {"go_package": "internal/deepdoc；internal/parser/parser", "mini_module": "deepdoc.py"}
+- mapping: {"go_package": "internal/parser/splitter；internal/parser/chunk", "mini_module": "chunker.py"}
+- mapping: {"go_package": "internal/service 模型驱动；向量索引在 internal/engine", "mini_module": "embedding.py"}
+- mapping: {"go_package": "internal/engine（Infinity / ES / OpenSearch 后端抽象）", "mini_module": "docengine.py"}
+- mapping: {"go_package": "internal/rag（多路召回、RRF、rerank、阈值过滤）", "mini_module": "retrieval.py"}
+- mapping: {"go_package": "internal/service 模型驱动（OpenAI 兼容 / SSE 流式）", "mini_module": "llm.py"}
+- mapping: {"go_package": "internal/agentic_rag（GraphRAG）；摄取管线 RAPTOR 层级编译", "mini_module": "knowledge.py"}
+- mapping: {"go_package": "internal/service（会话、检索组装、prompt、reference、拒答）", "mini_module": "dialog.py"}
+- mapping: {"go_package": "internal/agent/canvas；internal/agent/component", "mini_module": "workflow.py"}
+- mapping: {"go_package": "internal/agent（工具循环/规划/证据）；internal/mcp", "mini_module": "agent.py"}
+- mapping: {"go_package": "internal/permission；internal/handler 上传校验；internal/common/http.go SSRF", "mini_module": "security.py"}
+- mapping: {"go_package": "internal/observability 与评测脚本", "mini_module": "evalmetrics.py"}
+- mapping: {"go_package": "Python 包入口 re-export；无对应 Go 包", "mini_module": "__init__.py"}
+
+== 24.3 后端可替换：HitCountingEngine 子类包装 MemoryDocEngine ==
+- engine_stats: {"avg_tokens": 23.0, "chunks": 2, "inverted_terms": 34, "kbs": ["kb-0001"], "search_calls": 2, "total_hits": 4, "trail": [{"hits": 2, "mode": "hybrid", "query": "铜价 线束"}, {"hits": 2, "mode": "hybrid", "query": "铝合金 轻量化"}]}

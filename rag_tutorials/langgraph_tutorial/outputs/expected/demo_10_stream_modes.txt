@@ -1,0 +1,38 @@
+
+== 1. mini：updates 流（每个任务一条 {节点: 写入字段}） ==
+- mini updates 条数: 4
+- mini updates: [{"a": ["log"]}, {"b": ["log"]}, {"c": ["log"]}, {"d": ["log"]}]
+
+== 2. mini：values 流（逐超步状态快照） ==
+- mini values 条数: 4
+- mini values: [["log"], ["log"], ["log"], ["log"]]
+
+== 3. mini：custom 流（节点内 get_stream_writer 写进度） ==
+- mini custom 条数: 1
+- mini custom: [{"node": "b", "note": "并行分支 b 写自定义进度事件"}]
+
+== 4. mini：tasks 事件（派发 task / 结果 result 两条）与 debug 事件（type/step/name） ==
+- mini tasks 条数: 8
+- mini tasks: [{"kind": "task", "name": "a"}, {"kind": "result", "name": "a"}, {"kind": "task", "name": "b"}, {"kind": "task", "name": "c"}, {"kind": "result", "name": "b"}, {"kind": "result", "name": "c"}, {"kind": "task", "name": "d"}, {"kind": "result", "name": "d"}]
+- mini debug 条数: 8
+- mini debug: [{"name": "a", "step": 0, "type": "task"}, {"name": "a", "step": 0, "type": "task_result"}, {"name": "b", "step": 1, "type": "task"}, {"name": "c", "step": 1, "type": "task"}, {"name": "b", "step": 1, "type": "task_result"}, {"name": "c", "step": 1, "type": "task_result"}, {"name": "d", "step": 2, "type": "task"}, {"name": "d", "step": 2, "type": "task_result"}]
+
+== 5. mini：组合模式 ['updates','values'] 返回 (mode, chunk) 元组流 ==
+- mini list 条数: 8
+- mini list: [["values", ["log"]], ["updates", ["a"]], ["values", ["log"]], ["updates", ["b"]], ["updates", ["c"]], ["values", ["log"]], ["updates", ["d"]], ["values", ["log"]]]
+
+== 6. 边界：mini 不支持 stream_mode='messages'（需要流式聊天模型） ==
+- mini messages: ValueError: stream_mode='messages' is not supported by mini_langgraph (needs a streaming chat model); 
+
+== 7. 真实 langgraph 对照：updates/values 条数与 tasks 名称序列对齐 ==
+- real updates 条数: 4
+- real values 条数: 4
+- real tasks: [{"kind": "task", "name": "a"}, {"kind": "result", "name": "a"}, {"kind": "task", "name": "b"}, {"kind": "task", "name": "c"}, {"kind": "result", "name": "b"}, {"kind": "result", "name": "c"}, {"kind": "task", "name": "d"}, {"kind": "result", "name": "d"}]
+- real list 条数: 8
+- same list 条数: True
+- same updates 条数: True
+- same values 条数: True
+- same tasks 名称序列: True
+- real debug 类型序列: ['task', 'task_result', 'task', 'task', 'task_result', 'task_result', 'task', 'task_result']
+- mini debug 类型序列: ['task', 'task_result', 'task', 'task', 'task_result', 'task_result', 'task', 'task_result']
+- same debug 类型序列: True

@@ -1,0 +1,53 @@
+
+== 1. 3.6.0 不能把 Pipeline 直接 add_component（AttributeError，已实测） ==
+- 子管线 inputs() 端口: {'r': ['filters', 'query', 'scale_score', 'top_k']}
+- 子管线 outputs() 端口: {'r': ['documents']}
+- add_component(Pipeline): ValueError: 'Pipeline' doesn't seem to be a component. Is it decorated with @compo
+
+== 2. 正确姿势：SuperComponent 包装子管线 → 挂进父管线 ==
+- SuperComponent 默认 input_mapping: {'query': ['r.query'], 'filters': ['r.filters'], 'top_k': ['r.top_k'], 'scale_score': ['r.scale_score']}
+- SuperComponent 默认 output_mapping: {'r.documents': 'documents'}
+- SuperComponent 输入端口: ['filters', 'query', 'scale_score', 'top_k']
+- SuperComponent 输出端口: ['documents']
+- 直接调用 wrapper.run(query='铜价 线束'): ['doc::d_harness', 'doc::d_quote', 'doc::d_pred']
+- 父管线顶层输出键（叶子）: ['joiner']
+- joiner.documents 文档数: 4
+- joiner.documents 前 3 个 id: ['doc::d_harness', 'doc::d_alum', 'doc::d_quote']
+
+== 3. 显式映射：把 wrapper 输入改名为 q、输出改名为 docs ==
+- 改名后输入端口 / 输出端口: (['q'], ['docs'])
+- w2.run(q='铝件 吊装'): ['doc::d_logi', 'doc::d_alum']
+- input_mapping 指向不存在的 socket: ValueError: Input socket 'nope' not found in component 'bm25'.
+- input_mapping 指向不存在的组件: ValueError: Component 'ghost' not found among pipeline inputs.
+- output_mapping 指向不存在的 socket: ValueError: Output socket 'nope' not found in component 'bm25'.
+- pipeline=None: ValueError: Pipeline must be provided to SuperComponent.
+
+== 4. 多索引：按 meta 把文档分到 材料库 / 成本库 两个 document_store ==
+- 材料库文档: ['doc::d_alum']
+- 成本库文档: ['doc::d_harness', 'doc::d_quote']
+- MetadataRouter 输出键（4 桶 + unmatched）: ['alum', 'cost_all', 'cost_wire', 'dept_purchase', 'unmatched']
+- 桶 → 文档 id: {'alum': ['doc::d_alum'], 'cost_wire': ['doc::d_harness'], 'cost_all': ['doc::d_harness', 'doc::d_quote'], 'dept_purchase': ['doc::d_harness', 'doc::d_logi', 'doc::d_quote'], 'unmatched': ['doc::d_bom', 'doc::d_pred']}
+
+== 5. 条件路由：短查询直查 / 长查询先截断改写，再分别走嵌套检索子管线 ==
+- 长查询（4 词）→ 顶层键: ['joiner']
+- 长查询 → joiner 文档 id: ['doc::d_harness', 'doc::d_quote']
+- 短查询（1 词）→ joiner 文档 id: ['doc::d_alum']
+
+== 6. 无命中：ConditionalRouter 抛 NoRouteSelectedException ==
+- 无匹配分支: 管线抛 PipelineRuntimeError，根因 NoRouteSelectedException: No route selected for inputs: ['query']
+
+== 7. 真实侧对照（haystack 3.6.0） ==
+- 真实侧 SuperComponent 端口: (['filters', 'query', 'scale_score', 'top_k'], ['documents'])
+- 真实侧父管线顶层键: ['joiner']
+- 真实侧 joiner 文档数: 4
+- 真实侧 joiner 前 3 个 id: ['doc::d_harness', 'doc::d_alum', 'doc::d_quote']
+- 真实侧 add_component(Pipeline): AttributeError: 'Pipeline' object has no attribute '__haystack_input__'
+- 真实侧 w2.run(q='铝价'): ['doc::d_alum', 'doc::d_harness', 'doc::d_quote']
+- 真实侧 MetadataRouter 输出端口: ['alum', 'cost_all', 'cost_wire', 'dept_purchase', 'unmatched']
+- 断言：真实侧分桶与 mini 一致: True
+
+== 8. 小结 ==
+- 断言：add_component(Pipeline) 被拒，必须用 SuperComponent: True
+- 断言：父管线输出落在 joiner 叶子: True
+- 断言：长查询走成本库子管线、短查询走材料库子管线: True
+- 断言：r6 辅助函数可用: True

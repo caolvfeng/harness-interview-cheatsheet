@@ -1,0 +1,33 @@
+demo_04_judge_config — 脚本化 judge 取数优先级、哈希嵌入与 token 用量
+
+== 4.1 四级取数优先级（每级一个最小 judge） ==
+- pair_bucket: "pair-hit"
+- key_bucket: "key-hit"
+- role_bucket: "role-hit"
+- order_list: "list-hit"
+
+== 4.2 脚本耗尽：第二次取数抛 JudgeScriptExhausted ==
+- first_call: "only-one"
+- exhausted_error: "judge script exhausted: role='default', key=None, prompt=None"
+
+== 4.3 HashEmbedding(64)：确定性与余弦口径 ==
+- dim: 64
+- deterministic: true
+- first_8_components: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+- self_cosine: 1.0
+- zero_vector_len: 64
+- zero_vector_all_zero: true
+- zero_cosine: 0.0
+- dim_mismatch_error: "cosine dimension mismatch: 64 vs 32"
+
+== 4.4 TokenUsage 相加：同模型累加，不同模型抛 ValidationError ==
+- same_model_add: {"input_tokens": 13, "model": "m", "output_tokens": 6, "total_tokens": 19}
+- different_model_error: "cannot add token usage for different models: 'model-a' vs 'model-b'"
+
+== 4.5 默认脚本化 judge 接入 evaluate（与 prelude_01 同口径） ==
+- aggregate: {"answer_relevancy": 0.910667, "context_precision": 1.0, "context_recall": 1.0, "faithfulness": 0.625}
+
+== 结论 ==
+- 取数优先级：(role, key) → key 桶 → role 桶 → 位置列表；全部耗尽抛 JudgeScriptExhausted，不静默返回空串。
+- HashEmbedding 同文本两次嵌入逐字节一致；自余弦为 1.0，零向量余弦为 0.0，维度不一致抛 ValidationError。
+- TokenUsage 仅同 model 可相加；不同 model 相加抛 ValidationError（真实侧 cost.py 同口径）。

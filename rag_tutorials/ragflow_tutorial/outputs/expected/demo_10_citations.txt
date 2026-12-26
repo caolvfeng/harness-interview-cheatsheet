@@ -1,0 +1,16 @@
+
+== 引用与 [ID:n] 对应 ==
+- text: "报价差异来自良率假设 [ID:1]，线束按铜价联动 [ID:0]，补充参考 [ID:2]"
+- hits: 4
+- citations: [{"chunk_id": "chunk-0001", "content": "线束选型：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%，采购通常按季度调价，报价评审需关注铜价联动条款。", "doc_name": "d_harness", "page_num": 1, "score": 0.2378}, {"chunk_id": "chunk-0004", "content": "供应商报价分析：报价差异常来自良率假设与年降条款，比价前要先对齐料号、税费与年降，再比较单价与工艺费。", "doc_name": "d_quote", "page_num": 1, "score": 1.0}, {"chunk_id": "chunk-0003", "content": "BOM 成本测算：整车 BOM 中电子电器占比提升到 35%，其中域控制器与传感器是主要增量，测算要区分硬件与软件。", "doc_name": "d_bom", "page_num": 1, "score": 0.2098}]
+- citation_order: ["chunk-0001", "chunk-0004", "chunk-0003"]
+
+== top_k 截断后编号重排 ==
+- hits: 2
+- citations: [{"chunk_id": "chunk-0001", "content": "线束选型：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%，采购通常按季度调价，报价评审需关注铜价联动条款。", "doc_name": "d_harness", "page_num": 1, "score": 0.2378}, {"chunk_id": "chunk-0004", "content": "供应商报价分析：报价差异常来自良率假设与年降条款，比价前要先对齐料号、税费与年降，再比较单价与工艺费。", "doc_name": "d_quote", "page_num": 1, "score": 1.0}]
+- all_within_topk: true
+
+== 无依据 citations 为空 ==
+- refused: true
+- citations_empty: true
+- citations: []

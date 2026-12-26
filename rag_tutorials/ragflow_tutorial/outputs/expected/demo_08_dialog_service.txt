@@ -1,0 +1,25 @@
+
+== ask 命中回答 ==
+- question: "铜价如何影响线束单价"
+- text: "线束单价随铜价联动调整 [ID:0]"
+- refused: false
+- hits: 4
+- rewritten_query: "铜价如何影响线束单价"
+- citations: [{"chunk_id": "chunk-0001", "doc_name": "d_harness", "page_num": 1, "score": 1.0}]
+
+== 会话历史追加 ==
+- messages: [{"content": "铜价如何影响线束单价", "role": "user"}, {"content": "线束单价随铜价联动调整 [ID:0]", "role": "assistant"}]
+- message_count: 2
+
+== 低分拒答 ==
+- refused: true
+- text_is_refusal: true
+- text: "抱歉，知识库中未找到与该问题相关的依据，无法回答。"
+- citations_empty: true
+- hits: 0
+- message_count_after_refusal: 4
+
+== stream_answer 拼接 ==
+- streamed: "线束单价随铜价联动调整 [ID:0]"
+- full: "线束单价随铜价联动调整 [ID:0]"
+- stream_equal_full: true

@@ -1,0 +1,30 @@
+
+== 18.1 路由表 ==
+- routes: [{"method": "GET", "path": "/health"}, {"method": "POST", "path": "/documents"}, {"method": "GET", "path": "/documents"}, {"method": "DELETE", "path": "/documents/:id"}, {"method": "POST", "path": "/query"}, {"method": "POST", "path": "/query/stream"}]
+
+== 18.2 正常请求：状态码与载荷摘要 ==
+- GET /health: {"payload": {"status": "ok", "workspace": "main"}, "status": 200}
+- GET /documents: {"docstatus": {"failed": 0, "pending": 0, "processed": 4, "processing": 0}, "status": 200}
+- POST /query: {"answer": "星舟物流开通华南冷链专线，使用冷藏车厢，并与云岭生鲜签订年度配送合同约定次日达时效。", "insufficient": false, "mode": "mix", "sources": 5, "status": 200}
+- POST /query/stream: {"chunks": 5, "status": 200, "stream": false}
+- DELETE /documents/doc-d: {"payload": {"deleted": {"deleted_chunks": 1, "deleted_entities": 2, "deleted_relations": 3}}, "status": 200}
+- POST /documents: {"job": {"created_seq": 1, "doc_id": "doc-e", "error": null, "id": "job-1", "kind": "insert", "status": "completed"}, "stats": {"chunks": 1, "documents": 1, "entities": 8, "errors": 0, "relations": 6}, "status": 201}
+
+== 18.3 错误请求：404 / 409 / 400 映射 ==
+- GET /unknown: {"payload": {"code": "not_found", "message": "route not found: GET /unknown"}, "status": 404}
+- DELETE 缺失文档: {"payload": {"code": "not_found", "message": "document not found: doc-zzz"}, "status": 404}
+- POST 重复 doc_id: {"payload": {"code": "conflict", "message": "document already exists: doc-a"}, "status": 409}
+- POST 非法模式: {"payload": {"code": "query_error", "message": "unknown query mode: bypass"}, "status": 400}
+
+== 18.4 JobQueue 全流程与状态计数 ==
+- next_calls: ["job-1", "job-2"]
+- jobs: [{"created_seq": 1, "doc_id": "doc-x", "error": null, "id": "job-1", "kind": "insert", "status": "completed"}, {"created_seq": 2, "doc_id": "doc-y", "error": "parse error", "id": "job-2", "kind": "delete", "status": "failed"}, {"created_seq": 3, "doc_id": "doc-z", "error": null, "id": "job-3", "kind": "insert", "status": "canceled"}]
+- status_counts: {"canceled": 1, "completed": 1, "failed": 1}
+- failed_error: "parse error"
+
+== 18.5 Workspace 隔离 ==
+- main_docs: 3
+- blank_docs: 0
+- main_jobs: 1
+- blank_jobs: 0
+- isolation: "两个 Workspace 各自持有引擎与 JobQueue，统计与作业互不影响"

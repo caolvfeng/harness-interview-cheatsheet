@@ -1,0 +1,16 @@
+
+== 1. mini：三条路径（direct / retrieve / 空结果兜底） ==
+- 寒暄: {"answer": "你好，这里是成本工程问答助手，请问有什么具体成本问题？", "docs": [], "path": ["direct"], "retrieved": 0}
+- 事实问题: {"answer": "依据 d_harness：线束选型：铜价每上涨 10%，低压线束单价大约上", "docs": ["d_harness", "d_alum"], "path": ["retrieve", "generate"], "retrieved": 2}
+- 空检索: {"answer": "未检索到可靠依据，建议人工确认", "docs": [], "path": ["retrieve", "generate"], "retrieved": 0}
+
+== 2. 真实 langgraph 对照：路径序列、检索次数与 docs keys 对齐 ==
+- 寒暄: {"answer": "你好，这里是成本工程问答助手，请问有什么具体成本问题？", "docs": [], "path": ["direct"], "retrieved": 0}
+- 寒暄 same path: True
+- 寒暄 same docs: True
+- 事实问题: {"answer": "依据 d_harness：线束选型：铜价每上涨 10%，低压线束单价大约上", "docs": ["d_harness", "d_alum"], "path": ["retrieve", "generate"], "retrieved": 2}
+- 事实问题 same path: True
+- 事实问题 same docs: True
+- 空检索: {"answer": "未检索到可靠依据，建议人工确认", "docs": [], "path": ["retrieve", "generate"], "retrieved": 0}
+- 空检索 same path: True
+- 空检索 same docs: True

@@ -1,0 +1,27 @@
+
+== 14.1 模板注册表与所需变量 ==
+- registry_size: 7
+- extraction: {"variables": ["entity_types", "input_text", "record_delimiter", "tuple_delimiter"]}
+- global_generation: {"variables": ["query", "relation_context"]}
+- hybrid_generation: {"variables": ["global_context", "local_context", "query"]}
+- keywords: {"variables": ["keywords_delimiter", "query"]}
+- local_generation: {"variables": ["context_data", "query"]}
+- mix_generation: {"variables": ["chunk_context", "global_context", "local_context", "query"]}
+- naive_generation: {"variables": ["chunk_context", "query"]}
+
+== 14.2 缺变量渲染：固定校验文案 ==
+- error_type: "ValidationError"
+- error_message: "missing prompt variable: chunk_context"
+- status: 400
+
+== 14.3 五模式生成模板渲染首行对照 ==
+- global: "依据下面的全局关系主题回答问题；不要引用未出现的关系。"
+- hybrid: "综合局部实体关系与全局关系主题回答问题。"
+- local: "依据下面的局部图上下文（实体描述、关系描述与相关片段）回答问题。"
+- mix: "综合局部图、全局关系与原文片段回答问题；引用时标注来源。"
+- naive: "仅依据下面的原文片段回答问题；片段不足时明确说明证据不足。"
+
+== 14.4 QUERY 脚本为空：兜底回答文案 ==
+- insufficient: false
+- answer: "基于 4 条证据回答：冷链专线的温控范围是多少？"
+- evidence_count: 4

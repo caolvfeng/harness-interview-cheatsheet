@@ -1,0 +1,48 @@
+
+== 1. 概念映射表（LlamaIndex / LangGraph → Haystack 3.6.0） ==
+- 映射: ('执行单元', 'Node / Workflow step', 'StateGraph 节点函数', 'Component（@component + run）', 'demo_01 / demo_21')
+- 映射: ('连接方式', 'Context / 参数传递', 'add_edge / add_conditional_edges', 'pipeline.connect("a.out", "b.in")', 'demo_16')
+- 映射: ('类型约束', 'Input/Output 类型注解', 'TypedDict 状态', 'Socket 类型 + connection_type_validation', 'demo_16 / demo_21')
+- 映射: ('状态共享', 'Context / 外部 KV', 'State（TypedDict）', '无全局状态：数据只在 socket 上流动', 'demo_13')
+- 映射: ('条件分支', 'Branch / Router', '条件边', 'MetadataRouter / ConditionalRouter', 'demo_10')
+- 映射: ('循环', 'Workflow loop', '回到前驱节点的边', '不支持反馈环（static 图 DAG）→ SuperComponent 嵌套', 'demo_17 / demo_20')
+- 映射: ('嵌套复用', 'Sub-workflow', '子图 / 节点包图', 'SuperComponent（add_component 不接受 Pipeline）', 'demo_20')
+- 映射: ('序列化', 'to_json / from_json', 'checkpointer', 'to_dict / dumps（YAML）；不存文档', 'demo_22')
+- 映射: ('Agent', 'FunctionAgent / ReActAgent', 'create_react_agent', 'Agent 组件（工具在 haystack.tools；无 ToolInvoker）', 'demo_15 / demo_19')
+- 映射: ('评测', '内置 evaluator 少', '靠 LangSmith', 'DocumentMRREvaluator / Recall / AEM / Faithfulness', 'demo_24 / demo_25')
+- 映射: ('可观测', 'CallbackManager', 'LangSmith / Langfuse', 'Tracer 抽象 + LoggingTracer + span/tags', 'demo_23')
+- 映射: ('工具注册', 'FunctionTool', 'Tool / @tool', 'haystack.tools.Tool / Toolset / ComponentTool', 'demo_15 / demo_19')
+- 断言：映射表 12 行，每行的证据 demo 都存在: True
+- 缺失证据: []
+
+== 2. 现场对照：mini 与真实 3.6.0 的同一份管线 ==
+- mini 输出键: {'bm25': ['documents'], 'prompt': ['prompt']}
+- mini to_dict 顶层键: ['components', 'connection_type_validation', 'connections', 'max_runs_per_component', 'metadata']
+- mini component type: mini_haystack.retrievers.InMemoryBM25Retriever
+- 真实 输出键: {'bm25': ['documents'], 'prompt': ['prompt']}
+- 真实 to_dict 顶层键: ['components', 'connection_type_validation', 'connections', 'max_runs_per_component', 'metadata']
+- 真实 component type: haystack.components.retrievers.in_memory.bm25_retriever.InMemoryBM25Retriever
+- 断言：两侧输出键/顶层键一致: True
+- 断言：type 前缀不同是预期（mini_haystack.* vs haystack.*）: True
+- 真实侧检索 top2: ['doc::d_harness', 'doc::d_quote']
+- mini 检索 top2: ['doc::d_harness', 'doc::d_quote']
+
+== 3. 选型矩阵：Haystack 3.6.0 的 7 个维度（全部有 demo 证据） ==
+- 强类型 socket 契约: {'结论': '有', '依据': 'connect 时校验类型；不兼容抛 PipelineConnectError', '证据': 'demo_16'}
+- 显式 DAG 管线: {'结论': '有', '依据': '静态图；反馈环 connect 可过但 run 失败', '证据': 'demo_17'}
+- 循环 / 迭代: {'结论': '部分', '依据': '无原生循环；Agent 的步进循环在 Agent 组件内部；SuperComponent 嵌套', '证据': 'demo_19 / demo_20'}
+- YAML 序列化: {'结论': '有', '依据': 'to_dict/dumps；文档不进 YAML；loads 需白名单 allowed_modules/unsafe', '证据': 'demo_22'}
+- Agent 一等公民: {'结论': '部分', '依据': '3.6.0 有 Agent 组件 + haystack.tools，但无 ToolInvoker；真实与 mini 的 max_steps 行为有差异', '证据': 'demo_19'}
+- 内置评测: {'结论': '有', '依据': 'MRR / Recall(多模式) / AEM / Faithfulness / ContextRelevance(真实侧)', '证据': 'demo_24 / demo_25'}
+- 权限与安全: {'结论': '需自建', '依据': '检索器 filter_policy 默认 REPLACE 易越权；无内置注入防护（mini 的 InstructionGuard 为教学件）', '证据': 'demo_26'}
+- 断言：7 个维度都有 demo 文件证据: True
+
+== 4. 选型建议（基于本教程实测） ==
+- 建议 1: 要「管线即 DAG + YAML 配置化 + 内置 RAG 评测」：Haystack 3.6.0 是最省事的 Python 选型；记住 filter_policy 要显式 MERGE。
+- 建议 2: 要「循环、人在回路、多轮状态机」：LangGraph 更合适；Haystack 只能在 Agent 组件里写循环，或 SuperComponent 拆子图。
+- 建议 3: 要「索引抽象 + 多数据源连接器」：LlamaIndex 的 Node/Index/QueryEngine 概念更全；Haystack 的 InMemoryDocumentStore 是教学/测试级。
+- 建议 4: 迁移时注意三处口径：反馈环不可用、add_component(Pipeline) 不可用、loads 需白名单且有 shared index 语义。
+- 断言：选型建议 4 条: True
+
+== 小结 ==
+- 断言：概念映射表 12 行已核对: True

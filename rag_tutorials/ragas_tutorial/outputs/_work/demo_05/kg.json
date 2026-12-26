@@ -1,0 +1,280 @@
+{
+  "nodes": [
+    {
+      "title": "chunk-1",
+      "type": "chunk",
+      "properties": {
+        "text": "分拣线相关片段"
+      },
+      "embedding": null
+    },
+    {
+      "title": "doc-a",
+      "type": "document",
+      "properties": {
+        "text": "星舟物流是一家区域物流企业，总部设在南山。星舟物流在南山区建成智能分拨中心，分拨中心部署了自动分拣线。自动分拣线由星舟科技提供，每天可处理十二万件包裹。",
+        "entities": [
+          "星舟物流",
+          "南山分拨中心",
+          "自动分拣线",
+          "星舟科技"
+        ],
+        "themes": [
+          "分拨与自动化"
+        ]
+      },
+      "embedding": null
+    },
+    {
+      "title": "doc-b",
+      "type": "document",
+      "properties": {
+        "text": "星舟物流开通了华南冷链专线，连接广州与深圳。华南冷链专线使用冷藏车厢，温控范围为二到八摄氏度。华南冷链专线由运营部负责，运营部经理是陈思远。",
+        "entities": [
+          "星舟物流",
+          "华南冷链专线",
+          "冷藏车厢",
+          "运营部",
+          "陈思远"
+        ],
+        "themes": [
+          "冷链运输"
+        ]
+      },
+      "embedding": null
+    },
+    {
+      "title": "doc-c",
+      "type": "document",
+      "properties": {
+        "text": "云岭生鲜是星舟物流的长期客户。云岭生鲜与星舟物流签订年度配送合同，合同约定次日达时效。",
+        "entities": [
+          "云岭生鲜",
+          "星舟物流",
+          "年度配送合同",
+          "次日达时效"
+        ],
+        "themes": [
+          "客户与合同"
+        ]
+      },
+      "embedding": null
+    },
+    {
+      "title": "doc-d",
+      "type": "document",
+      "properties": {
+        "text": "星舟物流上线了智能调度系统，用于排班与路径规划。智能调度系统读取冷藏车厢的温度数据。智能调度系统由信息部运维。",
+        "entities": [
+          "星舟物流",
+          "智能调度系统",
+          "冷藏车厢",
+          "信息部"
+        ],
+        "themes": [
+          "调度系统"
+        ]
+      },
+      "embedding": null
+    },
+    {
+      "title": "云岭生鲜",
+      "type": "entity",
+      "properties": {},
+      "embedding": null
+    },
+    {
+      "title": "信息部",
+      "type": "entity",
+      "properties": {},
+      "embedding": null
+    },
+    {
+      "title": "冷藏车厢",
+      "type": "entity",
+      "properties": {},
+      "embedding": null
+    },
+    {
+      "title": "华南冷链专线",
+      "type": "entity",
+      "properties": {},
+      "embedding": null
+    },
+    {
+      "title": "南山分拨中心",
+      "type": "entity",
+      "properties": {},
+      "embedding": null
+    },
+    {
+      "title": "年度配送合同",
+      "type": "entity",
+      "properties": {},
+      "embedding": null
+    },
+    {
+      "title": "星舟物流",
+      "type": "entity",
+      "properties": {},
+      "embedding": null
+    },
+    {
+      "title": "星舟科技",
+      "type": "entity",
+      "properties": {},
+      "embedding": null
+    },
+    {
+      "title": "智能调度系统",
+      "type": "entity",
+      "properties": {},
+      "embedding": null
+    },
+    {
+      "title": "次日达时效",
+      "type": "entity",
+      "properties": {},
+      "embedding": null
+    },
+    {
+      "title": "自动分拣线",
+      "type": "entity",
+      "properties": {},
+      "embedding": null
+    },
+    {
+      "title": "运营部",
+      "type": "entity",
+      "properties": {},
+      "embedding": null
+    },
+    {
+      "title": "陈思远",
+      "type": "entity",
+      "properties": {},
+      "embedding": null
+    }
+  ],
+  "relationships": [
+    {
+      "source": "doc-a",
+      "target": "星舟物流",
+      "properties": {},
+      "similarity": 1.0,
+      "bidirectional": false
+    },
+    {
+      "source": "doc-a",
+      "target": "南山分拨中心",
+      "properties": {},
+      "similarity": 1.0,
+      "bidirectional": false
+    },
+    {
+      "source": "doc-a",
+      "target": "自动分拣线",
+      "properties": {},
+      "similarity": 1.0,
+      "bidirectional": false
+    },
+    {
+      "source": "doc-a",
+      "target": "星舟科技",
+      "properties": {},
+      "similarity": 1.0,
+      "bidirectional": false
+    },
+    {
+      "source": "doc-b",
+      "target": "星舟物流",
+      "properties": {},
+      "similarity": 1.0,
+      "bidirectional": false
+    },
+    {
+      "source": "doc-b",
+      "target": "华南冷链专线",
+      "properties": {},
+      "similarity": 1.0,
+      "bidirectional": false
+    },
+    {
+      "source": "doc-b",
+      "target": "冷藏车厢",
+      "properties": {},
+      "similarity": 1.0,
+      "bidirectional": false
+    },
+    {
+      "source": "doc-b",
+      "target": "运营部",
+      "properties": {},
+      "similarity": 1.0,
+      "bidirectional": false
+    },
+    {
+      "source": "doc-b",
+      "target": "陈思远",
+      "properties": {},
+      "similarity": 1.0,
+      "bidirectional": false
+    },
+    {
+      "source": "doc-c",
+      "target": "云岭生鲜",
+      "properties": {},
+      "similarity": 1.0,
+      "bidirectional": false
+    },
+    {
+      "source": "doc-c",
+      "target": "星舟物流",
+      "properties": {},
+      "similarity": 1.0,
+      "bidirectional": false
+    },
+    {
+      "source": "doc-c",
+      "target": "年度配送合同",
+      "properties": {},
+      "similarity": 1.0,
+      "bidirectional": false
+    },
+    {
+      "source": "doc-c",
+      "target": "次日达时效",
+      "properties": {},
+      "similarity": 1.0,
+      "bidirectional": false
+    },
+    {
+      "source": "doc-d",
+      "target": "星舟物流",
+      "properties": {},
+      "similarity": 1.0,
+      "bidirectional": false
+    },
+    {
+      "source": "doc-d",
+      "target": "智能调度系统",
+      "properties": {},
+      "similarity": 1.0,
+      "bidirectional": false
+    },
+    {
+      "source": "doc-d",
+      "target": "冷藏车厢",
+      "properties": {},
+      "similarity": 1.0,
+      "bidirectional": false
+    },
+    {
+      "source": "doc-d",
+      "target": "信息部",
+      "properties": {},
+      "similarity": 1.0,
+      "bidirectional": false
+    }
+  ]
+}

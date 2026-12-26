@@ -1,0 +1,35 @@
+
+== 1. 哈希袋词向量：同一文本两侧逐位一致 ==
+- 真实侧 前 4 维: [-0.1715, 0.0, 0.0, 0.1715]
+- mini 侧 前 4 维: [-0.1715, 0.0, 0.0, 0.1715]
+- 向量逐位相等: True
+
+== 2. 批量向量与查询向量边界 ==
+- 真实侧 batch 长度: 2
+- mini 侧 batch 长度: 2
+- batch 两侧逐位相等: True
+- 真实侧 get_query==get_text: True
+- mini 侧 get_query==get_text: True
+
+== 3. 余弦相似度三对文本（两侧同算法） ==
+- 对1 真实侧 score: 1.0
+- 对1 mini 侧 score: 1.0
+- 对1 两侧一致: True
+- 对2 真实侧 score: 0.3576
+- 对2 mini 侧 score: 0.3576
+- 对2 两侧一致: True
+- 对3 真实侧 score: -0.0858
+- 对3 mini 侧 score: -0.0858
+- 对3 两侧一致: True
+
+== 4. 真实 MockEmbedding 常量向量坑（不分文本） ==
+- 真实 MockEmbedding 前 3 维: [0.5, 0.5, 0.5]
+- 两段不同文本向量相同: True
+- mini MockEmbedding 前 3 维（哈希袋词向量，非常量）: [-0.1715, 0.0, 0.0]
+
+== 5. 对照小结 ==
+- 断言1：同一文本两侧向量逐位相等: True
+- 断言2：批量向量两侧逐位相等: True
+- 断言3：三对余弦分数两侧一致到 4 位小数: True
+- 断言4：自相似两侧都为 1.0: True
+- 已知差异: 真实内置 MockEmbedding 对所有文本返回常量 [0.5]*dim（检索排序无意义）；mini 用哈希袋词向量替换了它，不同文本向量不同。真实 similarity 在 base/embeddings/base.py，内部用 numpy 计算；mini 用纯 Python 点积/范数，归一化后结果一致到 4 位小数。

@@ -1,0 +1,28 @@
+
+== 4.1 名称规范化：全角 / 大小写 / 空白 ==
+- '  星舟物流  ': "星舟物流"
+- 'ＳＴＡＲ 舟物流': "star 舟物流"
+- 'Auto  Sorting Line': "auto sorting line"
+- '  自动分拣线\t': "自动分拣线"
+
+== 4.2 描述合并：句子去重与截断 ==
+- merged_description: "星舟物流运营南山分拨中心。 南山分拨中心部署自动分拣线。"
+- merged_length: 28
+- truncated_length: 120
+- truncated_tail: "xxxxxxxxxxx…"
+
+== 4.3 跨文档实体归并（同一规范化名） ==
+- 星舟物流: {"description": "区域物流企业，总部设在南山 开通华南冷链专线", "description_length": 22, "source_id": "chk-0001", "type": "organization"}
+- 自动分拣线: {"description": "部署在南山分拨中心", "description_length": 9, "source_id": "chk-0001", "type": "system"}
+
+== 4.4 跨文档关系归并（同一关系键） ==
+- 星舟物流->华南冷链专线: {"description": "星舟物流开通华南冷链专线 连接广州与深圳", "keywords": ["开通", "线路"], "source_id": "chk-0002", "src": "星舟物流", "tgt": "华南冷链专线", "weight": 1.0}
+- 星舟物流->自动分拣线: {"description": "星舟物流提供自动分拣线", "keywords": ["提供", "设备"], "source_id": "chk-0001", "src": "星舟物流", "tgt": "自动分拣线", "weight": 1.0}
+
+== 4.5 写入 GraphStorage：度数与社区标签 ==
+- graph_stats: {"described_nodes": 2, "edges": 2, "nodes": 3}
+- degrees: {"华南冷链专线": 1, "星舟物流": 2, "自动分拣线": 1}
+- community:华南冷链专线: "c-02"
+- community:星舟物流: "c-12"
+- community:自动分拣线: "c-05"
+- determinism: {"label_first": "c-12", "label_normalized": "c-12"}

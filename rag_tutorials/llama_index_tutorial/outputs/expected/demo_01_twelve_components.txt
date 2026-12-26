@@ -1,0 +1,36 @@
+
+== 1. RAG 十二组成对照表 ==
+编号  中文名                         真实源码主文件                             mini 模块                           章
+1   数据基元 Schema                 schema.py                           schema / prompts                  2-3
+2   摄取与切分 Ingestion             readers/、node_parser/、ingestion/    readers / splitters / ingestion   4-5
+3   向量化 Embedding               embeddings/、settings.py             embeddings / settings             6-7
+4   索引编制 Indexing               indices/                            indices                           8-9
+5   存储与持久化 Storage              storage/、vector_stores/             stores                            10-11
+6   检索 Retrieval                base/base_retriever.py、indices/vector_store/retrievers                        12
+7   查询变换 Query Transformation   indices/query/query_transform/      query                             13-14
+8   后处理与重排 Postprocessing       postprocessor/                      postprocessors                    15-16
+9   回答合成 Synthesis              response_synthesizers/、prompts/     synthesize                        18-20
+10  对话与记忆 Chat & Memory         memory/、chat_engine/                memory / chat_engine              21-22
+11  工具与代理 Tools & Agents        tools/、agent/                       tools / agents                    23-25、27
+12  工作流/可观测/评测                  workflow/、instrumentation/、evaluation/workflow / observability / evaluation26、28
+
+== 2. 真实侧实际 import 路径与版本探测 ==
+- llama_index.core.__version__: 0.14.27
+- TextNode 在 core.__all__ 中: False
+- core.__all__ 名字数: 44
+- Workflow.__module__: workflows.workflow
+- FunctionAgent.__module__: llama_index.core.agent.workflow.function_agent
+- ReActAgent.__module__: llama_index.core.agent.workflow.react_agent
+- TextNode 真实导入路径: llama_index.core.schema
+
+== 3. 一次查询触发的 LLM 调用次数（两侧并排） ==
+- 真实侧 LLM 调用次数 (len(llm.calls)): 1
+- mini 侧 LLM 调用次数 (len(llm.calls)): 1
+- mini Workflow.__module__: mini_llamaindex.workflow
+- mini FunctionAgent.__module__: mini_llamaindex.agents
+- mini ReActAgent.__module__: mini_llamaindex.agents
+
+== 4. 对照小结 ==
+- 断言1：一次查询两侧 LLM 调用次数一致: True
+- 断言2：TextNode 都不在顶层 __all__（真实侧）/ 由 mini 顶层导出: True
+- 已知差异: 真实 Workflow 实体在独立包 llama-index-workflows（模块名 workflows.workflow），mini 实体在 mini_llamaindex.workflow；真实侧 FunctionAgent/ReActAgent 在 agent/workflow/ 子包，mini 侧合并在 agents.py。模块命名口径不同，但 12 组成划分一一对应。

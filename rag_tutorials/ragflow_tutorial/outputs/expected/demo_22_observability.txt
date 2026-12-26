@@ -1,0 +1,10 @@
+
+== 运维监控快照（固定 now=1000） ==
+{"chunks": {"avg_tokens": 39.5, "chunks": 6, "max_tokens": 42, "pages": [1], "tokens": 237}, "db": {"chunks": 6, "conversations": 0, "docs": 6, "kbs": 1, "models": 0, "tasks": 5, "tenants": 1}, "engine": {"avg_tokens": 39.5, "chunks": 6, "inverted_terms": 211, "kbs": ["kb-0001"]}, "tasks": {"completion_rate": 0.2, "done": 1, "failed": [{"progress_msg": "分块为空：表格串行", "task_id": "task-0004"}], "slow": [{"begin_at": 200, "elapsed": 800, "progress": 0.4, "task_id": "task-0002"}, {"begin_at": 50, "elapsed": 950, "progress": 0.9, "task_id": "task-0003"}], "slow_threshold_sec": 500, "total": 5}}
+
+== 任务明细 ==
+- task-0001: {"progress": 1.0, "progress_msg": "", "status": "3"}
+- task-0002: {"progress": 0.4, "progress_msg": "", "status": "1"}
+- task-0003: {"progress": 0.9, "progress_msg": "", "status": "1"}
+- task-0004: {"progress": 0.0, "progress_msg": "分块为空：表格串行", "status": "4"}
+- task-0005: {"progress": 0.6, "progress_msg": "", "status": "1"}

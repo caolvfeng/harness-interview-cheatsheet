@@ -1,0 +1,39 @@
+
+== 1. 图结构与阶段 ==
+- nodes: ['clarify', 'rewrite', 'fan', 'bm25', 'vector', 'grade', 'supplement', 'cite', 'approval', 'revise']
+- edges: ['clarify→rewrite→fan→(bm25,vector)→grade→supplement?→cite→approval→END/revise→cite']
+
+== 2. 线程 A：澄清品类 → 并行检索 → 审批通过 ==
+- step0: {"answer": "", "approved": false, "docs": [], "insufficient": false, "logs": [], "revision": 0, "scores": []}
+- step1: {"answer": "依据 d_harness、d_bom：线束选型：铜价每上涨 10%，低压线", "approved": false, "docs": ["d_harness", "d_bom"], "insufficient": false, "logs": ["clarify:用户补充品类=线束", "rewrite:补全为完整查询", "fan:扇出 bm25 与 vector 两路检索", "grade:max=0.4578", "cite:生成带引用答案"], "revision": 0, "scores": [0.2872, 0.4578]}
+- step2: {"answer": "依据 d_harness、d_bom：线束选型：铜价每上涨 10%，低压线", "approved": true, "docs": ["d_harness", "d_bom"], "insufficient": false, "logs": ["clarify:用户补充品类=线束", "rewrite:补全为完整查询", "fan:扇出 bm25 与 vector 两路检索", "grade:max=0.4578", "cite:生成带引用答案"], "revision": 0, "scores": [0.2872, 0.4578]}
+
+== 3. 线程 B：审批驳回 → 修订 → 再审通过（新线程） ==
+- step0: {"answer": "", "approved": false, "docs": [], "insufficient": false, "logs": [], "revision": 0, "scores": []}
+- step1: {"answer": "依据 d_harness、d_bom：线束选型：铜价每上涨 10%，低压线", "approved": false, "docs": ["d_harness", "d_bom"], "insufficient": false, "logs": ["clarify:用户补充品类=线束", "rewrite:补全为完整查询", "fan:扇出 bm25 与 vector 两路检索", "grade:max=0.4578", "cite:生成带引用答案"], "revision": 0, "scores": [0.2872, 0.4578]}
+- step2: {"answer": "修订版：依据 d_harness、d_bom：线束选型：铜价每上涨 10%，低压线", "approved": false, "docs": ["d_harness", "d_bom"], "insufficient": false, "logs": ["clarify:用户补充品类=线束", "rewrite:补全为完整查询", "fan:扇出 bm25 与 vector 两路检索", "grade:max=0.4578", "cite:生成带引用答案", "revise:按驳回意见修订后重新生成", "cite:生成带引用答案"], "revision": 1, "scores": [0.2872, 0.4578]}
+- step3: {"answer": "修订版：依据 d_harness、d_bom：线束选型：铜价每上涨 10%，低压线", "approved": true, "docs": ["d_harness", "d_bom"], "insufficient": false, "logs": ["clarify:用户补充品类=线束", "rewrite:补全为完整查询", "fan:扇出 bm25 与 vector 两路检索", "grade:max=0.4578", "cite:生成带引用答案", "revise:按驳回意见修订后重新生成", "cite:生成带引用答案"], "revision": 1, "scores": [0.2872, 0.4578]}
+
+== 4. 线程 C：离题问题 → 低分补查 → 仍不足 → 兜底答案 ==
+- step0: {"answer": "", "approved": false, "docs": [], "insufficient": false, "logs": [], "revision": 0, "scores": []}
+- step1: {"answer": "依据不足：现有材料无法支撑该结论，建议补充料号后再核价。", "approved": false, "docs": ["d_alum", "d_logi", "d_harness"], "insufficient": true, "logs": ["clarify:用户补充品类=咨询", "rewrite:补全为完整查询", "fan:扇出 bm25 与 vector 两路检索", "grade:max=0.4045", "supplement:宽口径补查一次", "grade:max=3.2351", "cite:生成带引用答案"], "revision": 0, "scores": [2.74, 0.2797, 3.2351]}
+- step2: {"answer": "依据不足：现有材料无法支撑该结论，建议补充料号后再核价。", "approved": true, "docs": ["d_alum", "d_logi", "d_harness"], "insufficient": true, "logs": ["clarify:用户补充品类=咨询", "rewrite:补全为完整查询", "fan:扇出 bm25 与 vector 两路检索", "grade:max=0.4045", "supplement:宽口径补查一次", "grade:max=3.2351", "cite:生成带引用答案"], "revision": 0, "scores": [2.74, 0.2797, 3.2351]}
+
+== 5. 闭环结论 ==
+- mini A 最终答案: 依据 d_harness、d_bom：线束选型：铜价每上涨 10%，低压线
+- mini A approved: True
+- mini B 最终答案: 修订版：依据 d_harness、d_bom：线束选型：铜价每上涨 10%，低压线
+- mini B approved: True
+- mini B revision: 1
+- mini B docs: ['d_harness', 'd_bom']
+- mini C 兜底: True
+- mini C 答案: 依据不足：现有材料无法支撑该结论，建议补充料号后再核价。
+
+== 6. 真实 langgraph 对照（最终答案 / approved / docs 对齐） ==
+- real 最终答案: 依据 d_harness、d_bom：线束选型：铜价每上涨 10%，低压线
+- real approved: True
+- real docs: ['d_harness', 'd_bom']
+- same answer: True
+- same approved: True
+- same docs: True
+- same insufficient: True

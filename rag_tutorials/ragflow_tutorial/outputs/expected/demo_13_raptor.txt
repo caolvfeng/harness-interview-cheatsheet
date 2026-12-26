@@ -1,0 +1,27 @@
+
+== 层级结构 levels ==
+- level_0: [{"node": "chunk-0001", "sources": ["chunk-0001"], "summary": "线束选型：铜价每上涨 10%，低压线束单价大约上"}, {"node": "chunk-0002", "sources": ["chunk-0002"], "summary": "材料选型：铝合金冲压件比钢板件轻 30% 左右，"}, {"node": "chunk-0003", "sources": ["chunk-0003"], "summary": "BOM 成本测算：整车 BOM 中电子电器占比提"}, {"node": "chunk-0004", "sources": ["chunk-0004"], "summary": "供应商报价分析：报价差异常来自良率假设与年降条款"}, {"node": "chunk-0005", "sources": ["chunk-0005"], "summary": "成本预测：碳酸锂价格回落后，动力电池包的季度成本"}, {"node": "chunk-0006", "sources": ["chunk-0006"], "summary": "包装物流：出口件改用可循环包装，单个零件包装成本"}]
+- level_1: [{"node": "node-l1-0000", "sources": ["chunk-0001", "chunk-0002", "chunk-0003"], "summary": "线束选型：铜价每上涨 10%，低压线束单价大约上"}, {"node": "node-l1-0001", "sources": ["chunk-0004", "chunk-0005", "chunk-0006"], "summary": "供应商报价分析：报价差异常来自良率假设与年降条款"}]
+- level_2: [{"node": "node-l2-0000", "sources": ["chunk-0001", "chunk-0002", "chunk-0003", "chunk-0004", "chunk-0005", "chunk-0006"], "summary": "线束选型：铜价每上涨 10%，低压线束单价大约上"}]
+
+== tree.stats() ==
+- stats: {"levels": 3, "nodes": [6, 2, 1]}
+
+== search 命中 ==
+- chunk-0001: {"level": 0, "sources": ["chunk-0001"]}
+- node-l1-0000: {"level": 1, "sources": ["chunk-0001", "chunk-0002", "chunk-0003"]}
+- node-l2-0000: {"level": 2, "sources": ["chunk-0001", "chunk-0002", "chunk-0003", "chunk-0004", "chunk-0005", "chunk-0006"]}
+- chunk-0004: {"level": 0, "sources": ["chunk-0004"]}
+- node-l1-0001: {"level": 1, "sources": ["chunk-0004", "chunk-0005", "chunk-0006"]}
+
+== 源 chunk 回溯核对 ==
+- sources: ["chunk-0001", "chunk-0002", "chunk-0003", "chunk-0004", "chunk-0005", "chunk-0006"]
+- sources_subset_of_chunks: true
+- leaf_sources_self: true
+- root_node: "node-l2-0000"
+- root_covers_all: true
+
+== cluster_size 对照 ==
+- cluster_size_3: {"levels": 3, "nodes": [6, 2, 1]}
+- cluster_size_4: {"levels": 3, "nodes": [6, 2, 1]}
+- wide_levels: [6, 2, 1]

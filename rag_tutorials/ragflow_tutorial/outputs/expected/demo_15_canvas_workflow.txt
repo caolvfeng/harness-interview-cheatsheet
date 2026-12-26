@@ -1,0 +1,24 @@
+
+== 合法 DSL 校验 ==
+- validate_errors: []
+
+== 五类非法 DSL 校验与运行错误 ==
+- unknown component: {"run_error": "unknown component: summarizer", "validate_errors": ["unknown component: summarizer"]}
+- missing start node: {"run_error": "missing start node", "validate_errors": ["missing start node"]}
+- dangling edge: {"run_error": "dangling edge: llm->ghost", "validate_errors": ["dangling edge: llm->ghost"]}
+- cycle detected: {"run_error": "cycle detected", "validate_errors": ["cycle detected"]}
+- undefined variable: {"run_error": "undefined variable: unknown.thing", "validate_errors": ["undefined variable: unknown.thing"]}
+
+== 条件分支：高阈值走 false 分支（end_review） ==
+- trace: ["begin", "retrieval", "llm", "condition", "end_review"]
+- output_keys: ["begin", "condition", "llm", "retrieval"]
+- error: null
+
+== 条件分支：低阈值走 true 分支（end_pass） ==
+- trace: ["begin", "retrieval", "llm", "condition", "end_pass"]
+- output_keys: ["begin", "condition", "llm", "retrieval"]
+- error: null
+
+== 运行结果摘录 ==
+- retrieval_chunks: ["chunk-0001", "chunk-0004", "chunk-0003", "chunk-0005", "chunk-0006"]
+- llm_output: "依据召回分块作答 [ID:0]"

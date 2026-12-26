@@ -1,0 +1,31 @@
+demo_05_knowledge_graph — 文档 / 实体节点、关系与图谱 JSON 往返
+
+== 5.1 由 4 篇虚构文档建图 ==
+- n_nodes: 17
+- n_relationships: 17
+- node_type_counts: {"document": 4, "entity": 13}
+- node_titles: ["doc-a", "doc-b", "doc-c", "doc-d", "云岭生鲜", "信息部", "冷藏车厢", "华南冷链专线", "南山分拨中心", "年度配送合同", "星舟物流", "星舟科技", "智能调度系统", "次日达时效", "自动分拣线", "运营部", "陈思远"]
+
+== 5.2 节点探查：按标题取节点与一跳邻居 ==
+- node_title: "冷藏车厢"
+- node_type: "entity"
+- node_property_keys: []
+- neighbors: ["doc-b", "doc-d"]
+- node_summary: "冷藏车厢"
+
+== 5.3 节点 / 关系默认口径 ==
+- unknown_type_value: ""
+- unknown_type_is_empty: true
+- relationship_bidirectional_default: false
+- after_add_node: 18
+- chunk_type: "chunk"
+
+== 5.4 save / load JSON 往返 ==
+- file_name: "kg.json"
+- len_equal: true
+- loaded_titles: ["chunk-1", "doc-a", "doc-b", "doc-c", "doc-d", "云岭生鲜", "信息部", "冷藏车厢", "华南冷链专线", "南山分拨中心", "年度配送合同", "星舟物流", "星舟科技", "智能调度系统", "次日达时效", "自动分拣线", "运营部", "陈思远"]
+
+== 结论 ==
+- 图谱节点主键为 title；文档节点 type=document，实体节点 type=entity，同标题节点合并属性。
+- Node.summary 由标题拼接属性值得到；NodeType.UNKNOWN 取值为空串；Relationship 默认单向。
+- save/load 走 JSON 落盘，节点表 + 边表可在评测与合成链路之间复用。

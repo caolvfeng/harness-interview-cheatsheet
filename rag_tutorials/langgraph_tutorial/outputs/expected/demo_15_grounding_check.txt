@@ -1,0 +1,16 @@
+
+== 1. mini：三条 grounding 路径（pass / revise 后 pass / 终止） ==
+- A 一次通过: {"final_answer": "依据 d_harness：铜价上涨 10%，低压线束单价上涨 4% 到 6%", "grounded": true, "retry_count": 0}
+- B 首答不通过→修订通过: {"final_answer": "依据 d_harness：铜价上涨 10%，低压线束单价上涨 4% 到 6%", "grounded": true, "retry_count": 1}
+- C 两次都不通过→终止: {"final_answer": "未通过依据校验：材料成本需结合供应商报价综合判断", "grounded": false, "retry_count": 1}
+
+== 2. 真实 langgraph 对照：grounded 与 retry_count 对齐 ==
+- A 一次通过: {"final_answer": "依据 d_harness：铜价上涨 10%，低压线束单价上涨 4% 到 6%", "grounded": true, "retry_count": 0}
+- A 一次通过 same grounded: True
+- A 一次通过 same retry_count: True
+- B 首答不通过→修订通过: {"final_answer": "依据 d_harness：铜价上涨 10%，低压线束单价上涨 4% 到 6%", "grounded": true, "retry_count": 1}
+- B 首答不通过→修订通过 same grounded: True
+- B 首答不通过→修订通过 same retry_count: True
+- C 两次都不通过→终止: {"final_answer": "未通过依据校验：材料成本需结合供应商报价综合判断", "grounded": false, "retry_count": 1}
+- C 两次都不通过→终止 same grounded: True
+- C 两次都不通过→终止 same retry_count: True

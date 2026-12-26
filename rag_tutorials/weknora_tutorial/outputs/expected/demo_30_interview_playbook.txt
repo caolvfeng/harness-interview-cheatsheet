@@ -1,0 +1,30 @@
+
+== 30.1 知识点卡（按章节，一句话可被面试官追问） ==
+- card: {"card": "租户/知识库/文档/Chunk/会话/Wiki 页面的归属与存储分工", "chapter": "领域模型"}
+- card: {"card": "连接器注册、cursor 增量、去重与删除传播", "chapter": "数据源同步"}
+- card: {"card": "parse/chunk/embed/index/publish 五阶段与任务状态重试", "chapter": "摄取链路"}
+- card: {"card": "md/html/表格/图片/OCR/错误兜底解析", "chapter": "解析"}
+- card: {"card": "五种策略 + heading_path + parent_child", "chapter": "分块"}
+- card: {"card": "写入/删除/过滤/三路检索/stats 与 BM25/向量/RRF 融合", "chapter": "索引"}
+- card: {"card": "provider 目录、模型注册、hash embedding、rerank、failover", "chapter": "模型层"}
+- card: {"card": "understand→retrieve→rerank→prompt→stream", "chapter": "查询链路"}
+- card: {"card": "chunk:// 句柄、阈值拒答、引用准确率", "chapter": "引用可信"}
+- card: {"card": "ReAct 步数上限、无新证据停止、审批闸门、MCP 与技能", "chapter": "Agent"}
+- card: {"card": "实体/概念/关系抽取、互链页面、版本维护与冲突回滚", "chapter": "Wiki"}
+- card: {"card": "RBAC、审计、加密、隔离、安全边界与可观测性", "chapter": "治理"}
+
+== 30.2 治理清单（面试可逐条举证） ==
+- item: {"anchor": "tenant_member.go#L36-L48", "evidence": "租户四级 40/30/20/10 + 组织三级 3/2/1", "item": "权限模型"}
+- item: {"anchor": "audit_log.go#L225-L250", "evidence": "append-only，访问拒绝也记录 actor/action/target/outcome", "item": "审计留痕"}
+- item: {"anchor": "wiki_page.go#L273-L278", "evidence": "用户可见字段变化才递增版本；历史版本 diffable/revertable", "item": "Wiki 版本"}
+- item: {"anchor": "memory.go#L32-L34", "evidence": "记忆/知识库按 tenant+subject 双键，跨租户 NotFound 不泄漏", "item": "租户隔离"}
+- item: {"anchor": "crypto.go#L16-L17,L81-L99", "evidence": "enc:v1: 前缀 + nonce 前置 + GCM tag 随密文落盘 + 占位符掩码展示；AAD 调用方传 nil", "item": "凭据加密"}
+- item: {"anchor": "url_guard.go#L181-L208", "evidence": "私网/回环默认拒绝，link-local 即使 opt-in 也拒绝", "item": "出向策略"}
+
+== 30.3 自评打分（1–5 分，附证据指向，避免空泛自评） ==
+- score: {"dimension": "RAG 链路理解", "evidence": "demo_08/09/10/11 全链路可讲", "score": 4}
+- score: {"dimension": "Agent 工程", "evidence": "demo_12/16/17/18；真实 LLM 决策循环待补", "score": 3}
+- score: {"dimension": "多租户治理", "evidence": "demo_20/21/25；RBAC 与加密可举证", "score": 4}
+- score: {"dimension": "可观测与评测", "evidence": "demo_22/26/27；真实 trace/离线评测待补", "score": 3}
+- score: {"dimension": "部署扩展", "evidence": "demo_24；组件注册表与 Compose 清单可讲", "score": 3}
+- total: {"max": 25, "sum": 17}

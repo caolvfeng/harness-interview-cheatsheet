@@ -1,0 +1,28 @@
+
+== 1. 工具定义与 OpenAI 风格 schema ==
+- tool: calc_harness_delta
+- params: {"properties": {"cu_pct": {"type": "number"}}, "required": ["cu_pct"], "type": "object"}
+- tool: lookup_bom
+- params: {"properties": {"category": {"type": "string"}}, "required": ["category"], "type": "object"}
+- tool: broken_quote
+- params: {"properties": {"price": {"type": "string"}}, "required": ["price"], "type": "object"}
+
+== 2. create_react_agent：工具调用 → 工具回灌 → 结论 ==
+- mini: [('user', '铜价涨 10%，线束成本影响多少？'), ('assistant', ''), ('tool', '铜价涨 10.0% → 线束单价涨 4.0%–6.0%'), ('assistant', '结论：铜价涨 10% 时，线束单价上涨 4%–6%，按季度联动调价。')]
+- real: [('user', '铜价涨 10%，线束成本影响多少？'), ('assistant', ''), ('tool', '铜价涨 10.0% → 线束单价涨 4.0%–6.0%'), ('assistant', '结论：铜价涨 10% 时，线束单价上涨 4%–6%，按季度联动调价。')]
+- same: True
+
+== 3. ToolNode 单独调用：正常 / 未知工具 / 工具异常 ==
+- mini normal: ['线束选型：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%，采购通常按季度调价，报价评审需关注铜价联动条款。']
+- mini missing: ["Error: Tool 'missing_tool' not found. Available tools: ['broken_quote', 'calc_harness_delta', 'lookup_bom']"]
+- mini broken: ['Error: RuntimeError: 外部报价接口超时（模拟）']
+
+== 4. tools_condition 分支与 handle_tool_errors=False 抛错 ==
+- mini condition tool_calls: tools
+- mini condition plain: __end__
+- mini strict: KeyError: "Error: Tool 'missing_tool' not found. Available tools: ['broken_quote', 'calc_harness_delta', 'lookup_bom']"
+
+== 5. 真实侧对照（ToolNode 单独调用需要 config） ==
+- real toolnode: ValueError: Missing required config key 'N/A' for 'tools'.
+- real condition tool_calls: tools
+- real condition plain: __end__

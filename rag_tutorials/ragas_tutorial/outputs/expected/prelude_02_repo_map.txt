@@ -1,0 +1,42 @@
+prelude_02_repo_map — 真实 ragas v0.4.4 与 mini_ragas 教学镜像的规模地图
+
+== 0.1.1 真实侧仓库总规模（只读源码侦察清单，硬编码） ==
+- real_total: {"lines": 41127, "py_files": 238, "top_level_lines": 6269, "top_level_py_files": 22}
+- real_attachments: {"docs_files": 243, "examples_files": 59, "tests_lines": 25978, "tests_py_files": 110}
+
+== 0.1.2 真实侧子包分层（文件数 / 行数） ==
+- metrics: {"lines": 15683, "note": "顶层 37/8014，collections/ 77/7669", "py_files": 114}
+- testset: {"lines": 4908, "py_files": 33}
+- llms: {"lines": 2334, "py_files": 9}
+- embeddings: {"lines": 2130, "py_files": 8}
+- prompt: {"lines": 3755, "py_files": 22}
+- integrations: {"lines": 2996, "py_files": 15}
+- backends: {"lines": 1642, "py_files": 8}
+- optimizers: {"lines": 1410, "py_files": 7}
+
+== 0.1.3 mini_ragas 包本地实测（Path.glob 现算，跨端一致） ==
+- mini_version: "0.1.0"
+- mini_python_files: 21
+- mini_total_lines: 3794
+- mini_exports: 105
+- mini_files: ["__init__.py", "cache.py", "config.py", "errors.py", "evaluate.py", "executor.py", "feedback.py", "gate.py", "graph.py", "judge.py", "metrics_base.py", "metrics_custom.py", "metrics_generation.py", "metrics_multiturn.py", "metrics_retrieval.py", "report.py", "result.py", "schema.py", "synthesizers.py", "transforms.py", "utils.py"]
+
+== 0.1.4 真实侧顶层文件 / 子包 → mini 模块对照 ==
+- evaluation.py: {"mini": "evaluate.py", "role": "批量评测入口 evaluate / aevaluate"}
+- dataset_schema.py: {"mini": "schema.py", "role": "SingleTurn / MultiTurn 样本与数据集存取"}
+- metrics/_faithfulness.py: {"mini": "metrics_generation.py", "role": "Faithfulness 忠实度指标"}
+- metrics/_answer_relevance.py: {"mini": "metrics_generation.py", "role": "AnswerRelevancy 回答相关性"}
+- metrics/_context_precision.py: {"mini": "metrics_retrieval.py", "role": "ContextPrecision 上下文精度"}
+- metrics/_context_recall.py: {"mini": "metrics_retrieval.py", "role": "ContextRecall 上下文召回"}
+- metrics/result.py: {"mini": "result.py", "role": "MetricResult / EvaluationResult 与聚合"}
+- testset/graph.py: {"mini": "graph.py", "role": "Node / Relationship / KnowledgeGraph"}
+- testset/transforms/: {"mini": "transforms.py", "role": "切分 / 抽取 / 相似度构建器"}
+- testset/synthesizers/: {"mini": "synthesizers.py", "role": "单跳 / 多跳合成器与 generate_testset"}
+- cost.py: {"mini": "judge.py", "role": "TokenUsage 用量记录与脚本化 judge"}
+- validation.py: {"mini": "schema.py", "role": "列名映射与必选列校验"}
+- run_config.py: {"mini": "executor.py", "role": "RunConfig / Executor 执行器"}
+- cache.py: {"mini": "cache.py", "role": "缓存后端与 cacher 装饰器"}
+- utils.py: {"mini": "utils.py", "role": "分词 / 切句 / 聚合 / 哈希工具"}
+
+== 0.1.5 口径边界 ==
+- note: "真实 ragas v0.4.4 仅作源码锚点对照，未安装未运行；mini 指标为规则化近似，不代表真实 LLM 判定。"

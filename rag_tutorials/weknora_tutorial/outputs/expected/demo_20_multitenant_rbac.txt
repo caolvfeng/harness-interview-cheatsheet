@@ -1,0 +1,23 @@
+
+== 20.1 角色等级表（租户四级 / 组织三级） ==
+- tenant_levels: {"admin": 30, "contributor": 20, "owner": 40, "viewer": 10}
+- org_levels: {"admin": 3, "editor": 2, "viewer": 1}
+
+== 20.2 各角色对自有知识库的访问判定 ==
+- owner: {"can_access": true, "org_level": 3, "tenant_level": 40}
+- admin: {"can_access": true, "org_level": 2, "tenant_level": 30}
+- contributor: {"can_access": true, "org_level": 2, "tenant_level": 20}
+- viewer: {"can_access": false, "org_level": 1, "tenant_level": 10}
+
+== 20.3 角色等级比较与强校验 ==
+- admin_ge_contributor: true
+- viewer_ge_contributor: false
+- denied: {"message": "permission denied: role viewer < required contributor"}
+- org_editor_ge_viewer: true
+
+== 20.4 跨租户隔离：访问他租户资源返回 NotFoundError ==
+- cross_tenant_kb: {"message": "kb kb-1 not found", "type": "NotFoundError"}
+- cross_tenant_member: {"message": "member of user user-3 in tenant tenant-2 not found", "type": "NotFoundError"}
+
+== 20.5 共享知识库：contributor 可访问被共享对象 ==
+- viewer_after_share: true

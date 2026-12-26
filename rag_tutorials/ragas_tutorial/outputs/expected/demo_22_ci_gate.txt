@@ -1,0 +1,25 @@
+demo_22_ci_gate — CI 回归门禁：基线对比、阈值判定（mini 教学补充）
+
+== 1. 基线与当前评测对比 ==
+- baseline: {"answer_relevancy": 0.9, "context_precision": 1.0, "context_recall": 1.0, "faithfulness": 0.7}
+- current: {"answer_relevancy": 0.910667, "context_precision": 1.0, "context_recall": 1.0, "faithfulness": 0.625}
+- deltas: {"answer_relevancy": 0.010667, "context_precision": 0.0, "context_recall": 0.0, "faithfulness": -0.075}
+
+== 2. 阈值门禁：faithfulness 允许回落 0.05 ==
+- passed_strict: false
+- failures_strict: [{"baseline": 0.7, "current": 0.625, "delta": -0.075, "metric": "faithfulness", "reason": "delta -0.075 below threshold -0.05", "threshold": -0.05}]
+
+== 3. 放宽阈值：允许回落 0.1 ==
+- passed_relaxed: true
+- failures_relaxed: []
+
+== 4. 未知指标阈值报错 ==
+- unknown_metric_error: "GateError: metric not present in comparison: 'nope'"
+
+== 5. 默认阈值表 ==
+- default_thresholds: {"faithfulness": -0.05}
+
+== 结论 ==
+- delta = 当前均值 - 基线均值；低于允许阈值即判失败，任一失败项存在则 passed=False。
+- 阈值表中的指标必须在对比结果里存在，否则抛 GateError。
+- 真实 ragas v0.4.4 无内置阈值门禁；本模块为 mini 教学补充，生产门禁需在外部 CI 层自建。

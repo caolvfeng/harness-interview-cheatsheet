@@ -1,0 +1,20 @@
+
+== 1. mini：四条意图分别路由到 vector / bm25 / metadata / 默认 bm25 ==
+- vector 语义: {"answer": "依据 vector 源命中：d_harness, d_pred", "docs": ["d_harness", "d_pred"], "source": "vector"}
+- bm25 关键词: {"answer": "依据 bm25 源命中：d_quote, d_harness", "docs": ["d_quote", "d_harness"], "source": "bm25"}
+- metadata 元数据: {"answer": "依据 metadata 源命中：d_harness, d_quote", "docs": ["d_harness", "d_quote"], "source": "metadata"}
+- 未知默认: {"answer": "依据 bm25 源命中：d_pred, d_alum", "docs": ["d_pred", "d_alum"], "source": "bm25"}
+
+== 2. 真实 langgraph 对照：路由来源与命中 docs keys 对齐 ==
+- vector 语义: {"answer": "依据 vector 源命中：d_harness, d_pred", "docs": ["d_harness", "d_pred"], "source": "vector"}
+- vector 语义 same source: True
+- vector 语义 same docs: True
+- bm25 关键词: {"answer": "依据 bm25 源命中：d_quote, d_harness", "docs": ["d_quote", "d_harness"], "source": "bm25"}
+- bm25 关键词 same source: True
+- bm25 关键词 same docs: True
+- metadata 元数据: {"answer": "依据 metadata 源命中：d_harness, d_quote", "docs": ["d_harness", "d_quote"], "source": "metadata"}
+- metadata 元数据 same source: True
+- metadata 元数据 same docs: True
+- 未知默认: {"answer": "依据 bm25 源命中：d_pred, d_alum", "docs": ["d_pred", "d_alum"], "source": "bm25"}
+- 未知默认 same source: True
+- 未知默认 same docs: True

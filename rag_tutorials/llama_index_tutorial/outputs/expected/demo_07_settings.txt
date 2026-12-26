@@ -1,0 +1,23 @@
+
+== 1. 全局注入：Settings.llm / embed_model / node_parser 同一性 ==
+- 真实侧 Settings.llm is 注入对象: True
+- 真实侧 Settings.embed_model is 注入对象: True
+- 真实侧 Settings.node_parser is 注入对象: True
+- mini 侧 Settings.llm is 注入对象: True
+- mini 侧 Settings.embed_model is 注入对象: True
+- mini 侧 Settings.node_parser is 注入对象: True
+
+== 2. 显式传参覆盖全局 embed_model（维度 8 胜出） ==
+- 真实侧 显式 embed_model 向量维度: 8
+- mini 侧 显式 embed_model 向量维度: 8
+
+== 3. 未配置模型时的解析行为（不联网、不调用 API） ==
+- 真实侧 未设 llm 读取异常类型: ImportError
+- mini 侧 未设 llm 读取异常类型: ValueError
+- mini 侧 未设 embed 读取异常类型: ValueError
+
+== 4. 对照小结 ==
+- 断言1：两侧 Settings.llm 都返回同一注入对象: True
+- 断言2：两侧 Settings.embed_model 都返回同一注入对象: True
+- 断言3：显式传参覆盖后两侧向量维度都为 8: True
+- 已知差异: 真实 Settings 是 dataclass，llm/embed_model 在 property getter 内惰性 resolve_llm/resolve_embed_model，未配置时落到 OpenAI（本机未装 llama-index-llms-openai，读取抛 ImportError）；mini 不内置模型，resolve_llm/resolve_embed_model 未配置直接抛 ValueError。真实无公开 resolve_llm() 方法，同一性用 `Settings.llm is 对象` 判断；mini 提供 resolve_llm()/resolve_embed_model() 方法。

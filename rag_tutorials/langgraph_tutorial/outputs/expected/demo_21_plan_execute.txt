@@ -1,0 +1,12 @@
+
+== 1. 正常路径：三步计划逐步执行（mini） ==
+- mini normal: {'plan': ['检索线束铜价条款', '计算 10% 涨价的影响', '汇总结论'], 'cursor': 3, 'results': ['step 1: 检索线束铜价条款 完成', 'step 2: 计算 10% 涨价的影响 完成', 'step 3: 汇总结论 完成'], 'note': 'step 1: 检索线束铜价条款 完成；step 2: 计算 10% 涨价的影响 完成；step 3: 汇总结论 完成'}
+
+== 2. 边界：计划为空（mini） ==
+- mini empty: {'plan': [], 'cursor': 0, 'results': [], 'note': '计划为空，无需执行'}
+
+== 3. 真实 langgraph 对照 ==
+- real normal: {'plan': ['检索线束铜价条款', '计算 10% 涨价的影响', '汇总结论'], 'cursor': 3, 'results': ['step 1: 检索线束铜价条款 完成', 'step 2: 计算 10% 涨价的影响 完成', 'step 3: 汇总结论 完成'], 'note': 'step 1: 检索线束铜价条款 完成；step 2: 计算 10% 涨价的影响 完成；step 3: 汇总结论 完成'}
+- real empty: {'plan': [], 'cursor': 0, 'results': [], 'note': '计划为空，无需执行'}
+- same normal: True
+- same empty: True

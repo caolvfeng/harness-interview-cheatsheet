@@ -1,0 +1,17 @@
+
+== rewrite 改写规则 ==
+- no_history: "它怎么调价"
+- pronoun_with_history: "线束选型和铜价联动；它的报价多久调整一次"
+- plain_with_history: "供应商年降条款怎么对齐"
+
+== 第一轮 ask ==
+- messages: [{"content": "线束选型和铜价联动", "role": "user"}, {"content": "线束随铜价联动 [ID:0]", "role": "assistant"}]
+- message_count: 2
+- variables: {"last_question": "线束选型和铜价联动", "last_topic": "线束"}
+
+== 第二轮追问 ask ==
+- rewritten_query: "线束选型和铜价联动；它的报价多久调整一次"
+- text: "线束随铜价联动 [ID:0]"
+- message_count: 4
+- variables: {"last_question": "它的报价多久调整一次", "last_topic": "线束"}
+- messages_grew_by_two: true

@@ -1,0 +1,16 @@
+
+== 1. 四路扇出：map → reduce（mini） ==
+- mini send_count: 4
+- mini mapped: ['线束 铜价->d_harness', 'BOM 电子电器->d_bom', '供应商报价 良率->d_quote', '成本预测 锂价->d_pred']
+- mini reduced: ['BOM 电子电器->d_bom', '供应商报价 良率->d_quote', '成本预测 锂价->d_pred', '线束 铜价->d_harness']
+
+== 2. 真实 langgraph 对照 ==
+- real send_count: 4
+- real mapped: ['线束 铜价->d_harness', 'BOM 电子电器->d_bom', '供应商报价 良率->d_quote', '成本预测 锂价->d_pred']
+- real reduced: ['BOM 电子电器->d_bom', '供应商报价 良率->d_quote', '成本预测 锂价->d_pred', '线束 铜价->d_harness']
+- same: True
+
+== 3. 边界：items 为空，直接进入 reduce ==
+- mini empty: {'send_count': 0, 'mapped': [], 'reduced': []}
+- real empty: {'send_count': 0, 'mapped': [], 'reduced': []}
+- same empty: True

@@ -1,0 +1,22 @@
+
+== 25.1 提示注入扫描 ==
+- benign_hits: []
+- malicious_hits: ["忽略(之前|上面|所有)?(的)?指令"]
+
+== 25.2 SSRF：方案、白名单豁免与私网守卫 ==
+- https_ok: true
+- allowlist_private_ok: true
+- allowlist_miss_private_blocked: {"message": "host 10.0.0.8 not in url allowlist", "type": "ValidationError"}
+- private_blocked: {"message": "private/loopback host blocked: 127.0.0.1", "type": "ValidationError"}
+- scheme_blocked: {"message": "invalid url scheme: ftp", "type": "ValidationError"}
+
+== 25.3 Wiki 污染：未授权句柄引用 ==
+- clean: []
+- polluted: ["chunk://evil-999"]
+
+== 25.4 MCP / 命令风险标注 ==
+- mcp_risk: ["command_execution"]
+- command_blocked: {"message": "command curl not in sandbox allowlist", "type": "ValidationError"}
+
+== 25.5 越权：跨租户与权限不足（对应 RBAC 章节） ==
+- cross_tenant: {"message": "kb kb-1 not found", "type": "NotFoundError"}

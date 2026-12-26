@@ -1,0 +1,39 @@
+
+== 1. SentenceWindowNodeParser（window_size=1） ==
+- 真实侧 节点数: 6
+- 真实侧 node0 正文: '线束选型：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%，采购通常按季度调价。'
+- 真实侧 node0 metadata 键: ['cat', 'original_text', 'window']
+- 真实侧 node0 window: '线束选型：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%，采购通常按季度调价。'
+- 真实侧 node0 original_text: '线束选型：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%，采购通常按季度调价。'
+- mini 侧 节点数: 7
+- mini 侧 node0 正文: '线束选型：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%，采购通常按季度调价。'
+- mini 侧 node0 metadata 键: ['cat', 'original_text', 'window']
+- mini 侧 node0 window: '线束选型：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%，采购通常按季度调价。'
+- mini 侧 node0 original_text: '线束选型：铜价每上涨 10%，低压线束单价大约上涨 4% 到 6%，采购通常按季度调价。'
+- 断言 metadata 键集合一致: 真实=['cat', 'original_text', 'window'] mini=['cat', 'original_text', 'window'] same=True
+- 断言 original_text == 正文: 真实=True mini=True same=True
+
+== 2. HierarchicalNodeParser（chunk_sizes=[64, 24]） ==
+- 真实侧 总节点 / 父节点 / 叶子: 68 / 6 / 62
+- 真实侧 首个父节点子节点数: 4
+- mini 侧 总节点 / 父节点 / 叶子: 18 / 6 / 12
+- mini 侧 首个父节点子节点数: 2
+- 断言 父节点数量一致: 真实=6 mini=6 same=True
+- 断言 每个父节点都挂有子节点: 真实=True mini=True same=True
+
+== 3. AutoMergingRetriever（simple_ratio_thresh=0.5） ==
+- 真实侧 子节点命中数: 4
+- 真实侧 合并后返回节点数: 1
+- 真实侧 是否合并出父节点: True
+- 真实侧 暴露 last_merges 属性: False
+- mini 侧 子节点命中数: 4
+- mini 侧 合并后返回节点数: 3
+- mini 侧 是否合并出父节点: True
+- mini 侧 last_merges: [('<UUID>', 2, 2)]
+- 断言 底层检索器子节点命中数一致: 真实=4 mini=4 same=True
+- 断言 两侧都发生了父节点合并: 真实=True mini=True same=True
+
+== 4. 对照小结 ==
+- 一致性断言通过数: 6 / 6
+- 已知差异 1: 真实侧 AutoMergingRetriever 沿层级递归向上合并，并按子节点均分回填父节点分数；mini 只合并一层，父节点分数置 None，且通过 last_merges 记录合并明细。
+- 已知差异 2: 句子窗口/层级解析的分句与切块算法不同，两侧节点总数、叶子数会有差异；教学中只比较键集合、父子结构与合并决策这类契约字段。

@@ -1,0 +1,39 @@
+
+== 1. 真实侧：挂自定义 EventHandler 统计一次 query 的事件 ==
+- 事件总数: 30
+- 分类计数: {'embedding': 4, 'llm': 12, 'query': 6, 'retrieval': 4, 'synthesis': 4}
+
+== 2. 真实侧：忠实度 / 相关性评测（脚本回 YES） ==
+- Faithfulness passing: True
+- Faithfulness score: 1.0
+- Faithfulness feedback: 'YES'
+- Relevancy passing: True
+- Relevancy score: 1.0
+
+== 3. 真实侧：检索评测 hit_rate / mrr（1 命中 1 未命中） ==
+- 命中查询指标: {'hit_rate': 1.0, 'mrr': 1.0}
+- 未命中查询指标: {'hit_rate': 0.0, 'mrr': 0.0}
+- 真实侧有 evaluate_queries: False
+
+== 4. 真实侧：限流能力探测（不阻塞等待） ==
+- TokenBucketRateLimiter 存在: True
+- acquire 可用: True
+- async_acquire 可用: True
+
+== 5. mini 侧：InMemorySpanHandler 收集 span ==
+- span 列表: [('retrieval', 'VectorIndexRetriever.retrieve'), ('llm.complete', 'ScriptedLLM.complete'), ('synthesis', 'CompactAndRefine.synthesize'), ('retrieval', 'VectorIndexRetriever.retrieve'), ('llm.chat', 'ScriptedLLM.chat')]
+- 覆盖 retrieval: True
+- 覆盖 llm.complete: True
+- 覆盖 llm.chat: True
+- 覆盖 synthesis: True
+- mini Faithfulness: (True, 1.0)
+- mini Relevancy: (True, 1.0)
+- mini 检索指标: {'hit_rate': 0.5, 'mrr': 0.5}
+- mini 有 evaluate_queries: True
+- mini TokenBucketRateLimiter 存在: False
+
+== 6. 对照小结 ==
+- 一致性 两侧都有 retrieval/llm/synthesis span: True
+- 一致性 评测 passing=True score=1.0: True
+- 一致性 检索指标 0.5/0.5: True
+- 已知差异: 真实事件是类名事件（Embedding/Retrieval/Synthesize/LLM/Query *StartEvent/*EndEvent），mini 是字符串 tag（retrieval/llm.complete/llm.chat/synthesis）；真实 RetrieverEvaluator 只按 node_id 匹配，mini 同时匹配 node_id 与 ref_doc_id；真实侧无 evaluate_queries 批量方法（逐条 evaluate），mini 提供 evaluate_queries 聚合；真实侧有 TokenBucketRateLimiter，mini 未收录限流组件

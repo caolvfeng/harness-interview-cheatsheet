@@ -1,0 +1,20 @@
+
+== 注册 chat / embedding / rerank 模型 ==
+
+== list_models 租户隔离 ==
+- models_tenant_a: [{"enabled": true, "kind": "chat", "masked_key": "sk-****7890", "model_id": "model-0001", "model_name": "gpt-4o-mini", "provider": "openai", "version": "2026-12"}, {"enabled": true, "kind": "embedding", "masked_key": "sk-********", "model_id": "model-0002", "model_name": "bge-m3", "provider": "local", "version": "v1"}, {"enabled": true, "kind": "rerank", "masked_key": "sk-****9988", "model_id": "model-0003", "model_name": "bge-reranker-v2", "provider": "local", "version": "v2"}]
+- models_tenant_b: [{"enabled": true, "kind": "chat", "masked_key": "sk-****bbbb", "model_id": "model-0004", "model_name": "external-chat", "provider": "local", "version": "v1"}]
+
+== 密钥掩码 masked() ==
+- long_key: "sk-****7890"
+- empty_key: "sk-********"
+- short_key: "sk-****bbbb"
+
+== 停用模型 enabled=False 与 version 留存 ==
+- rerank_disabled: {"enabled": false, "kind": "rerank", "masked_key": "sk-****9988", "model_id": "model-0003", "model_name": "bge-reranker-v2", "provider": "local", "version": "v2"}
+- chat_version: "2026-12"
+- embedding_version: "v1"
+
+== 按 kind 归类 ==
+- tenant_a_kinds: ["chat", "embedding", "rerank"]
+- db_stats: {"chunks": 0, "conversations": 0, "docs": 0, "kbs": 0, "models": 4, "tasks": 0, "tenants": 2}

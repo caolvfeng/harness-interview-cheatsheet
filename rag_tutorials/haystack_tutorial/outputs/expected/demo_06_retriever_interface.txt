@@ -1,0 +1,48 @@
+
+== 1. 构造参数与默认值 ==
+- BM25 默认 top_k / scale_score / filter_policy: (10, False, 'replace')
+- EMB 默认 top_k / scale_score / return_embedding: (10, False, False)
+- 输入端口（BM25）: ['filters', 'query', 'scale_score', 'top_k']
+- 输入端口（EMB）: ['filters', 'query_embedding', 'return_embedding', 'scale_score', 'top_k']
+- 输出端口: (['documents'], ['documents'])
+
+== 2. run() 运行参数覆盖构造参数（top_k / scale_score） ==
+- 构造 top_k=10 → 默认返回条数: 4
+- run(top_k=2) 覆盖: ['doc::d_harness', 'doc::d_quote']
+- scale_score=False 原始分: [8.1016, 0.8264]
+- scale_score=True 压缩到 (0,1): [0.7335, 0.5258]
+- run(top_k=None) 等价于不传（用构造值 10）: 4
+
+== 3. FilterPolicy：init filters 与 run filters 谁生效 ==
+- REPLACE：运行时过滤器覆盖（year==2026）: ['doc::d_harness', 'doc::d_quote', 'doc::d_pred']
+- MERGE 枚举：两个过滤器 AND（cat==线束 且 year==2026）: ['doc::d_harness']
+- 坑：传字符串 'merge' → 实际等同 REPLACE: ['doc::d_harness', 'doc::d_quote', 'doc::d_pred']
+- 类型核对：filter_policy 原样保存: ('FilterPolicy', 'str')
+- EMB 带 filters（cat==线束）: ['doc::d_harness']
+- 单一复合过滤（AND 条件）: ['doc::d_harness']
+
+== 4. 边界与错误路径 ==
+- run(top_k=0) 合法 → 返回空列表: []
+- 构造 top_k=0: ValueError: top_k must be greater than 0, but got 0
+- 构造 top_k=-1: ValueError: top_k must be greater than 0, but got -1
+- run(top_k=-1): ValueError: top_k must be greater than or equal to 0, but got -1
+- BM25 空 query: ValueError: Query should be a non-empty string
+- EMB 空向量: ValueError: query_embedding should be a non-empty list of floats.
+- EMB 向量维度不匹配: DocumentStoreError: The embedding size of the query should be the same as the embedding si
+- document_store 类型不对: TypeError: document_store must be an instance of InMemoryDocumentStore
+
+== 5. 真实侧对照（haystack 3.6.0） ==
+- 真实侧 REPLACE（枚举）: ['doc::d_harness', 'doc::d_quote', 'doc::d_pred']
+- 真实侧 MERGE（枚举）: ['doc::d_harness']
+- 真实侧 MERGE（字符串 'merge'）: ['doc::d_harness', 'doc::d_quote', 'doc::d_pred']
+- 断言：三组结果与 mini 侧一致: True
+- 断言：字符串 'merge' 在真实侧也退化为 REPLACE: True
+- 真实侧 run(top_k=0) 返回空列表: ([], 0)
+- 真实侧 FilterPolicy 枚举基类: ['FilterPolicy(EnumType)']
+- 断言：EMB top3 同 id 同分: True
+
+== 6. 小结 ==
+- 断言：run 参数优先于构造参数: True
+- 断言：枚举 REPLACE 与 枚举 MERGE 结果不同: True
+- 断言：字符串 'merge' 与 REPLACE 结果相同（静默退化）: True
+- 断言：run(top_k=0) 返回 []，构造 top_k=0 抛错: True

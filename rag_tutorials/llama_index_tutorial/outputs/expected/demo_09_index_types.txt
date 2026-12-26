@@ -1,0 +1,30 @@
+
+== 1. 真实侧：三种索引与各自的 LLM 调用 ==
+- Summary 节点数: 3
+- Summary 查询 LLM 调用次数: 1
+- Summary source_nodes 数: 3
+- KeywordTable 建表 LLM 调用次数: 3
+- KeywordTable 关键词: ['成本', '材料', '物流', '线束', '预测']
+- KeywordTable 查询 LLM 调用次数: 1
+- KeywordTable source_nodes 数: 3
+current doc id: d_harness
+current doc id: d_alum
+current doc id: d_bom
+- DocumentSummary 建库 LLM 调用次数: 3
+- DocumentSummary 摘要节点数: 3
+
+== 2. mini 侧：Summary / KeywordTable（DocumentSummary 未实现） ==
+- Summary 节点数: 3
+- Summary 查询 LLM 调用次数: 1
+- Summary source_nodes 数: 3
+- KeywordTable 关键词: ['bom', '价', '冲', '合', '型', '成', '整', '料', '本', '材', '束', '每', '测', '涨', '电', '算', '线', '车', '选', '金', '铜', '铝']
+- KeywordTable 查询 LLM 调用次数: 1
+- KeywordTable source_nodes 数: 1
+- mini 是否实现 DocumentSummaryIndex: False
+- DocumentSummary 说明: mini 内核只实现 SummaryIndex / KeywordTableIndex，文档摘要索引未实现
+
+== 3. 对照小结 ==
+- 一致性 Summary 节点数 real=mini: True
+- 一致性 Summary source_nodes 数: True
+- 一致性 KeywordTable 均产出非空关键词表: True
+- 已知差异: 真实 KeywordTable 靠 LLM 逐节点抽词（建表即产生 LLM 调用），mini 用规则词表抽词、不调 LLM；真实 DocumentSummary 建库调 LLM 生成摘要，mini 无此索引类型

@@ -1,0 +1,31 @@
+
+== 1. 同一 thread_id 两次 invoke：reducer 字段累积 ==
+- mini: {"log": ["visit ticket=T1", "visit ticket=T1"], "ticket": "T1"}
+- real: {"log": ["visit ticket=T1", "visit ticket=T1"], "ticket": "T1"}
+- same: True
+
+== 2. 不同 thread_id：互不干扰 ==
+- mini t2: {"log": ["visit ticket=T2"], "ticket": "T2"}
+- real t2: {"log": ["visit ticket=T2"], "ticket": "T2"}
+- same: True
+
+== 3. get_state：values / next / metadata 摘要 ==
+- mini values: {"log": ["visit ticket=T1", "visit ticket=T1"], "ticket": "T1"}
+- mini next: []
+- mini metadata: {"source": "loop", "step": 0}
+- real values: {"log": ["visit ticket=T1", "visit ticket=T1"], "ticket": "T1"}
+- real next: []
+- real metadata: {"source": "loop", "step": 4}
+- values same: True
+- next same: True
+
+== 4. saver 存储语义：线程数、checkpoint 数（内部结构 mini/real 不同，只比语义） ==
+- mini stats: {"checkpoints": 6, "threads": 2}
+- real stats: {"checkpoints": 9, "threads": 2}
+- real get_tuple 字段: ['channel_values', 'channel_versions', 'id', 'ts', 'updated_channels', 'v', 'versions_seen']
+- mini get_tuple 字段: ['channel_values', 'channel_versions', 'id', 'pending_tasks', 'step', 'ts']
+
+== 5. 边界：不带 checkpointer，两次调用不累积 ==
+- mini: {"log": ["visit ticket=X"], "ticket": "X"}
+- real: {"log": ["visit ticket=X"], "ticket": "X"}
+- same: True

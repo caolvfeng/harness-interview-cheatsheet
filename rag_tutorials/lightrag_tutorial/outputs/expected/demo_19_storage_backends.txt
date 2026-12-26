@@ -1,0 +1,32 @@
+
+== 19.1 五类后端枚举矩阵（真实仓库实测口径） ==
+- backend_matrix: {"config": {"count": 4, "names": ["JsonKVStorage", "MongoKVStorage", "PGKVStorage", "OpenSearchKVStorage"]}, "doc_status": {"count": 5, "names": ["JsonDocStatusStorage", "RedisDocStatusStorage", "PGDocStatusStorage", "MongoDocStatusStorage", "OpenSearchDocStatusStorage"]}, "graph": {"count": 7, "names": ["NetworkXStorage", "Neo4JStorage", "PGGraphStorage", "PGTableGraphStorage", "MongoGraphStorage", "MemgraphStorage", "OpenSearchGraphStorage"]}, "kv": {"count": 5, "names": ["JsonKVStorage", "RedisKVStorage", "PGKVStorage", "MongoKVStorage", "OpenSearchKVStorage"]}, "vector": {"count": 8, "names": ["NoopVectorDBStorage", "NanoVectorDBStorage", "MilvusVectorDBStorage", "PGVectorStorage", "FaissVectorDBStorage", "QdrantVectorDBStorage", "MongoVectorDBStorage", "OpenSearchVectorDBStorage"]}}
+- total_count: {"config": 4, "doc_status": 5, "graph": 7, "kv": 5, "vector": 8}
+
+== 19.2 一致性规则校验 ==
+- config_storage_excludes_redis: true
+- chroma_not_in_vector_enum: true
+- redis_kv_deprecated_mapped: true
+- redis_doc_status_deprecated_mapped: true
+- pg_graph_deprecated_mapped: true
+- default_kv_is_json: true
+- default_vector_is_nano: true
+- default_graph_is_networkx: true
+- default_doc_status_is_json: true
+- rules_passed: 9
+
+== 19.3 真实侧编排与镜像事实（静态口径） ==
+- compose_services: {"compose": 1, "compose_full": 8, "named_volumes": 7}
+- compose_full_services: ["lightrag", "vllm-embed", "vllm-rerank", "postgres", "neo4j", "milvus", "milvus-etcd", "milvus-minio"]
+- dockerfile_full_extras: ["api", "offline", "observability", "spacy", "cairosvg"]
+- dockerfile_lite_extras: ["api", "hf-tokenizer", "observability"]
+- lite_notes: "lite 不装 spaCy 模型、不带 cairosvg/libcairo2，但保留前端构建阶段与 API"
+
+== 19.4 mini 侧四存储写入一致性 ==
+- stats: {"chunks": 4, "docstatus": {"failed": 0, "pending": 0, "processed": 4, "processing": 0}, "documents": 4, "entities": 13, "entity_kv": 13, "graph": {"described_nodes": 13, "edges": 11, "nodes": 13}, "llm_cache": {"hits": 0, "misses": 0, "size": 0}, "relation_kv": 11, "relations": 11, "vectors": 28}
+- documents_match: true
+- chunks_match: true
+- entities_graph_eq_kv: true
+- relations_graph_eq_kv: true
+- vectors_count: true
+- consistency_passed: 5
